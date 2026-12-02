@@ -1,0 +1,9 @@
+.git
+.env
+node_modules
+**/node_modules
+server/web
+tmp-test
+*.md
+!langs/**/*.md
+deploy

@@ -1,0 +1,23 @@
+# secrets / config locale
+.env
+.env.*
+!.env.example
+
+# deps & builds
+node_modules/
+frontend/dist/
+server/web/*
+!server/web/.gitkeep
+/server/alllang
+frontend/dev/.ws/
+
+# dev / tests
+.dev/
+tmp-test/
+*.log
+
+# OS / IDE
+.DS_Store
+.idea/
+.vscode/
+*.swp
