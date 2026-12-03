@@ -1,0 +1,306 @@
+{
+  "langs": [
+    {
+      "id": "node",
+      "name": "Node.js 22",
+      "icon": "🟩",
+      "description": "Node 22 LTS, npm, pnpm, tsx, TypeScript",
+      "defaultMemMB": 512,
+      "extensions": [
+        ".js",
+        ".mjs",
+        ".cjs",
+        ".ts",
+        ".mts"
+      ],
+      "versionCmd": "node -v",
+      "env": {
+        "NODE_OPTIONS": "--max-old-space-size=384"
+      },
+      "fileRun": {
+        ".js": "node {file}",
+        ".mjs": "node {file}",
+        ".cjs": "node {file}",
+        ".ts": "tsx {file}",
+        ".mts": "tsx {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "package.json",
+          "command": "npm start"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "bun",
+      "name": "Bun",
+      "icon": "🥟",
+      "description": "Bun (runtime, bundler, gestionnaire de paquets)",
+      "defaultMemMB": 512,
+      "extensions": [
+        ".js",
+        ".ts",
+        ".jsx",
+        ".tsx"
+      ],
+      "versionCmd": "bun -v",
+      "env": {},
+      "fileRun": {
+        ".js": "bun {file}",
+        ".ts": "bun {file}",
+        ".jsx": "bun {file}",
+        ".tsx": "bun {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "package.json",
+          "command": "bun run start"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "deno",
+      "name": "Deno",
+      "icon": "🦕",
+      "description": "Deno (TS natif, imports npm:/jsr:)",
+      "defaultMemMB": 512,
+      "extensions": [
+        ".ts",
+        ".js",
+        ".tsx"
+      ],
+      "versionCmd": "deno --version | head -1",
+      "env": {},
+      "fileRun": {
+        ".ts": "deno run -A {file}",
+        ".js": "deno run -A {file}",
+        ".tsx": "deno run -A {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "deno.json",
+          "command": "deno task start"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "python",
+      "name": "Python 3.13",
+      "icon": "🐍",
+      "description": "Python 3.13 + uv + pip (PEP 723 pour les dependances inline)",
+      "defaultMemMB": 512,
+      "extensions": [
+        ".py"
+      ],
+      "versionCmd": "python -V",
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
+      "fileRun": {
+        ".py": "uv run {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "pyproject.toml",
+          "command": "uv run {file}"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "java",
+      "name": "Java 21",
+      "icon": "☕",
+      "description": "Temurin JDK 21 + JBang (//DEPS) + Maven",
+      "defaultMemMB": 1024,
+      "extensions": [
+        ".java",
+        ".kt",
+        ".jsh"
+      ],
+      "versionCmd": "java -version 2>&1 | head -1",
+      "env": {
+        "JBANG_JAVA_OPTIONS": "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75 -Xshare:auto"
+      },
+      "fileRun": {
+        ".java": "jrun {file}",
+        ".kt": "jrun {file}",
+        ".jsh": "jrun {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "pom.xml",
+          "command": "mvn -q compile exec:java"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "go",
+      "name": "Go 1.23",
+      "icon": "🐹",
+      "description": "Go 1.23 (GOPATH/cache dans /cache/go)",
+      "defaultMemMB": 768,
+      "extensions": [
+        ".go"
+      ],
+      "versionCmd": "go version",
+      "env": {
+        "GOMAXPROCS": "4"
+      },
+      "fileRun": {
+        ".go": "go run {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "go.mod",
+          "command": "go run ."
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "rust",
+      "name": "Rust",
+      "icon": "🦀",
+      "description": "rustc + cargo (stable), target partage dans /cache",
+      "defaultMemMB": 1536,
+      "extensions": [
+        ".rs"
+      ],
+      "versionCmd": "rustc --version",
+      "env": {},
+      "fileRun": {
+        ".rs": "rustc --edition 2021 -O {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}"
+      },
+      "projectRun": [
+        {
+          "marker": "Cargo.toml",
+          "command": "cargo run"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "cpp",
+      "name": "C / C++",
+      "icon": "⚙️",
+      "description": "gcc/g++ 12, make, cmake, gdb, clang-format",
+      "defaultMemMB": 768,
+      "extensions": [
+        ".c",
+        ".cpp",
+        ".cc",
+        ".cxx"
+      ],
+      "versionCmd": "gcc --version | head -1",
+      "env": {},
+      "fileRun": {
+        ".c": "gcc -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} -lm && /tmp/$PG_SESSION-{name}",
+        ".cpp": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}",
+        ".cc": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}",
+        ".cxx": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}"
+      },
+      "projectRun": [
+        {
+          "marker": "CMakeLists.txt",
+          "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build -j2 && ls build"
+        },
+        {
+          "marker": "Makefile",
+          "command": "make"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "php",
+      "name": "PHP 8.3",
+      "icon": "🐘",
+      "description": "PHP 8.3 CLI + Composer",
+      "defaultMemMB": 256,
+      "extensions": [
+        ".php"
+      ],
+      "versionCmd": "php -v | head -1",
+      "env": {},
+      "fileRun": {
+        ".php": "php {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "composer.json",
+          "command": "composer install -n -q && php {file}"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby 3.3",
+      "icon": "💎",
+      "description": "Ruby 3.3 + Bundler",
+      "defaultMemMB": 384,
+      "extensions": [
+        ".rb"
+      ],
+      "versionCmd": "ruby -v",
+      "env": {},
+      "fileRun": {
+        ".rb": "ruby {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "Gemfile",
+          "command": "bundle install --quiet && bundle exec ruby {file}"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "dotnet",
+      "name": ".NET 8",
+      "icon": "🟣",
+      "description": "SDK .NET 8 (C#) ; .cs isole via csrun",
+      "defaultMemMB": 1024,
+      "extensions": [
+        ".cs"
+      ],
+      "versionCmd": "dotnet --version",
+      "env": {
+        "DOTNET_gcServer": "0",
+        "DOTNET_GCHeapHardLimit": "0x30000000"
+      },
+      "fileRun": {
+        ".cs": "csrun {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "*.csproj",
+          "command": "dotnet run"
+        }
+      ],
+      "shell": "bash"
+    },
+    {
+      "id": "lua",
+      "name": "Lua 5.4",
+      "icon": "🌙",
+      "description": "Lua 5.4 (ultra leger)",
+      "defaultMemMB": 128,
+      "extensions": [
+        ".lua"
+      ],
+      "versionCmd": "lua -v",
+      "env": {},
+      "fileRun": {
+        ".lua": "lua {file}"
+      },
+      "projectRun": [],
+      "shell": "bash"
+    }
+  ]
+}
