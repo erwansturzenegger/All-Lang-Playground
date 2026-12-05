@@ -1,0 +1,128 @@
+import { api, ApiError, type SessionInfo } from '../api';
+import { state, on, refreshSessions, langName } from '../state';
+import type { SessionTerm } from '../terminal';
+import { h, icon, iconBtn, fmtMB, toast, store, contextMenu, confirmDlg } from '../util';
+
+interface V { info: SessionInfo; term: SessionTerm | null; conn: boolean; done?: boolean }
+const views = new Map<string, V>();
+let root: HTMLElement, tabsEl: HTMLElement, body: HTMLElement, infoEl: HTMLElement, actions: HTMLElement;
+let activeId: string | null = store.get('bottom.active', null);
+let collapsed = store.get('bottom.collapsed', true);
+let known = new Set<string>(store.get<string[]>('bottom.open', []));
+let first = true;
+let onLayout: () => void = () => undefined;
+
+const glyph = (s: SessionInfo) => s.state === 'running' ? ['●', 'run'] : s.state === 'exited' ? (s.exitCode === 0 ? ['✓', 'ok'] : ['✗', 'bad']) : s.state === 'oom' ? ['OOM', 'bad'] : s.state === 'killed' ? ['✗', 'bad'] : ['!', 'bad'];
+const stateText = (s: SessionInfo) => s.state === 'running' ? 'en cours' : s.state === 'exited' ? `terminé (code ${s.exitCode})` : s.state === 'killed' ? 'tué' : s.state === 'oom' ? 'OOM : mémoire dépassée' : 'erreur';
+
+export const isCollapsed = () => collapsed;
+export function setCollapsed(c: boolean): void {
+  collapsed = c; store.set('bottom.collapsed', c); document.getElementById('app')?.classList.toggle('bottom-collapsed', c);
+  syncVisible(); onLayout();
+  if (!c) views.get(activeId ?? '')?.term?.focus();
+}
+export const toggleBottom = () => setCollapsed(!collapsed);
+function syncVisible(): void { for (const [id, v] of views) v.term?.setVisible(!collapsed && id === activeId); }
+
+function persist(): void { store.set('bottom.open', [...views.keys()]); store.set('bottom.active', activeId); }
+
+export function openSession(info: SessionInfo, focus = true): void {
+  let v = views.get(info.id);
+  if (!v) {
+    const nv: V = v = { info, term: null, conn: false }; views.set(info.id, nv);
+    void import('../terminal').then(({ SessionTerm }) => {
+      if (views.get(info.id) !== nv) return;
+      const term = new SessionTerm(info.id, () => void refreshSessions(), (ok) => { nv.conn = ok; renderInfo(); });
+      term.el.classList.toggle('hidden', info.id !== activeId); body.append(term.el); nv.term = term; if (nv.done) term.markDone(); syncVisible();
+      if (info.id === activeId && !collapsed) term.focus();
+    });
+  } else v.info = info;
+  known.add(info.id);
+  if (focus) { activeId = info.id; setCollapsed(false); }
+  select(activeId ?? info.id, false); persist();
+}
+function select(id: string, f = true): void {
+  activeId = id;
+  for (const [k, v] of views) v.term?.el.classList.toggle('hidden', k !== id);
+  syncVisible(); renderTabs(); renderInfo(); persist(); if (f && !collapsed) views.get(id)?.term?.focus();
+}
+export function closeSessionView(id: string, forget = true): void {
+  const v = views.get(id); if (!v) return;
+  v.term?.dispose(); views.delete(id); known.delete(id);
+  if (forget) void api.forget(id).catch(() => undefined);
+  if (activeId === id) activeId = [...views.keys()].pop() ?? null;
+  if (activeId) select(activeId); else { renderTabs(); renderInfo(); persist(); }
+}
+export async function newTerminal(lang = 'core', cwd = ''): Promise<void> {
+  try { const s = await api.createSession({ kind: 'term', lang, cwd, cols: 100, rows: 24 }); openSession(s); await refreshSessions(); }
+  catch (e) { handleSessionErr(e, lang); }
+}
+export function handleSessionErr(e: unknown, lang: string): void {
+  if (e instanceof ApiError && e.status === 409) { toast(`${langName(lang)} n'est pas installé`, 'err'); void import('./langs').then((m) => m.offerInstall(lang)); }
+  else toast((e as Error).message, 'err');
+}
+function termMenu(ev: MouseEvent): void {
+  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
+  const ls = state.langs.length ? state.langs : [{ id: 'core', name: 'Core (bash)', installed: true } as never];
+  contextMenu(r.left, r.bottom + 2, ls.map((l: { id: string; name: string; installed: boolean }) => ({ label: `${l.name}${l.installed ? '' : ' (non installé)'}`, run: () => void newTerminal(l.id) })));
+}
+
+function renderTabs(): void {
+  tabsEl.replaceChildren(...[...views.values()].map((v) => {
+    const [g, c] = glyph(v.info);
+    return h('div', { class: 'btab' + (v.info.id === activeId ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(v.info.id === activeId), title: `${v.info.command || 'shell'} (${v.info.id})`,
+      onClick: () => { select(v.info.id); if (collapsed) setCollapsed(false); },
+      onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') select(v.info.id); },
+      onAuxclick: (e: MouseEvent) => { if (e.button === 1) closeSessionView(v.info.id); } },
+    h('span', { class: 'sg ' + c }, g), h('span', null, v.info.title || v.info.command || v.info.id),
+    h('button', { class: 'tx', 'aria-label': 'Fermer', tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); closeSessionView(v.info.id); } }, icon('x', 12)));
+  }));
+}
+function renderInfo(): void {
+  const v = views.get(activeId ?? '');
+  if (!v) { infoEl.textContent = 'Aucune session'; actions.replaceChildren(); return; }
+  const s = v.info; const lim = s.memLimitMB ? ` / ${s.memLimitMB} Mo` : '';
+  infoEl.textContent = `${langName(s.lang)} · ${stateText(s)}${s.state === 'running' ? ` · ${fmtMB(s.rssBytes)}${lim} · ${s.cpuPct.toFixed(0)}%` : s.peakRssBytes ? ` · pic ${fmtMB(s.peakRssBytes)}` : ''}${v.conn || s.state !== 'running' ? '' : ' · WS déconnecté'}`;
+  actions.replaceChildren(
+    ...(s.state === 'running' ? [iconBtn('stop', 'Kill', () => void api.kill(s.id).then(refreshSessions).catch((e: Error) => toast(e.message, 'err')), 'danger')] : []),
+    iconBtn('restart', 'Restart', () => void restart(s)), iconBtn('x', 'Fermer la session', () => void closeSess(s)));
+}
+async function closeSess(s: SessionInfo): Promise<void> {
+  if (s.state === 'running' && !await confirmDlg('Cette session tourne encore. La tuer et la fermer ?', 'Tuer et fermer', true)) return;
+  closeSessionView(s.id);
+}
+export async function restart(s: SessionInfo): Promise<SessionInfo | null> {
+  try { const n = await api.restart(s.id); closeSessionView(s.id, false); openSession(n); await refreshSessions(); return n; } catch (e) { toast((e as Error).message, 'err'); return null; }
+}
+const runMap = new Map<string, string>();
+export const setRun = (p: string, id: string) => { runMap.set(p, id); };
+export function sessionForRun(path: string): SessionInfo | undefined { const id = runMap.get(path); return state.sessions.find((s) => s.id === id && s.state === 'running'); }
+
+export function mountBottom(el: HTMLElement, layout: () => void): void {
+  onLayout = layout; root = el; root.classList.add('bottom');
+  tabsEl = h('div', { class: 'btabs', role: 'tablist' }); infoEl = h('div', { class: 'binfo' }); actions = h('div', { class: 'bact' });
+  body = h('div', { class: 'bbody' });
+  root.append(h('div', { class: 'bhead' }, tabsEl, h('button', { class: 'newterm', onClick: termMenu, title: 'Nouveau terminal (choix du langage)' }, icon('plus', 13), ' Terminal'),
+    h('div', { class: 'grow' }), infoEl, actions, iconBtn('down', 'Replier (Ctrl+`)', () => toggleBottom())), body);
+  document.getElementById('app')?.classList.toggle('bottom-collapsed', collapsed);
+  root.querySelector('.bhead')?.addEventListener('dblclick', (e) => { if (e.target === e.currentTarget) toggleBottom(); });
+  on('sessions', sync); on('langs', renderInfo); renderTabs(); renderInfo();
+}
+function sync(): void {
+  const byId = new Map(state.sessions.map((s) => [s.id, s]));
+  if (first) { // initial adoption: reopen what was open + running sessions
+    first = false;
+    for (const s of state.sessions) if (known.has(s.id) || s.state === 'running') openSession(s, false);
+    if (activeId && !views.has(activeId)) activeId = views.keys().next().value ?? null;
+    if (activeId) select(activeId, false);
+  }
+  let sig = false;
+  for (const [id, v] of [...views]) {
+    const s = byId.get(id);
+    if (!s) { closeSessionView(id, false); continue; }
+    if (s.state !== v.info.state || s.title !== v.info.title || s.exitCode !== v.info.exitCode) sig = true;
+    v.info = s; if (s.state !== 'running') { v.done = true; v.term?.markDone(); }
+  }
+  if (sig) renderTabs(); renderInfo();
+}
+export const sessionCount = () => views.size;
