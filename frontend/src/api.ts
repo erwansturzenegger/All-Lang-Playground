@@ -1,0 +1,66 @@
+export interface FsEntry { name: string; path: string; dir: boolean; size: number; mtime: number }
+export interface LangInfo { id: string; name: string; icon: string; description: string; installed: boolean; building: boolean; running: boolean;
+  imageSizeMB: number; memLimitMB: number; memUsedBytes: number; extensions: string[]; version: string }
+export interface SessionInfo { id: string; kind: 'run' | 'term'; lang: string; cwd: string; command: string; title: string;
+  state: 'running' | 'exited' | 'killed' | 'oom' | 'error'; exitCode: number; startedAt: number; endedAt: number;
+  rssBytes: number; peakRssBytes: number; cpuPct: number; memLimitMB: number; pids: number[] }
+export interface ProcInfo { pid: number; ppid: number; pgid: number; comm: string; cmdline: string; rss: number; cpuPct: number; session: string; lang: string }
+export interface PortInfo { port: number; pid: number; comm: string; session: string; url: string }
+export interface Stats { memUsedBytes: number; memLimitBytes: number; hostMemTotalBytes: number; cpuCount: number; load1: number; coreRssBytes: number;
+  langs: { id: string; running: boolean; memUsedBytes: number; memLimitMB: number }[]; diskWorkspaceBytes: number }
+export interface Detect { lang: string; cwd: string; command: string; project: boolean }
+export interface GrepHit { path: string; line: number; text: string }
+export interface LiveMsg { type: 'live'; stats: Stats; sessions: SessionInfo[]; ports: PortInfo[]; langs: LangInfo[] }
+
+export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+async function req(method: string, url: string, body?: unknown, raw = false): Promise<Response> {
+  const init: RequestInit = { method, credentials: 'same-origin', headers: {} };
+  if (body !== undefined) {
+    if (raw) init.body = body as string; else { init.body = JSON.stringify(body); (init.headers as Record<string, string>)['Content-Type'] = 'application/json'; }
+  }
+  let r: Response;
+  try { r = await fetch(url, init); } catch { throw new ApiError(0, 'Réseau indisponible'); }
+  if (r.status === 401) { location.href = '/_/login'; throw new ApiError(401, 'Non authentifié'); }
+  if (!r.ok) {
+    let msg = r.statusText; try { const j = await r.clone().json() as { error?: string }; if (j.error) msg = j.error; } catch { /* not json */ }
+    throw new ApiError(r.status, msg);
+  }
+  return r;
+}
+const json = async <T>(m: string, u: string, b?: unknown) => { const r = await req(m, u, b); return (r.status === 204 ? undefined : await r.json()) as T; };
+const q = (o: Record<string, string | number>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+const A = '/_/api';
+
+export const api = {
+  list: (path: string) => json<FsEntry[]>('GET', `${A}/fs/list?${q({ path })}`),
+  read: async (path: string) => (await req('GET', `${A}/fs/file?${q({ path })}`)).text(),
+  write: async (path: string, content: string) => { await req('PUT', `${A}/fs/file?${q({ path })}`, content, true); },
+  mkdir: (path: string) => json<void>('POST', `${A}/fs/mkdir`, { path }),
+  rename: (from: string, to: string) => json<void>('POST', `${A}/fs/rename`, { from, to }),
+  remove: (path: string) => json<void>('DELETE', `${A}/fs?${q({ path })}`),
+  upload: async (dir: string, items: { file: File; rel: string }[]) => { const f = new FormData(); items.forEach((x) => f.append('files', x.file, x.rel));
+    const r = await fetch(`${A}/fs/upload?${q({ dir })}`, { method: 'POST', body: f, credentials: 'same-origin' });
+    if (r.status === 401) location.href = '/_/login'; if (!r.ok) throw new ApiError(r.status, 'Upload échoué'); },
+  downloadUrl: (path: string) => `${A}/fs/download?${q({ path })}`,
+  search: (qq: string, limit = 200) => json<string[]>('GET', `${A}/fs/search?${q({ q: qq, limit })}`),
+  grep: (qq: string, limit = 500) => json<GrepHit[]>('GET', `${A}/fs/grep?${q({ q: qq, limit })}`),
+  langs: () => json<LangInfo[]>('GET', `${A}/langs`),
+  install: (id: string) => json<{ jobId: string }>('POST', `${A}/langs/${id}/install`),
+  uninstall: (id: string) => json<void>('POST', `${A}/langs/${id}/uninstall`),
+  startLang: (id: string) => json<void>('POST', `${A}/langs/${id}/start`),
+  stopLang: (id: string) => json<void>('POST', `${A}/langs/${id}/stop`),
+  langConfig: (id: string, memLimitMB: number) => json<void>('PUT', `${A}/langs/${id}/config`, { memLimitMB }),
+  detect: (path: string, lang?: string) => json<Detect>('GET', `${A}/detect?${q(lang ? { path, lang } : { path })}`),
+  createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
+  sessions: () => json<SessionInfo[]>('GET', `${A}/sessions`),
+  kill: (id: string) => json<void>('POST', `${A}/sessions/${id}/kill`),
+  forget: (id: string) => json<void>('DELETE', `${A}/sessions/${id}`),
+  restart: (id: string) => json<SessionInfo>('POST', `${A}/sessions/${id}/restart`),
+  procs: () => json<ProcInfo[]>('GET', `${A}/procs`),
+  killPid: (pid: number, signal: 'TERM' | 'KILL') => json<void>('POST', `${A}/procs/${pid}/kill`, { signal }),
+  stats: () => json<Stats>('GET', `${A}/stats`),
+  ports: () => json<PortInfo[]>('GET', `${A}/ports`),
+  logout: () => json<void>('POST', `${A}/logout`),
+};
+export const wsUrl = (p: string) => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${p}`;
