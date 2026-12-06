@@ -129,6 +129,7 @@ type versionResolution struct {
 // resolveVersionIn applies spec §5 for language ll starting from workspace-relative folder dir.
 // installed reports whether a version of the language has its image.
 func resolveVersionIn(ws string, ll *langSpec, dir, request string, installed func(string) bool, stateDefault string) versionResolution {
+	dir = cleanRel(dir)
 	res := func(v, src string) versionResolution {
 		return versionResolution{Version: v, Source: src, Installed: installed(v), Implicit: src != "request" && src != "alllang.json" && src != "default"}
 	}

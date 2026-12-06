@@ -18,7 +18,7 @@ The full texts of the bundled licenses are generated on every build into `server
 |---|---|---|---|
 | Go standard library (statically linked runtime) | 1.27 | BSD-3-Clause | https://go.dev/LICENSE |
 | github.com/creack/pty | 1.1.24 | MIT — © 2011 Keith Rarick | https://github.com/creack/pty |
-| github.com/gorilla/websocket | 1.5.3 | BSD-2-Clause — © 2013 The Gorilla WebSocket Authors | https://github.com/gorilla/websocket |
+| github.com/gorilla/websocket | 1.5.4-0.20240701034025-d67f41855da4 (fixes GO-2026-6278) | BSD-2-Clause — © 2013 The Gorilla WebSocket Authors | https://github.com/gorilla/websocket |
 
 ## 2. Bundled in the UI (JavaScript bundle)
 
