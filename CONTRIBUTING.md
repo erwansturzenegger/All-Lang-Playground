@@ -55,6 +55,8 @@ A language is a plugin under `plugins/lang-<id>/` (contract: [`docs/PLUGINS.md`]
 
 `.github/workflows/ci.yml` runs on every pull request and push to `main`: actionlint, shellcheck, hadolint (root Dockerfile and every plugin), plugintool tests and `plugintool validate`, `go vet` / tests / govulncheck, frontend typecheck, build and the 500 KiB initial bundle budget, `npm audit`, image build + smoke test for the plugins touched by the diff, and an end-to-end test (core + `lang-lua`, hello over WebSocket). All GitHub Actions are pinned to a commit SHA (`plugintool actions --check`).
 
+Only the jobs affected by a change run: the `changes` job (`.github/scripts/changes.sh`) diffs the pull request against its base, so a docs-only change runs no build at all. Everything runs when the CI itself changes, on manual runs, on the weekly scheduled run and when the release calls the CI. CodeQL runs only when code under `server/`, `frontend/` or `tools/` changes, plus once a week.
+
 ## Releases
 
 **A release is made only by running the `Release` workflow (`workflow_dispatch`).** Never create a tag or a GitHub Release by hand, and never push images to GHCR yourself: nothing is published on push or merge. See [`docs/RELEASING.md`](docs/RELEASING.md).

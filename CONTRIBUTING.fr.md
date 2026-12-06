@@ -55,6 +55,8 @@ Un langage est un plugin dans `plugins/lang-<id>/` (contrat : [`docs/PLUGINS.fr.
 
 `.github/workflows/ci.yml` s'exécute sur chaque pull request et push sur `main` : actionlint, shellcheck, hadolint (Dockerfile racine et chaque plugin), tests de plugintool et `plugintool validate`, `go vet` / tests / govulncheck, typecheck du frontend, build et budget de 500 Kio pour le bundle initial, `npm audit`, build d'image + test de fumée pour les plugins touchés par le diff, et un test de bout en bout (core + `lang-lua`, hello via WebSocket). Toutes les GitHub Actions sont épinglées sur un SHA de commit (`plugintool actions --check`).
 
+Seuls les jobs concernés par un changement s'exécutent : le job `changes` (`.github/scripts/changes.sh`) compare la pull request à sa base, donc un changement de documentation ne lance aucun build. Tout s'exécute quand la CI elle-même change, lors d'un lancement manuel, du run hebdomadaire planifié et quand la release appelle la CI. CodeQL ne tourne que si du code change dans `server/`, `frontend/` ou `tools/`, plus une fois par semaine.
+
 ## Releases
 
 **Une release se fait uniquement en lançant le workflow `Release` (`workflow_dispatch`).** Ne créez jamais de tag ni de GitHub Release à la main, et ne poussez jamais d'images sur GHCR vous-même : rien n'est publié sur un push ou une fusion. Voir [`docs/RELEASING.fr.md`](docs/RELEASING.fr.md).
