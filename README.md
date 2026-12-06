@@ -4,11 +4,11 @@
 
 <p align="center">
 
-[![Release](https://img.shields.io/github/v/release/erwansturzenegger/All-Lang-Playground?style=flat-square&color=2e9e6a)](https://github.com/erwansturzenegger/All-Lang-Playground/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/erwansturzenegger/All-Lang-Playground/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/erwansturzenegger/All-Lang-Playground/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6a?style=flat-square)](LICENSE) ![Languages](https://img.shields.io/badge/languages-27-2e9e6a?style=flat-square) ![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-6b7c80?style=flat-square)
+[![Release](https://img.shields.io/github/v/release/erwansturzenegger/All-Lang-Playground?style=flat-square&color=2e9e6a)](https://github.com/erwansturzenegger/All-Lang-Playground/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/erwansturzenegger/All-Lang-Playground/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/erwansturzenegger/All-Lang-Playground/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6a?style=flat-square)](LICENSE) ![Languages](https://img.shields.io/badge/languages-25-2e9e6a?style=flat-square) ![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-6b7c80?style=flat-square)
 
 </p>
 
-> A lightweight, fast, self-hosted web IDE to **write, build, run and test code in 27 languages**: each language lives in its own on-demand container, with a real memory limit and a kill button that actually works.
+> A lightweight, fast, self-hosted web IDE to **write, build, run and test code in 25 languages**: each language lives in its own on-demand container, with a real memory limit and a kill button that actually works.
 
 [Website](https://erwansturzenegger.github.io/All-Lang-Playground/) · [Releases](https://github.com/erwansturzenegger/All-Lang-Playground/releases) · [Roadmap](ROADMAP.md) · [Plugin spec](docs/PLUGINS.md)
 
@@ -40,7 +40,7 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 
 ### Languages
 
-27 language plugins: the TIOBE top 30 (December 2026) that can run as free Linux containers, plus Prolog. Bash is built into the core. The table is generated from [`plugins/*/manifest.json`](plugins/); versions are **release lines** (each image tracks the latest minor/patch of its line), the default is the one used when nothing else is chosen.
+25 language plugins: the TIOBE top 30 (December 2026) that can run as free Linux containers, plus Prolog. Bash is built into the core. The table is generated from [`plugins/*/manifest.json`](plugins/); versions are **release lines** (each image tracks the latest minor/patch of its line), the default is the one used when nothing else is chosen.
 
 | Language | Available versions | Default | TIOBE rank |
 |---|---|---|---|
@@ -51,7 +51,6 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 | Bun | 1 | 1 | 6 |
 | Deno | 2 | 2 | 6 |
 | Node.js | 26, 24, 22 | 24 | 6 |
-| R | 4.5, 4.4 | 4.5 | 7 |
 | SQL | latest | latest | 8 |
 | Rust | stable, beta, nightly | stable | 9 |
 | PHP | 8.5, 8.4, 8.3 | 8.5 | 10 |
@@ -66,7 +65,6 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 | Object Pascal (Free Pascal) | 3.2 | 3.2 | 20 |
 | Lua | 5.4, 5.1, luajit | 5.4 | 23 |
 | Ada | 14, 12 | 14 | 24 |
-| Julia | 1.12, 1.11 | 1.12 | 26 |
 | Objective-C | 14 | 14 | 29 |
 | COBOL | 3.2 | 3.2 | 30 |
 | Prolog | 11, 10 | 11 | — |
@@ -103,7 +101,7 @@ Set in `.env` (see `.env.example`) or the environment of the core:
 | `PG_IDLE_STOP_MIN` | `10` | stop a language container after N idle minutes |
 | `PG_VERSION` | `latest` | tag of the core image pulled by `docker-compose.yml` |
 | `PG_PLUGIN_REGISTRY` | official registry on GitHub Pages | registry base URL; `file:///path/` for an offline mirror; `off` disables it (bundled plugins are then built locally) |
-| `PG_REGISTRY_PUBKEY` | empty | base64 ed25519 public key; when set, a signed `index.json` is mandatory |
+| `PG_REGISTRY_PUBKEY` | built-in key (release images) | base64 ed25519 public key of the registry; `index.json.sig` is mandatory whenever a key is known. Release images embed the official key; set another key for a custom registry, or `none` to disable the check |
 | `PG_PREFER_BUILD` | `0` | `1` = always build language images locally instead of pulling them |
 
 ### Production deployment

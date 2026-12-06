@@ -17,7 +17,7 @@ Livré jusqu'à la **v1.0.0** : éditeur CodeMirror 6 avec onglets ; terminaux x
 | 1 | Gestionnaire de versions de langages <img src="docs/assets/done.svg" alt="Fait" width="14"> v1.0.0 | Release lines, détection par projet ; reste : repli mise, matrix run, vue de purge |
 | 2 | Accès shell aux conteneurs <img src="docs/assets/done.svg" alt="Fait" width="14"> v1.0.0 | Terminal par langage, rattachement, recherche, renommage ; reste : persistance façon tmux, split, bascule root |
 | 3 | Système de plugins (GitHub Pages) <img src="docs/assets/done.svg" alt="Fait" width="14"> v1.0.0 | Registre statique, manifeste, installation 1 clic, sha256 + signature optionnelle ; reste : runtime de plugins UI, thèmes |
-| 4 | Plugins de langages <img src="docs/assets/done.svg" alt="Fait" width="14"> v1.0.0 (27) | Top 30 TIOBE + Prolog ; reste : autres vagues (Haskell, Elixir, Zig, ...) |
+| 4 | Plugins de langages <img src="docs/assets/done.svg" alt="Fait" width="14"> v1.0.0 (27 ; R et Julia retirés après la 1.0.0) | Top 30 TIOBE + Prolog ; reste : autres vagues (Haskell, Elixir, Zig, ...) |
 | 5 | Plugins divers | Git, LSP, formateurs, notebooks, explorateur d'assembleur |
 | 6 | Autres axes | Sécurité, performance, UX, observabilité, distribution, qualité, i18n |
 
@@ -274,8 +274,6 @@ RAM = limite mémoire par défaut estimée du sidecar (cgroup). <img src="docs/a
 | **Nim** | `nimlang/nim:alpine` | nim, nimble | nimble | 256 Mo | <img src="docs/assets/light.svg" alt="Léger" width="12"> |
 | **Crystal** | `crystallang/crystal:alpine` | crystal, shards | shards | 512 Mo | |
 | **Dart** | `dart:stable` | dart run/test/format | pub | 512 Mo | |
-| **R** | `r-base` / `rocker/r-ver` | Rscript, console R, renv | CRAN / renv | 768 Mo | |
-| **Julia** | `julia:1.11` | REPL julia, Pkg | Pkg | 1024 Mo | |
 | **Perl** | `perl:slim` | perl, cpanm | cpanm / carton | 128 Mo | <img src="docs/assets/light.svg" alt="Léger" width="12"> |
 | **Racket / Scheme** | `racket/racket` (+ option Chibi/Guile) | racket, raco | raco pkg | 384 Mo | |
 | **Common Lisp** | `clfoundation/sbcl` | SBCL, Quicklisp, ASDF | Quicklisp | 512 Mo | |
@@ -303,7 +301,7 @@ RAM = limite mémoire par défaut estimée du sidecar (cgroup). <img src="docs/a
 | <img src="docs/assets/p-now.svg" alt="Maintenant" width="12"> | Console de requêtes Prolog (voir §5.5) | `?-` interactif avec pagination des solutions, sans terminal | M |
 | <img src="docs/assets/p-next.svg" alt="Ensuite" width="12"> | Extras Prolog : runtime alternatif Scryer/Trealla (choix `"prolog": "scryer"` dans `.alllang.json`), `tabling`, exemples CLP(FD), tau-prolog dans le navigateur pour des runs à zéro RAM | Options légères, orientées ISO | M |
 | <img src="docs/assets/p-next.svg" alt="Ensuite" width="12"> | Vague 1 (légers et populaires) : Zig, Perl, Elixir, Haskell, Dart, Kotlin, Swift, SQLite <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie en v1.0.0 : Perl, Dart, Swift, SQL ; Kotlin via le plugin Java* | Forte demande, Dockerfiles simples | M chacun |
-| <img src="docs/assets/p-later.svg" alt="Plus tard" width="12"> | Vague 2 : OCaml, Clojure, Scala, Julia, R, Racket, Common Lisp, Erlang, Crystal, Nim <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie en v1.0.0 : Julia, R* | Nécessite une organisation de cache de dépendances par outil | M chacun |
+| <img src="docs/assets/p-later.svg" alt="Plus tard" width="12"> | Vague 2 : OCaml, Clojure, Scala, Racket, Common Lisp, Erlang, Crystal, Nim <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie en v1.0.0 : Julia, R* | Nécessite une organisation de cache de dépendances par outil | M chacun |
 | <img src="docs/assets/p-later.svg" alt="Plus tard" width="12"> | Vague 3 (rétro et niche) : Fortran, COBOL, Ada, Assembleur, D, V, Haxe, Elm, Gleam <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie en v1.0.0 : Fortran, COBOL, Ada, Assembly* | Surtout des images basées sur apt | S–M chacun |
 | <img src="docs/assets/p-later.svg" alt="Plus tard" width="12"> | Terrains de jeu SQL (SQLite, DuckDB, PostgreSQL) <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie en v1.0.0 : SQLite, DuckDB ; pas encore de visionneuse de tables* | Plugin UI visionneuse de tables (§5.4) | M |
 | <img src="docs/assets/p-nice.svg" alt="Bonus" width="12"> | WebAssembly + Brainfuck + pack ésotérique | Valeur démo, très petits | S |

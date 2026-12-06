@@ -155,27 +155,6 @@
       }
     },
     {
-      "id": "lang-r",
-      "type": "language",
-      "version": "1.0.0",
-      "name": "R",
-      "icon": "📊",
-      "description": {
-        "en": "R statistical computing with Rscript, renv and pak (package cache in /cache/R).",
-        "fr": "Calcul statistique R avec Rscript, renv et pak (cache des paquets dans /cache/R)."
-      },
-      "tags": [
-        "data",
-        "interpreted",
-        "statistics"
-      ],
-      "tiobe": 7,
-      "images": {
-        "4.5": {},
-        "4.4": {}
-      }
-    },
-    {
       "id": "lang-sql",
       "type": "language",
       "version": "1.0.0",
@@ -464,27 +443,6 @@
       "images": {
         "14": {},
         "12": {}
-      }
-    },
-    {
-      "id": "lang-julia",
-      "type": "language",
-      "version": "1.0.0",
-      "name": "Julia",
-      "icon": "🔮",
-      "description": {
-        "en": "Julia with Pkg (depot in /cache/julia).",
-        "fr": "Julia avec Pkg (depot dans /cache/julia)."
-      },
-      "tags": [
-        "data",
-        "scientific",
-        "interpreted"
-      ],
-      "tiobe": 26,
-      "images": {
-        "1.12": {},
-        "1.11": {}
       }
     },
     {

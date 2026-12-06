@@ -10,3 +10,10 @@ Top TIOBE languages (December 2026) that cannot be offered as free, self-hostabl
 | ABAP | 25 | Runs only inside a proprietary SAP application server; no free runtime. |
 | VBScript | 27 | Windows Script Host technology, Windows only (and deprecated by Microsoft). |
 | PL/SQL | 28 | Oracle proprietary language bound to Oracle Database. Standard SQL is covered by `lang-sql` (SQLite and DuckDB). |
+
+## Removed
+
+| Language | TIOBE | Reason |
+|---|---|---|
+| R | 7 | Shipped in 1.0.0, removed afterwards: little use in a general-purpose playground, and the heaviest images with the most known vulnerabilities. |
+| Julia | 26 | Shipped in 1.0.0, removed afterwards for the same reasons. |
