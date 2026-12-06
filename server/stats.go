@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"io/fs"
 	"net/http"
 	"os"
@@ -15,6 +14,7 @@ import (
 
 type LangStat struct {
 	ID           string `json:"id"`
+	Version      string `json:"version"`
 	Running      bool   `json:"running"`
 	MemUsedBytes uint64 `json:"memUsedBytes"`
 	MemLimitMB   int    `json:"memLimitMB"`
@@ -116,29 +116,27 @@ func (a *App) collectStats() Stats {
 	if f := bytes.Fields(readSmall("/proc/loadavg")); len(f) > 0 {
 		s.Load1, _ = strconv.ParseFloat(string(f[0]), 64)
 	}
-	rssByLang := map[string]uint64{}
+	rssByKey := map[string]uint64{}
 	self := os.Getpid()
 	for _, p := range ScanProcs() {
-		rssByLang[p.Lang] += p.RSS
+		rssByKey[lvKey(p.Lang, p.Version)] += p.RSS
 		if p.Pid == self {
 			s.CoreRssBytes = p.RSS
 		}
 	}
-	var lite []struct {
-		ID         string `json:"id"`
-		Running    bool   `json:"running"`
-		MemLimitMB int    `json:"memLimitMB"`
-	}
-	if b, err := json.Marshal(a.listLangs()); err == nil {
-		_ = json.Unmarshal(b, &lite)
-	}
-	s.Langs = make([]LangStat, 0, len(lite))
-	for _, l := range lite {
-		key := l.ID
-		if key == "core" {
-			key = ""
+	// one entry per installed (language, version); core has an empty version
+	s.Langs = []LangStat{}
+	for _, l := range a.listLangs() {
+		if l.ID == "core" {
+			s.Langs = append(s.Langs, LangStat{ID: "core", Running: true, MemUsedBytes: rssByKey[""]})
+			continue
 		}
-		s.Langs = append(s.Langs, LangStat{ID: l.ID, Running: l.Running, MemUsedBytes: rssByLang[key], MemLimitMB: l.MemLimitMB})
+		for _, v := range l.Versions {
+			if v.Installed {
+				s.Langs = append(s.Langs, LangStat{ID: l.ID, Version: v.Version, Running: v.Running,
+					MemUsedBytes: rssByKey[lvKey(l.ID, v.Version)], MemLimitMB: v.MemLimitMB})
+			}
+		}
 	}
 	s.DiskWorkspaceBytes = a.diskBytes()
 	return s

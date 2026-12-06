@@ -2,159 +2,138 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
-	"fmt"
-	"os"
-	"path/filepath"
-	"regexp"
+	"sort"
 	"sync"
 	"time"
 	"unicode/utf8"
 )
 
-type projectRun struct {
-	Marker  string `json:"marker"`
-	Command string `json:"command"`
+// catalogLang is a language of an installed (or bundled) plugin; the embedded spec comes from its manifest.
+type catalogLang struct {
+	*langSpec
+	Name          string
+	Icon          string
+	Description   string
+	DescriptionFr string
+	PluginID      string
+	PluginVersion string
 }
 
-type catalogLang struct {
-	ID            string            `json:"id"`
-	Name          string            `json:"name"`
-	Icon          string            `json:"icon"`
-	Description   string            `json:"description"`
-	DescriptionFr string            `json:"description_fr"`
-	DefaultMemMB  int               `json:"defaultMemMB"`
-	Extensions    []string          `json:"extensions"`
-	VersionCmd    string            `json:"versionCmd"`
-	Env           map[string]string `json:"env"`
-	FileRun       map[string]string `json:"fileRun"`
-	ProjectRun    []projectRun      `json:"projectRun"`
-	Shell         string            `json:"shell"`
+type LangVersion struct {
+	Version     string `json:"version"`
+	Label       string `json:"label"`
+	LTS         bool   `json:"lts"`
+	Installed   bool   `json:"installed"`
+	Building    bool   `json:"building"`
+	Running     bool   `json:"running"`
+	ImageSizeMB int    `json:"imageSizeMB"`
+	MemLimitMB  int    `json:"memLimitMB"`
+	MemUsedB    uint64 `json:"memUsedBytes"`
+	ToolVersion string `json:"toolVersion"`
+	IsDefault   bool   `json:"isDefault"`
 }
 
 type LangInfo struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Icon          string   `json:"icon"`
-	Description   string   `json:"description"`
-	DescriptionFr string   `json:"descriptionFr"`
-	Installed     bool     `json:"installed"`
-	Building      bool     `json:"building"`
-	Running       bool     `json:"running"`
-	ImageSizeMB   int      `json:"imageSizeMB"`
-	MemLimitMB    int      `json:"memLimitMB"`
-	MemUsedB      uint64   `json:"memUsedBytes"`
-	Extensions    []string `json:"extensions"`
-	Version       string   `json:"version"`
+	ID             string        `json:"id"`
+	Name           string        `json:"name"`
+	Icon           string        `json:"icon"`
+	Description    string        `json:"description"`
+	DescriptionFr  string        `json:"descriptionFr"`
+	PluginID       string        `json:"pluginId"`
+	Installed      bool          `json:"installed"`
+	Building       bool          `json:"building"`
+	Running        bool          `json:"running"`
+	ImageSizeMB    int           `json:"imageSizeMB"`
+	MemLimitMB     int           `json:"memLimitMB"`
+	MemUsedB       uint64        `json:"memUsedBytes"`
+	Extensions     []string      `json:"extensions"`
+	Version        string        `json:"version"`
+	DefaultVersion string        `json:"defaultVersion"`
+	Versions       []LangVersion `json:"versions"`
 }
-
-var langIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
 var coreLang = &catalogLang{
-	ID: "core", Name: "Core (bash)", Icon: "🐚", Description: "Bash shell in the core container", DescriptionFr: "Shell bash dans le conteneur core",
-	Extensions: []string{".sh"}, FileRun: map[string]string{".sh": "bash {file}"}, Shell: "bash",
+	langSpec: &langSpec{ID: "core", Extensions: []string{".sh"}, FileRun: map[string]string{".sh": "bash {file}"}, Shell: "bash"},
+	Name:     "Core (bash)", Icon: "🐚", Description: "Bash shell in the core container", DescriptionFr: "Shell bash dans le conteneur core",
 }
 
-// catalog returns the languages (core first), reloaded when catalog.json changes.
+// catalog returns the core pseudo-language followed by the languages of installed plugins.
 func (a *App) catalog() []*catalogLang {
-	rt := a.runtime()
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	fi, err := os.Stat(filepath.Join(a.Cfg.LangsDir, "catalog.json"))
-	if err != nil {
-		if rt.cat == nil {
-			rt.cat = []*catalogLang{coreLang}
-		}
-		return rt.cat
-	}
-	if rt.cat != nil && fi.ModTime().Equal(rt.catMod) {
-		return rt.cat
-	}
-	list := []*catalogLang{coreLang}
-	b, err := os.ReadFile(filepath.Join(a.Cfg.LangsDir, "catalog.json"))
-	if err == nil {
-		var doc struct {
-			Langs []*catalogLang `json:"langs"`
-		}
-		if json.Unmarshal(b, &doc) == nil {
-			for _, l := range doc.Langs {
-				if l != nil && l.ID != "core" && langIDRe.MatchString(l.ID) {
-					if l.Shell == "" {
-						l.Shell = "bash"
-					}
-					list = append(list, l)
-				}
-			}
-		}
-	}
-	rt.cat, rt.catMod = list, fi.ModTime()
-	return list
+	return append([]*catalogLang{coreLang}, a.plugins().installedLangs()...)
 }
 
+// lang finds a language by id: core, then installed plugins, then bundled plugins (not yet installed).
 func (a *App) lang(id string) *catalogLang {
-	for _, l := range a.catalog() {
+	if id == "core" {
+		return coreLang
+	}
+	for _, l := range a.plugins().installedLangs() {
 		if l.ID == id {
 			return l
 		}
 	}
-	return nil
+	return a.plugins().bundledLang(id)
 }
 
-// ---- config utilisateur ----
+// ---- per-version settings (state.json) ----
 
-func (a *App) cfgPath() string { return filepath.Join(a.Cfg.Workspace, ".alllang", "config.json") }
-
-func (a *App) loadUserCfg() {
-	rt := a.runtime()
-	rt.cfgOnce.Do(func() {
-		var doc struct {
-			Mem map[string]int `json:"memLimitMB"`
-		}
-		if b, err := os.ReadFile(a.cfgPath()); err == nil && json.Unmarshal(b, &doc) == nil && doc.Mem != nil {
-			rt.mu.Lock()
-			rt.memCfg = doc.Mem
-			rt.mu.Unlock()
-		}
-	})
+func (a *App) langState(lang string) (*pluginState, string) {
+	if ll := a.lang(lang); ll != nil && ll.PluginID != "" {
+		return a.plugins().st.get(ll.PluginID), ll.PluginID
+	}
+	return nil, ""
 }
 
-func (a *App) memLimitMB(id string) int {
-	if id == "core" {
+func (a *App) stateDefault(lang string) string {
+	if ps, _ := a.langState(lang); ps != nil {
+		return ps.DefaultVersion
+	}
+	return ""
+}
+
+// defaultVer: the version used when none is requested (see defaultVersion).
+func (a *App) defaultVer(ll *catalogLang) string {
+	return defaultVersion(ll.langSpec, a.stateDefault(ll.ID), func(v string) bool { return a.imageInstalled(ll.ID, v) })
+}
+
+func (a *App) memLimitMB(lang, ver string) int {
+	if lang == "core" {
 		return 0
 	}
-	a.loadUserCfg()
-	rt := a.runtime()
-	rt.mu.Lock()
-	v := rt.memCfg[id]
-	rt.mu.Unlock()
-	if v > 0 {
-		return v
+	if ps, _ := a.langState(lang); ps != nil {
+		if vs := ps.Versions[ver]; vs != nil && vs.MemLimitMB > 0 {
+			return vs.MemLimitMB
+		}
 	}
-	if ll := a.lang(id); ll != nil {
+	if ll := a.lang(lang); ll != nil {
 		return ll.DefaultMemMB
 	}
 	return 0
 }
 
-func (a *App) setMemLimit(id string, mb int) error {
-	a.loadUserCfg()
-	rt := a.runtime()
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	if mb <= 0 {
-		delete(rt.memCfg, id)
-	} else {
-		rt.memCfg[id] = mb
+// setLangConfig stores the memory limit (0 = default) and/or the default version of an installed language.
+func (a *App) setLangConfig(lang, ver string, memMB *int, setDefault bool) error {
+	ll := a.lang(lang)
+	if ll == nil || ll.PluginID == "" {
+		return errUnknownLang
 	}
-	b, _ := json.MarshalIndent(map[string]any{"memLimitMB": rt.memCfg}, "", "  ")
-	if err := os.MkdirAll(filepath.Dir(a.cfgPath()), 0o755); err != nil {
-		return err
+	pm := a.plugins()
+	if pm.st.get(ll.PluginID) == nil {
+		return &httpErr{409, "lang not installed"}
 	}
-	tmp := a.cfgPath() + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, a.cfgPath())
+	return pm.st.update(ll.PluginID, func(p *pluginState) {
+		vs := p.Versions[ver]
+		if vs == nil {
+			vs = &versionState{}
+			p.Versions[ver] = vs
+		}
+		if memMB != nil {
+			vs.MemLimitMB = *memMB
+		}
+		if setDefault {
+			p.DefaultVersion = ver
+		}
+	})
 }
 
 // ---- liste ----
@@ -167,7 +146,7 @@ func (a *App) listLangs() []LangInfo {
 	mem := map[string]uint64{}
 	for _, p := range ScanProcs() {
 		if p.Lang != "" {
-			mem[p.Lang] += p.RSS
+			mem[lvKey(p.Lang, p.Version)] += p.RSS
 		} else if p.Session != "" {
 			mem["core"] += p.RSS
 		}
@@ -176,23 +155,41 @@ func (a *App) listLangs() []LangInfo {
 	out := make([]LangInfo, 0, len(cat))
 	for _, l := range cat {
 		li := LangInfo{ID: l.ID, Name: l.Name, Icon: l.Icon, Description: l.Description, DescriptionFr: l.DescriptionFr,
-			Extensions: l.Extensions, MemUsedB: mem[l.ID]}
+			PluginID: l.PluginID, Extensions: l.Extensions, Versions: []LangVersion{}}
 		if li.Extensions == nil {
 			li.Extensions = []string{}
 		}
-		li.MemLimitMB = a.memLimitMB(l.ID)
-		rt.mu.Lock()
 		if l.ID == "core" {
-			li.Installed, li.Running = true, true
-		} else {
-			sz, ok := rt.images[l.ID]
-			li.Installed, li.ImageSizeMB, li.Running = ok, sz, rt.running[l.ID]
-			_, li.Building = rt.building[l.ID]
+			rt.mu.Lock()
+			li.Installed, li.Running, li.Version, li.MemUsedB = true, true, rt.versions["core"], mem["core"]
+			rt.mu.Unlock()
+			out = append(out, li)
+			continue
 		}
-		li.Version = rt.versions[l.ID]
-		rt.mu.Unlock()
+		li.DefaultVersion = a.defaultVer(l)
+		for _, s := range l.Versions {
+			key := lvKey(l.ID, s.Version)
+			lv := LangVersion{Version: s.Version, Label: s.Label, LTS: s.LTS, IsDefault: s.Version == li.DefaultVersion,
+				MemLimitMB: a.memLimitMB(l.ID, s.Version), MemUsedB: mem[key]}
+			rt.mu.Lock()
+			sz, ok := rt.images[key]
+			lv.Installed, lv.ImageSizeMB, lv.Running = ok, sz, rt.running[key]
+			_, lv.Building = rt.building[key]
+			lv.ToolVersion = rt.versions[key]
+			rt.mu.Unlock()
+			li.Installed = li.Installed || lv.Installed
+			li.Running = li.Running || lv.Running
+			li.Building = li.Building || lv.Building
+			li.ImageSizeMB += lv.ImageSizeMB
+			li.MemUsedB += lv.MemUsedB
+			if lv.IsDefault {
+				li.MemLimitMB, li.Version = lv.MemLimitMB, lv.ToolVersion
+			}
+			li.Versions = append(li.Versions, lv)
+		}
 		out = append(out, li)
 	}
+	sort.SliceStable(out[1:], func(i, j int) bool { return out[1+i].ID < out[1+j].ID })
 	return out
 }
 
@@ -298,62 +295,6 @@ func (j *Job) unsubscribe(s *jobSub) {
 		delete(j.subs, s)
 		close(s.ch)
 	}
-}
-
-func (a *App) startBuild(id string) (*Job, error) {
-	ll := a.lang(id)
-	if ll == nil {
-		return nil, errUnknownLang
-	}
-	if id == "core" {
-		return nil, badReq("core needs no install")
-	}
-	if !dockerAvailable() {
-		return nil, errNoDocker
-	}
-	dir := filepath.Join(a.Cfg.LangsDir, id)
-	if _, err := os.Stat(filepath.Join(dir, "Dockerfile")); err != nil {
-		return nil, &httpErr{404, "no Dockerfile for lang " + id}
-	}
-	rt := a.runtime()
-	rt.mu.Lock()
-	defer rt.mu.Unlock()
-	if jid, ok := rt.building[id]; ok {
-		return rt.jobs[jid], nil
-	}
-	rt.jobSeq++
-	j := newJob(fmt.Sprintf("j%d", rt.jobSeq), id)
-	rt.jobs[j.ID] = j
-	rt.building[id] = j.ID
-	go a.runBuild(j, dir)
-	return j, nil
-}
-
-func (a *App) runBuild(j *Job, dir string) {
-	ok := false
-	defer func() {
-		rt := a.runtime()
-		rt.mu.Lock()
-		delete(rt.building, j.Lang)
-		rt.mu.Unlock()
-		j.finish(ok)
-	}()
-	fmt.Fprintf(j, "$ docker build -t %s %s\n", imgName(j.Lang), dir)
-	err := runStreaming(45*time.Minute, j, "docker", "build", "--progress=plain", "-t", imgName(j.Lang), dir)
-	if err != nil {
-		fmt.Fprintf(j, "\nERROR: %v\n", err)
-		return
-	}
-	ok = true
-	rt := a.runtime()
-	if mb, err := a.imageSizeMB(j.Lang); err == nil {
-		rt.mu.Lock()
-		rt.images[j.Lang] = mb
-		rt.mu.Unlock()
-	} else {
-		go a.refreshDocker(true)
-	}
-	fmt.Fprintf(j, "\nOK: %s built\n", imgName(j.Lang))
 }
 
 func (a *App) purgeJobs() {

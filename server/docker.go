@@ -49,8 +49,19 @@ func dockerAvailable() bool {
 	return err == nil
 }
 
-func scName(id string) string  { return "alllang-sc-" + id }
-func imgName(id string) string { return "alllang-" + id + ":latest" }
+// lvKey identifies a (language, version) pair: "java@21". The core pseudo-language is just "core".
+func lvKey(lang, ver string) string {
+	if lang == "core" || ver == "" {
+		return lang
+	}
+	return lang + "@" + dockerSafe(ver)
+}
+
+// dockerSafe makes a version usable in image tags and container names.
+func dockerSafe(v string) string { return strings.ReplaceAll(v, "+", "-") }
+
+func scName(lang, ver string) string  { return "alllang-sc-" + lang + "-" + dockerSafe(ver) }
+func imgName(lang, ver string) string { return "alllang-" + lang + ":" + dockerSafe(ver) }
 
 // dockerOut runs the docker CLI with a timeout and returns stdout (trimmed).
 func dockerOut(timeout time.Duration, args ...string) (string, error) {
@@ -117,13 +128,15 @@ func (a *App) refreshDocker(wait bool) {
 	run := map[string]bool{}
 	okI, okR := false, false
 	if dockerAvailable() {
-		if out, err := dockerOut(15*time.Second, "image", "ls", "--filter", "reference=alllang-*:latest",
-			"--format", "{{.Repository}}|{{.Size}}"); err == nil {
+		if out, err := dockerOut(15*time.Second, "image", "ls", "--filter", "reference=alllang-*",
+			"--format", "{{.Repository}}|{{.Tag}}|{{.Size}}"); err == nil {
 			okI = true
 			for _, l := range strings.Split(out, "\n") {
-				if repo, sz, ok := strings.Cut(strings.TrimSpace(l), "|"); ok {
-					imgs[strings.TrimPrefix(repo, "alllang-")] = parseDockerSize(sz)
+				p := strings.Split(strings.TrimSpace(l), "|")
+				if len(p) != 3 || p[1] == "<none>" || p[0] == "alllang-core" || strings.Contains(p[0], "/") {
+					continue
 				}
+				imgs[lvKey(strings.TrimPrefix(p[0], "alllang-"), p[1])] = parseDockerSize(p[2])
 			}
 		}
 		if out, err := dockerOut(15*time.Second, "ps", "--filter", "label=alllang.sidecar",
@@ -154,8 +167,8 @@ func (a *App) staleDocker() bool {
 	return time.Since(rt.refAt) > 10*time.Second
 }
 
-func (a *App) imageSizeMB(id string) (int, error) {
-	out, err := dockerOut(10*time.Second, "image", "inspect", "-f", "{{.Size}}", imgName(id))
+func (a *App) imageSizeMB(lang, ver string) (int, error) {
+	out, err := dockerOut(10*time.Second, "image", "inspect", "-f", "{{.Size}}", imgName(lang, ver))
 	if err != nil {
 		return 0, err
 	}
@@ -163,25 +176,51 @@ func (a *App) imageSizeMB(id string) (int, error) {
 	return int(n / 1e6), nil
 }
 
-func (a *App) scLock(id string) *sync.Mutex {
+// imageInstalled: the image of (lang, version) is present (as of the last docker refresh).
+func (a *App) imageInstalled(lang, ver string) bool {
 	rt := a.runtime()
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
-	m := rt.scLocks[id]
+	_, ok := rt.images[lvKey(lang, ver)]
+	return ok
+}
+
+// langInstalled: any version of the language has its image.
+func (a *App) langInstalled(lang string) bool {
+	if lang == "core" {
+		return true
+	}
+	rt := a.runtime()
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	for k := range rt.images {
+		if strings.HasPrefix(k, lang+"@") {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *App) scLock(key string) *sync.Mutex {
+	rt := a.runtime()
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	m := rt.scLocks[key]
 	if m == nil {
 		m = &sync.Mutex{}
-		rt.scLocks[id] = m
+		rt.scLocks[key] = m
 	}
 	return m
 }
 
-// ensureSidecar: idempotent, one lock per language.
-func (a *App) ensureSidecar(id string) error {
+// ensureSidecar: idempotent, one lock per (language, version).
+func (a *App) ensureSidecar(lang, ver string) error {
 	rt := a.runtime()
-	if id == "core" {
+	if lang == "core" {
 		return nil
 	}
-	if ll := a.lang(id); ll == nil {
+	ll := a.lang(lang)
+	if ll == nil {
 		return errUnknownLang
 	}
 	if !dockerAvailable() {
@@ -192,37 +231,38 @@ func (a *App) ensureSidecar(id string) error {
 	case <-time.After(60 * time.Second):
 		return errors.New("runtime not ready (orphan cleanup pending)")
 	}
-	m := a.scLock(id)
+	key := lvKey(lang, ver)
+	m := a.scLock(key)
 	m.Lock()
 	defer m.Unlock()
 
 	rt.mu.Lock()
-	fresh := rt.running[id] && time.Since(rt.verified[id]) < 5*time.Second
+	fresh := rt.running[key] && time.Since(rt.verified[key]) < 5*time.Second
 	rt.mu.Unlock()
 	if fresh {
 		return nil
 	}
-	if out, err := dockerOut(10*time.Second, "inspect", "-f", "{{.State.Running}}", scName(id)); err == nil && out == "true" {
-		a.markRunning(id, true)
+	name := scName(lang, ver)
+	if out, err := dockerOut(10*time.Second, "inspect", "-f", "{{.State.Running}}", name); err == nil && out == "true" {
+		a.markRunning(key, true)
 		return nil
 	}
-	if _, err := dockerOut(10*time.Second, "image", "inspect", "-f", "{{.Id}}", imgName(id)); err != nil {
+	if _, err := dockerOut(10*time.Second, "image", "inspect", "-f", "{{.Id}}", imgName(lang, ver)); err != nil {
 		if errors.Is(err, errNoDocker) {
 			return err
 		}
 		return errNotInstalled
 	}
-	dockerOut(30*time.Second, "rm", "-f", scName(id))
-	ll := a.lang(id)
-	args := []string{"run", "-d", "--name", scName(id),
+	dockerOut(30*time.Second, "rm", "-f", name)
+	args := []string{"run", "-d", "--name", name,
 		"--network", "container:" + a.Cfg.CoreContainer,
 		"--pid", "container:" + a.Cfg.CoreContainer}
-	if mem := a.memLimitMB(id); mem > 0 {
+	if mem := a.memLimitMB(lang, ver); mem > 0 {
 		args = append(args, "--memory", fmt.Sprintf("%dm", mem), "--memory-swap", fmt.Sprintf("%dm", mem))
 	}
 	args = append(args, "--cap-add", "SYS_PTRACE",
 		"-v", a.Cfg.WorkspaceVolume+":/workspace", "-v", a.Cfg.CacheVolume+":/cache",
-		"-w", "/workspace", "-e", "PG_LANG="+id)
+		"-w", "/workspace", "-e", "PG_LANG="+lang, "-e", "PG_LANG_VERSION="+ver)
 	keys := make([]string, 0, len(ll.Env))
 	for k := range ll.Env {
 		keys = append(keys, k)
@@ -231,67 +271,68 @@ func (a *App) ensureSidecar(id string) error {
 	for _, k := range keys {
 		args = append(args, "-e", k+"="+ll.Env[k])
 	}
-	args = append(args, "--label", "alllang.sidecar="+id, "--restart", "no", imgName(id), "sleep", "infinity")
+	args = append(args, "--label", "alllang.sidecar="+key, "--restart", "no", imgName(lang, ver), "sleep", "infinity")
 	if _, err := dockerOut(90*time.Second, args...); err != nil {
-		return fmt.Errorf("start sidecar %s: %w", id, err)
+		return fmt.Errorf("start sidecar %s: %w", key, err)
 	}
-	a.markRunning(id, true)
-	go a.readVersion(id)
+	a.markRunning(key, true)
+	go a.readVersion(lang, ver)
 	return nil
 }
 
-func (a *App) markRunning(id string, on bool) {
+func (a *App) markRunning(key string, on bool) {
 	rt := a.runtime()
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
 	if on {
-		rt.running[id] = true
-		rt.verified[id] = time.Now()
-		rt.lastActive[id] = time.Now()
+		rt.running[key] = true
+		rt.verified[key] = time.Now()
+		rt.lastActive[key] = time.Now()
 	} else {
-		delete(rt.running, id)
-		delete(rt.verified, id)
-		delete(rt.lastActive, id)
+		delete(rt.running, key)
+		delete(rt.verified, key)
+		delete(rt.lastActive, key)
 	}
 }
 
-func (a *App) stopSidecar(id string) error {
-	m := a.scLock(id)
+func (a *App) stopSidecar(lang, ver string) error {
+	key := lvKey(lang, ver)
+	m := a.scLock(key)
 	m.Lock()
 	defer m.Unlock()
-	_, err := dockerOut(30*time.Second, "rm", "-f", scName(id))
+	_, err := dockerOut(30*time.Second, "rm", "-f", scName(lang, ver))
 	if err != nil && !errors.Is(err, errNoDocker) && strings.Contains(err.Error(), "No such container") {
 		err = nil
 	}
-	a.markRunning(id, false)
+	a.markRunning(key, false)
 	return err
 }
 
-func (a *App) updateMem(id string, mb int) error {
+func (a *App) updateMem(lang, ver string, mb int) error {
 	v := fmt.Sprintf("%dm", mb)
-	_, err := dockerOut(15*time.Second, "update", "--memory", v, "--memory-swap", v, scName(id))
+	_, err := dockerOut(15*time.Second, "update", "--memory", v, "--memory-swap", v, scName(lang, ver))
 	return err
 }
 
-func (a *App) rmi(id string) error {
-	_, err := dockerOut(60*time.Second, "rmi", "-f", imgName(id))
+func (a *App) rmi(lang, ver string) error {
+	_, err := dockerOut(60*time.Second, "rmi", "-f", imgName(lang, ver))
 	if err != nil && strings.Contains(err.Error(), "No such image") {
 		err = nil
 	}
 	rt := a.runtime()
 	rt.mu.Lock()
-	delete(rt.images, id)
-	delete(rt.versions, id)
+	delete(rt.images, lvKey(lang, ver))
+	delete(rt.versions, lvKey(lang, ver))
 	rt.mu.Unlock()
 	return err
 }
 
-func (a *App) readVersion(id string) {
-	ll := a.lang(id)
+func (a *App) readVersion(lang, ver string) {
+	ll := a.lang(lang)
 	if ll == nil || ll.VersionCmd == "" {
 		return
 	}
-	out, err := dockerOut(25*time.Second, "exec", scName(id), "bash", "-c", ll.VersionCmd)
+	out, err := dockerOut(25*time.Second, "exec", scName(lang, ver), "bash", "-c", ll.VersionCmd)
 	if err != nil && out == "" {
 		return
 	}
@@ -300,7 +341,7 @@ func (a *App) readVersion(id string) {
 	}
 	rt := a.runtime()
 	rt.mu.Lock()
-	rt.versions[id] = strings.TrimSpace(out)
+	rt.versions[lvKey(lang, ver)] = strings.TrimSpace(out)
 	rt.mu.Unlock()
 }
 
