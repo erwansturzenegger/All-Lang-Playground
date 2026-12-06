@@ -1,14 +1,14 @@
-name: Demande de fonctionnalité
-description: Proposer une amélioration
+name: Feature request / Demande de fonctionnalité
+description: Suggest an improvement (Proposer une amélioration)
 labels: [enhancement]
 body:
   - type: textarea
     id: problem
-    attributes: { label: Besoin, description: "Quel problème cherchez-vous à résoudre ?" }
+    attributes: { label: Problem / Besoin, description: "What problem are you trying to solve? (Quel problème cherchez-vous à résoudre ?)" }
     validations: { required: true }
   - type: textarea
     id: proposal
-    attributes: { label: Proposition }
+    attributes: { label: Proposal / Proposition }
   - type: textarea
     id: alternatives
-    attributes: { label: Alternatives envisagées }
+    attributes: { label: Alternatives considered / Alternatives envisagées }

@@ -1,37 +1,39 @@
+**English** | [Français](README.fr.md)
+
 # allLang Playground
 
-> Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 12 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
->
-> *A lightweight, self-hosted web IDE to write, build, run and test code in 12 languages. Each toolchain lives in its own on-demand Docker container with a hard memory limit. Docs are in French; PRs for an English translation are welcome.*
+> A lightweight, fast, self-hosted web IDE to **write, build, run and test code in 12 languages**: each language lives in its own on-demand container, with a real memory limit and a kill button that actually works.
 
-![Exécution d'un fichier Java](docs/screenshot-run.png)
+[🌐 Website](https://erwansturzenegger.github.io/All-Lang-Playground/) · [🗺️ Roadmap](ROADMAP.md)
 
-## Pourquoi
+![Running a Java file](docs/screenshot-run.png)
 
-Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écrire une ligne), soit limités à un langage. allLang Playground vise l'inverse :
+## Why
 
-- **Le core pèse ~10 Mo de RAM** (un binaire Go statique) et sert l'UI, l'API, les terminaux et le proxy de ports.
-- **Un conteneur par langage, seulement quand il sert.** Pas besoin d'une JVM pour faire du JS : chaque toolchain est une image séparée qu'on installe en un clic depuis l'UI, et son conteneur s'arrête tout seul après 10 min d'inactivité.
-- **Rapide** : un run démarre en ~170–330 ms une fois le langage installé (Java compris).
-- **Mémoire maîtrisée** : limite noyau (cgroup) par langage, limite optionnelle par run, état `OOM` explicite, kill fiable de tout l'arbre de processus.
+Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you type a line) or limited to a single language. allLang Playground aims for the opposite:
 
-## Fonctionnalités
+- **The core uses ~10 MB of RAM** (a static Go binary) and serves the UI, the API, the terminals and the port proxy.
+- **One container per language, only when needed.** No need for a JVM to run JS: each toolchain is a separate image you install in one click from the UI, and its container stops by itself after 10 minutes of inactivity.
+- **Fast**: a run starts in ~170–330 ms once the language is installed (Java included).
+- **Controlled memory**: kernel (cgroup) limit per language, optional per-run limit, explicit `OOM` state, reliable kill of the whole process tree.
 
-- Éditeur **CodeMirror 6** : onglets, coloration lazy-loadée pour ~25 langages, recherche, multi-curseurs, autosave.
-- **Terminaux xterm.js** : un par run + terminaux libres dans n'importe quel langage, redimensionnables.
-- **Run en un raccourci** (`Ctrl/Cmd+Enter`) : la commande est détectée (fichier seul ou projet `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) et reste éditable.
-- **Gestion des dépendances** sans configuration : JBang `//DEPS` pour Java, PEP 723 + `uv` pour Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet — caches partagés et persistants.
-- **Proxy de ports** : une app qui écoute sur `8080` est visible sur `https://votre-domaine/8080/` (ou `https://8080.votre-domaine/`), avec aperçu intégré.
-- Panneaux **Langages** (installer, désinstaller, démarrer, arrêter, limite RAM), **Processus** (RSS, CPU, kill), **Ports**.
-- **Quick open** (`Ctrl+P`), **palette de commandes** (`Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
-- **Upload de fichiers et de dossiers complets** (glisser-déposer ou bouton, arborescence conservée), téléchargement de fichiers ou de dossiers en `.tar.gz`.
-- Barre de statut avec la RAM en direct (core + chaque langage).
-- Bundle initial ~460 Ko, aucun framework, aucune police ni CDN externe.
+## Features
 
-| Langage | Outils inclus |
+- **CodeMirror 6** editor: tabs, lazy-loaded syntax highlighting for ~25 languages, search, multi-cursor, autosave.
+- **xterm.js terminals**: one per run, plus free terminals in any language, resizable.
+- **Run with one shortcut** (`Ctrl/Cmd+Enter`): the command is detected (single file or project with `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) and stays editable.
+- **Zero-config dependency management**: JBang `//DEPS` for Java, PEP 723 + `uv` for Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet, with shared, persistent caches.
+- **Port proxy**: an app listening on `8080` is reachable at `https://your-domain/8080/` (or `https://8080.your-domain/`), with a built-in preview.
+- **Languages** (install, uninstall, start, stop, RAM limit), **Processes** (RSS, CPU, kill) and **Ports** panels.
+- **Quick open** (`Ctrl+P`), **command palette** (`Ctrl+Shift+P`), **global search** (`Ctrl+Shift+F`, ripgrep).
+- **Upload of files and whole folders** (drag and drop or button, tree preserved), download of files or folders as `.tar.gz`.
+- Status bar with live RAM usage (core + each language).
+- Initial bundle ~460 KB, no framework, no external font or CDN.
+
+| Language | Included tools |
 |---|---|
 | 🟩 Node.js 22 | npm, pnpm, tsx, TypeScript |
-| 🥟 Bun · 🦕 Deno | runtimes natifs |
+| 🥟 Bun · 🦕 Deno | native runtimes |
 | 🐍 Python 3.13 | uv, pip |
 | ☕ Java 21 (+ Kotlin) | Temurin JDK, JBang, Maven |
 | 🐹 Go 1.23 | |
@@ -39,100 +41,104 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 | ⚙️ C / C++ | gcc/g++, make, CMake, gdb, clang-format |
 | 🐘 PHP 8.3 | Composer |
 | 💎 Ruby 3.3 | Bundler |
-| 🟪 .NET 8 | SDK, `csrun` pour les fichiers `.cs` isolés |
+| 🟪 .NET 8 | SDK, `csrun` for standalone `.cs` files |
 | 🌙 Lua 5.4 | |
-| 🐚 Bash | dans le core, rien à installer |
+| 🐚 Bash | built into the core, nothing to install |
 
-## Démarrage rapide
+## Quick start
 
-Prérequis : Docker (Engine 24+, cgroup v2) et Docker Compose.
+Requirements: Docker (Engine 24+, cgroup v2) and Docker Compose.
 
 ```bash
 git clone https://github.com/erwansturzenegger/All-Lang-Playground.git && cd All-Lang-Playground
 cp .env.example .env
-# éditer .env : PG_PASSWORD (≥ 8 caractères) et PG_SECRET (openssl rand -hex 32)
-make up            # build + démarre le core sur http://127.0.0.1:7000
+# edit .env: PG_PASSWORD (≥ 8 characters) and PG_SECRET (openssl rand -hex 32)
+make up            # build + start the core on http://127.0.0.1:7000
 ```
 
-Ouvrez http://127.0.0.1:7000, connectez-vous, puis installez les langages voulus depuis le panneau **Langages**. On peut aussi les préconstruire avec `make langs` (tous) ou `make lang L=java` (un seul).
+Open http://127.0.0.1:7000, sign in, then install the languages you want from the **Languages** panel. You can also pre-build them with `make langs` (all) or `make lang L=java` (a single one).
 
-Autres commandes : `make down`, `make logs`, `make build`, `make dev` (frontend en watch + `go run`, voir le `Makefile`).
+Other commands: `make down`, `make logs`, `make build`, `make dev` (frontend in watch mode + `go run`, see the `Makefile`).
 
-### Mise en production
+### Production deployment
 
-Placez le core derrière un reverse proxy HTTPS. Des exemples prêts à l'emploi sont fournis : [`deploy/Caddyfile`](deploy/Caddyfile) et [`deploy/nginx.conf`](deploy/nginx.conf) (WebSockets et streaming inclus). Pour le mode sous-domaine des ports (`8080.code.example.com`), définissez `PG_DOMAIN` et un DNS + certificat wildcard.
+Put the core behind an HTTPS reverse proxy. Ready-to-use examples are provided: [`deploy/Caddyfile`](deploy/Caddyfile) and [`deploy/nginx.conf`](deploy/nginx.conf) (WebSockets and streaming included). For the port subdomain mode (`8080.code.example.com`), set `PG_DOMAIN` and use a wildcard DNS record + certificate.
 
 ## Architecture
 
 ```
-navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~10 Mo RAM)
-                                          │ UI embarquée + API + WebSockets + proxy de ports
-                                          │ pilote Docker via /var/run/docker.sock
-                                          │ volumes : /workspace (code), /cache (m2, npm, uv, cargo...)
-                                          ▼
-              conteneurs annexes, un par langage, créés à la demande
+browser ──HTTPS──> reverse proxy ──> pg-core :7000  (Go binary, ~10 MB RAM)
+                                       │ embedded UI + API + WebSockets + port proxy
+                                       │ drives Docker via /var/run/docker.sock
+                                       │ volumes: /workspace (code), /cache (m2, npm, uv, cargo...)
+                                       ▼
+              sidecar containers, one per language, created on demand
               alllang-sc-java   alllang-sc-python   alllang-sc-node ...
-                --network container:pg-core   même localhost → /8080/ marche directement
-                --pid container:pg-core       le core voit et tue tous les processus
-                --memory N                    vraie limite RAM noyau par langage
+                --network container:pg-core   same localhost → /8080/ works out of the box
+                --pid container:pg-core       the core sees and kills every process
+                --memory N                    real kernel RAM limit per language
 ```
 
-- Les runs passent par l'API Docker Engine (exec + hijack) : **aucun processus client** ne reste dans le core pendant un run.
-- Chaque session est marquée par `PG_SESSION=<id>` dans son environnement : le core retrouve tous ses processus via `/proc` pour la mémoire, le CPU et le kill (SIGTERM, puis SIGKILL après 2 s).
-- Détails, API REST/WebSocket et format du catalogue : [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+- Runs go through the Docker Engine API (exec + hijack): **no client process** stays in the core during a run.
+- Each session is tagged with `PG_SESSION=<id>` in its environment: the core finds all of its processes via `/proc` for memory, CPU and kill (SIGTERM, then SIGKILL after 2 s).
+- Details, REST/WebSocket API and catalog format: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
-## Sécurité — à lire avant d'exposer
+## Security — read before exposing
 
-- **Le socket Docker est monté dans le core, ce qui équivaut à un accès root sur l'hôte.** Quiconque se connecte à l'IDE peut exécuter du code et contrôler la machine. C'est un outil **personnel / mono-utilisateur**, pas un bac à sable multi-tenant.
-- Le core refuse de démarrer sans mot de passe d'au moins 8 caractères (sauf `PG_INSECURE=1`, pour le dev local uniquement).
-- Toujours derrière HTTPS. Par défaut le port n'est lié qu'à `127.0.0.1`.
-- Le proxy de ports est protégé par la même authentification.
-- Signaler une vulnérabilité : voir [`SECURITY.md`](SECURITY.md).
+- **The Docker socket is mounted into the core, which is equivalent to root access on the host.** Anyone who can sign in to the IDE can run code and control the machine. This is a **personal / single-user** tool, not a multi-tenant sandbox.
+- The core refuses to start without a password of at least 8 characters (unless `PG_INSECURE=1`, for local development only).
+- Always put it behind HTTPS. By default the port is bound to `127.0.0.1` only.
+- The port proxy is protected by the same authentication.
+- To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
-## Gestion mémoire
+## Memory management
 
-| Mécanisme | Effet |
+| Mechanism | Effect |
 |---|---|
-| `mem_limit: 256m` sur le core | le core lui-même consomme ~10 Mo |
-| `--memory` par langage (réglable dans l'UI) | limite noyau ; un run qui la dépasse est tué → état `OOM`, le conteneur survit |
-| Limite par run (champ « Mo » de la barre de run) | watchdog 1 s sur la RSS cumulée de la session |
-| Arrêt après inactivité (`PG_IDLE_STOP_MIN`, 10 min) | le conteneur du langage est supprimé, les caches restent |
-| JVM | `jrun` lance avec `-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75` (surchargeable via `PG_JVM_OPTS`) |
-| .NET / Node | `DOTNET_gcServer=0`, heap limité ; `--max-old-space-size` |
+| `mem_limit: 256m` on the core | the core itself uses ~10 MB |
+| `--memory` per language (adjustable in the UI) | kernel limit; a run that exceeds it is killed → `OOM` state, the container survives |
+| Per-run limit (the "MB" field of the run bar) | 1 s watchdog on the session's cumulative RSS |
+| Stop after inactivity (`PG_IDLE_STOP_MIN`, 10 min) | the language container is removed, the caches stay |
+| JVM | `jrun` starts with `-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75` (overridable via `PG_JVM_OPTS`) |
+| .NET / Node | `DOTNET_gcServer=0`, capped heap; `--max-old-space-size` |
 
-## Dépendances par langage
+## Dependencies per language
 
-Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) existe en remontant les dossiers, la commande projet s'exécute dans le dossier du marqueur ; sinon, le fichier est exécuté seul. Un fichier `.alllang.json` (`{"lang":"java","command":"..."}`) dans un dossier force la commande.
+Rule: if a marker file (`pom.xml`, `package.json`, `Cargo.toml`...) exists when walking up the directories, the project command runs in the marker's folder; otherwise the file is run on its own. A `.alllang.json` file (`{"lang":"java","command":"..."}`) in a folder forces the command.
 
-| Langage | Fichier seul | Projet (marqueur → commande) | Caches |
+| Language | Single file | Project (marker → command) | Caches |
 |---|---|---|---|
-| Java/Kotlin | `jrun F.java` (JBang) : `//DEPS group:artifact:version` en tête de fichier ; les jars d'un dossier `lib/` voisin sont ajoutés au classpath | `pom.xml` → Maven, `build.gradle` → Gradle wrapper | `/cache/jbang`, `/cache/m2` |
-| Python | `uv run f.py` ; dépendances inline PEP 723 (`# /// script`) | `pyproject.toml` → `uv run {file}` | `/cache/uv` |
+| Java/Kotlin | `jrun F.java` (JBang): `//DEPS group:artifact:version` at the top of the file; jars in a neighboring `lib/` folder are added to the classpath | `pom.xml` → Maven, `build.gradle` → Gradle wrapper | `/cache/jbang`, `/cache/m2` |
+| Python | `uv run f.py`; inline PEP 723 dependencies (`# /// script`) | `pyproject.toml` → `uv run {file}` | `/cache/uv` |
 | Node | `node` / `tsx` | `package.json` → `npm start` | `/cache/npm`, `/cache/pnpm` |
-| Bun / Deno | `bun f` / `deno run -A f` (imports `npm:` `jsr:`) | `package.json` → `bun run start` ; `deno.json` → `deno task start` | `/cache/bun`, `/cache/deno` |
+| Bun / Deno | `bun f` / `deno run -A f` (`npm:` `jsr:` imports) | `package.json` → `bun run start`; `deno.json` → `deno task start` | `/cache/bun`, `/cache/deno` |
 | Go | `go run f.go` | `go.mod` → `go run .` | `/cache/go` |
-| Rust | `rustc -O` puis exécution | `Cargo.toml` → `cargo run` | `/cache/cargo`, `/cache/cargo-target` |
+| Rust | `rustc -O` then run | `Cargo.toml` → `cargo run` | `/cache/cargo`, `/cache/cargo-target` |
 | C/C++ | `gcc` / `g++ -std=c++20` | `CMakeLists.txt`, `Makefile` | — |
 | PHP | `php f.php` | `composer.json` → `composer install && php {file}` | `/cache/composer` |
 | Ruby | `ruby f.rb` | `Gemfile` → `bundle exec ruby {file}` | `/cache/gem` |
 | .NET | `csrun f.cs` | `*.csproj` → `dotnet run` | `/cache/nuget` |
 | Lua | `lua f.lua` | — | — |
 
-## Proxy de ports
+## Port proxy
 
-- **Par chemin** : `https://code.example.com/8080/` (préfixe retiré, en-tête `X-Forwarded-Prefix`). Les apps qui génèrent des chemins absolus (`/static/app.js`) peuvent casser ; un repli basé sur le `Referer` en rattrape une partie.
-- **Par sous-domaine** (si `PG_DOMAIN` est défini) : `https://8080.code.example.com/`, sans aucune réécriture, compatible avec toutes les apps.
+- **By path**: `https://code.example.com/8080/` (prefix stripped, `X-Forwarded-Prefix` header). Apps that generate absolute paths (`/static/app.js`) may break; a `Referer`-based fallback catches some of them.
+- **By subdomain** (if `PG_DOMAIN` is set): `https://8080.code.example.com/`, with no rewriting at all, compatible with every app.
 
-## Ajouter un langage
+## Adding a language
 
-1. `langs/<id>/Dockerfile` : base officielle Debian bookworm (slim), `bash git curl ca-certificates procps`, caches vers `/cache/<outil>`, `WORKDIR /workspace`, pas d'`ENTRYPOINT`/`CMD` bloquant.
-2. Une entrée dans `langs/catalog.json` (`id, name, icon, description, defaultMemMB, extensions, versionCmd, env, fileRun, projectRun, shell` ; placeholders `{file} {name} {path} {dir}`).
-3. `make lang L=<id>`, puis testez depuis l'UI. Voir [`CONTRIBUTING.md`](CONTRIBUTING.md).
+1. `langs/<id>/Dockerfile`: official Debian bookworm (slim) base, `bash git curl ca-certificates procps`, caches under `/cache/<tool>`, `WORKDIR /workspace`, no blocking `ENTRYPOINT`/`CMD`.
+2. An entry in `langs/catalog.json` (`id, name, icon, description, defaultMemMB, extensions, versionCmd, env, fileRun, projectRun, shell`; placeholders `{file} {name} {path} {dir}`).
+3. `make lang L=<id>`, then test from the UI. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-![Panneau Langages](docs/screenshot-langs.png)
+![Languages panel](docs/screenshot-langs.png)
 
-## Licence
+## Roadmap
 
-[MIT](LICENSE). Les composants tiers (bibliothèques embarquées, images de base, toolchains) gardent leurs propres licences : l'inventaire complet est dans [`THIRD_PARTY.md`](THIRD_PARTY.md). L'UI propose aussi un lien « Licences tierces » qui affiche les textes complets des licences embarquées.
+See [`ROADMAP.md`](ROADMAP.md) for what is planned next. A demo and overview are available on the [project website](https://erwansturzenegger.github.io/All-Lang-Playground/).
 
-Ce projet n'est affilié à aucun des éditeurs des langages et outils cités. Les noms et logos appartiennent à leurs propriétaires respectifs.
+## License
+
+[MIT](LICENSE). Third-party components (bundled libraries, base images, toolchains) keep their own licenses: the full inventory is in [`THIRD_PARTY.md`](THIRD_PARTY.md). The UI also offers a "Third-party licenses" link that shows the full texts of the bundled licenses.
+
+This project is not affiliated with any of the vendors of the languages and tools mentioned. Names and logos belong to their respective owners.

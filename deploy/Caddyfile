@@ -1,6 +1,6 @@
-# Exemple Caddy. Le core ecoute sur 127.0.0.1:7000.
-# Mode sous-domaine (PG_DOMAIN=code.example.com) : 8080.code.example.com -> port 8080 du conteneur.
-# Le wildcard exige un certificat wildcard => challenge DNS (module DNS a compiler dans Caddy).
+# Caddy example. The core listens on 127.0.0.1:7000.
+# Subdomain mode (PG_DOMAIN=code.example.com): 8080.code.example.com -> port 8080 of the container.
+# A wildcard requires a wildcard certificate => DNS challenge (DNS module must be compiled into Caddy).
 
 code.example.com, *.code.example.com {
 	# tls {
@@ -8,15 +8,15 @@ code.example.com, *.code.example.com {
 	# }
 
 	reverse_proxy 127.0.0.1:7000 {
-		flush_interval -1          # pas de buffering : terminaux, SSE, logs
+		flush_interval -1          # no buffering: terminals, SSE, logs
 		transport http {
-			read_timeout 0           # WebSockets longs
+			read_timeout 0           # long-lived WebSockets
 		}
 	}
-	# les WebSockets (Upgrade) sont geres automatiquement par reverse_proxy
+	# WebSockets (Upgrade) are handled automatically by reverse_proxy
 }
 
-# Sans wildcard (mode chemin /8080/ uniquement) :
+# Without wildcard (path mode /8080/ only):
 # code.example.com {
 #	reverse_proxy 127.0.0.1:7000 { flush_interval -1 }
 # }

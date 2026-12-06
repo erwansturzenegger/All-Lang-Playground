@@ -6,7 +6,7 @@ ENV NUGET_PACKAGES=/cache/nuget \
     DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1 \
     DOTNET_gcServer=0 DOTNET_GCHeapHardLimit=0x30000000 DOTNET_TieredPGO=0 \
     MSBUILDDISABLENODEREUSE=1 DOTNET_USE_POLLING_FILE_WATCHER=1
-# csrun : execute un .cs isole en generant un projet temporaire (cache /tmp/csrun/<nom>)
+# csrun: runs a standalone .cs file by generating a temporary project (cached in /tmp/csrun/<name>)
 RUN printf '%s\n' '#!/bin/bash' \
  'set -e; f="$1"; n=$(basename "$f" .cs); d=/tmp/csrun/$n' \
  'mkdir -p "$d"; cp "$f" "$d/Program.cs"' \
