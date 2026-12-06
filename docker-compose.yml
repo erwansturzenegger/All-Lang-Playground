@@ -1,0 +1,44 @@
+services:
+  core:
+    build: .
+    image: alllang-core
+    container_name: pg-core
+    init: false              # tini est deja l'ENTRYPOINT
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:7000:7000"   # local seulement. Pour exposer : "7000:7000" (JAMAIS sans PG_PASSWORD + HTTPS)
+    environment:
+      PG_PASSWORD: ${PG_PASSWORD:?definir PG_PASSWORD dans .env}
+      PG_INSECURE: ${PG_INSECURE:-}
+      PG_SECRET: ${PG_SECRET:-}
+      PG_DOMAIN: ${PG_DOMAIN:-}
+      PG_IDLE_STOP_MIN: ${PG_IDLE_STOP_MIN:-10}
+      PG_WORKSPACE_VOLUME: alllang-workspace
+      PG_CACHE_VOLUME: alllang-cache
+    volumes:
+      - alllang-workspace:/workspace
+      - alllang-cache:/cache
+      - /var/run/docker.sock:/var/run/docker.sock   # = root sur l'hote !
+    cap_add: [SYS_PTRACE]
+    mem_limit: 256m          # core seul ; les langages ont leur limite via sidecars
+
+  # Pre-build optionnel des images de langage :
+  #   docker compose --profile prebuild build
+  lang-node:   { profiles: [prebuild], image: alllang-node:latest,   build: ./langs/node }
+  lang-bun:    { profiles: [prebuild], image: alllang-bun:latest,    build: ./langs/bun }
+  lang-deno:   { profiles: [prebuild], image: alllang-deno:latest,   build: ./langs/deno }
+  lang-python: { profiles: [prebuild], image: alllang-python:latest, build: ./langs/python }
+  lang-java:   { profiles: [prebuild], image: alllang-java:latest,   build: ./langs/java }
+  lang-go:     { profiles: [prebuild], image: alllang-go:latest,     build: ./langs/go }
+  lang-rust:   { profiles: [prebuild], image: alllang-rust:latest,   build: ./langs/rust }
+  lang-cpp:    { profiles: [prebuild], image: alllang-cpp:latest,    build: ./langs/cpp }
+  lang-php:    { profiles: [prebuild], image: alllang-php:latest,    build: ./langs/php }
+  lang-ruby:   { profiles: [prebuild], image: alllang-ruby:latest,   build: ./langs/ruby }
+  lang-dotnet: { profiles: [prebuild], image: alllang-dotnet:latest, build: ./langs/dotnet }
+  lang-lua:    { profiles: [prebuild], image: alllang-lua:latest,    build: ./langs/lua }
+
+volumes:
+  alllang-workspace:
+    name: alllang-workspace
+  alllang-cache:
+    name: alllang-cache
