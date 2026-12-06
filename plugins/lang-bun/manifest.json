@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "id": "lang-bun",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Bun",
+  "icon": "🥟",
+  "description": {
+    "en": "Bun (runtime, bundler, package manager)",
+    "fr": "Bun (runtime, bundler, gestionnaire de paquets)"
+  },
+  "homepage": "https://bun.sh",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Bun",
+      "license": "MIT"
+    },
+    {
+      "name": "JavaScriptCore/WebKit (statically linked)",
+      "license": "LGPL-2.0"
+    }
+  ],
+  "tags": [
+    "javascript",
+    "typescript",
+    "runtime"
+  ],
+  "bundles": [
+    "web"
+  ],
+  "tiobe": 6,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "bun",
+    "defaultVersion": "1",
+    "versions": [
+      {
+        "version": "1",
+        "label": "Bun 1",
+        "buildArgs": {
+          "VERSION": "1"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".bun-version",
+        "regex": "^v?(\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "bun"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".js",
+      ".ts",
+      ".jsx",
+      ".tsx"
+    ],
+    "codemirror": "javascript",
+    "versionCmd": "bun -v",
+    "env": {},
+    "fileRun": {
+      ".js": "bun {file}",
+      ".ts": "bun {file}",
+      ".jsx": "bun {file}",
+      ".tsx": "bun {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "package.json",
+        "command": "bun run start"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.ts",
+      "command": "bun test/hello.ts"
+    }
+  }
+}

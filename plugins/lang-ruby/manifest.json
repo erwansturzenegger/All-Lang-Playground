@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "lang-ruby",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Ruby",
+  "icon": "💎",
+  "description": {
+    "en": "Ruby with Bundler",
+    "fr": "Ruby avec Bundler"
+  },
+  "homepage": "https://www.ruby-lang.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Ruby",
+      "license": "Ruby OR BSD-2-Clause"
+    },
+    {
+      "name": "Bundler",
+      "license": "MIT"
+    },
+    {
+      "name": "gcc/make (native gems)",
+      "license": "GPL-3.0-or-later"
+    }
+  ],
+  "tags": [
+    "interpreted",
+    "scripting",
+    "web"
+  ],
+  "bundles": [
+    "scripting"
+  ],
+  "tiobe": null,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "ruby",
+    "defaultVersion": "4.0",
+    "versions": [
+      {
+        "version": "4.0",
+        "label": "Ruby 4.0",
+        "buildArgs": {
+          "VERSION": "4.0"
+        },
+        "lts": false
+      },
+      {
+        "version": "3.4",
+        "label": "Ruby 3.4",
+        "buildArgs": {
+          "VERSION": "3.4"
+        },
+        "lts": false
+      },
+      {
+        "version": "3.3",
+        "label": "Ruby 3.3",
+        "buildArgs": {
+          "VERSION": "3.3"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".ruby-version",
+        "regex": "^(?:ruby-)?(\\d+\\.\\d+)"
+      },
+      {
+        "file": "Gemfile",
+        "regex": "^\\s*ruby\\s+['\"](\\d+\\.\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "ruby"
+    },
+    "defaultMemMB": 384,
+    "extensions": [
+      ".rb"
+    ],
+    "codemirror": "ruby",
+    "versionCmd": "ruby -v",
+    "env": {},
+    "fileRun": {
+      ".rb": "ruby {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "Gemfile",
+        "command": "bundle install --quiet && bundle exec ruby {file}"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.rb",
+      "command": "ruby test/hello.rb"
+    }
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "id": "lang-java",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Java",
+  "icon": "☕",
+  "description": {
+    "en": "Temurin JDK with JBang (//DEPS) and Maven",
+    "fr": "JDK Temurin avec JBang (//DEPS) et Maven"
+  },
+  "homepage": "https://adoptium.net",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "OpenJDK (Eclipse Temurin)",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0"
+    },
+    {
+      "name": "Apache Maven",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "JBang",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "jvm",
+    "compiled",
+    "kotlin"
+  ],
+  "bundles": [
+    "jvm"
+  ],
+  "tiobe": 3,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "java",
+    "defaultVersion": "25",
+    "versions": [
+      {
+        "version": "25",
+        "label": "Temurin 25 (LTS)",
+        "buildArgs": {
+          "VERSION": "25"
+        },
+        "lts": true
+      },
+      {
+        "version": "21",
+        "label": "Temurin 21 (LTS)",
+        "buildArgs": {
+          "VERSION": "21"
+        },
+        "lts": true
+      },
+      {
+        "version": "17",
+        "label": "Temurin 17 (LTS)",
+        "buildArgs": {
+          "VERSION": "17"
+        },
+        "lts": true
+      },
+      {
+        "version": "11",
+        "label": "Temurin 11 (LTS)",
+        "buildArgs": {
+          "VERSION": "11"
+        },
+        "lts": true
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".java-version",
+        "regex": "^(\\d+)"
+      },
+      {
+        "file": ".sdkmanrc",
+        "regex": "^java=(\\d+)"
+      },
+      {
+        "file": "pom.xml",
+        "regex": "<maven\\.compiler\\.release>(\\d+)<"
+      },
+      {
+        "file": "pom.xml",
+        "regex": "<java\\.version>(\\d+)<"
+      },
+      {
+        "file": "build.gradle",
+        "regex": "JavaLanguageVersion\\.of\\((\\d+)\\)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "java"
+    },
+    "defaultMemMB": 1024,
+    "extensions": [
+      ".java",
+      ".kt",
+      ".kts",
+      ".jsh"
+    ],
+    "codemirror": "java",
+    "versionCmd": "java -version 2>&1 | head -1",
+    "env": {
+      "JBANG_JAVA_OPTIONS": "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75 -Xshare:auto"
+    },
+    "fileRun": {
+      ".java": "jrun {file}",
+      ".kt": "jrun {file}",
+      ".kts": "jrun {file}",
+      ".jsh": "jrun {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "pom.xml",
+        "command": "mvn -q compile exec:java"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.java",
+      "command": "jrun test/hello.java"
+    }
+  }
+}

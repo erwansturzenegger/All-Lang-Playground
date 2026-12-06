@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "id": "lang-rust",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Rust",
+  "icon": "🦀",
+  "description": {
+    "en": "rustc and cargo (rustup channels), shared target dir in /cache",
+    "fr": "rustc et cargo (canaux rustup), dossier target partagé dans /cache"
+  },
+  "homepage": "https://www.rust-lang.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Rust (rustc, cargo, rustup)",
+      "license": "MIT OR Apache-2.0"
+    }
+  ],
+  "tags": [
+    "compiled",
+    "systems"
+  ],
+  "bundles": [
+    "systems"
+  ],
+  "tiobe": 9,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "rust",
+    "defaultVersion": "stable",
+    "versions": [
+      {
+        "version": "stable",
+        "label": "Rust stable",
+        "buildArgs": {
+          "VERSION": "stable"
+        },
+        "lts": false
+      },
+      {
+        "version": "beta",
+        "label": "Rust beta",
+        "buildArgs": {
+          "VERSION": "beta"
+        },
+        "lts": false
+      },
+      {
+        "version": "nightly",
+        "label": "Rust nightly",
+        "buildArgs": {
+          "VERSION": "nightly"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": "rust-toolchain.toml",
+        "regex": "channel\\s*=\\s*\"(stable|beta|nightly)"
+      },
+      {
+        "file": "rust-toolchain",
+        "regex": "^\\s*(stable|beta|nightly)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "rust"
+    },
+    "defaultMemMB": 1536,
+    "extensions": [
+      ".rs"
+    ],
+    "codemirror": "rust",
+    "versionCmd": "rustc --version",
+    "env": {},
+    "fileRun": {
+      ".rs": "rustc --edition 2024 -O {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}"
+    },
+    "projectRun": [
+      {
+        "marker": "Cargo.toml",
+        "command": "cargo run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.rs",
+      "command": "rustc --edition 2024 test/hello.rs -o /tmp/hello && /tmp/hello"
+    }
+  }
+}

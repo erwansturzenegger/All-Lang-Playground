@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "id": "lang-deno",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Deno",
+  "icon": "🦕",
+  "description": {
+    "en": "Deno (native TypeScript, npm:/jsr: imports)",
+    "fr": "Deno (TypeScript natif, imports npm:/jsr:)"
+  },
+  "homepage": "https://deno.com",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Deno",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "javascript",
+    "typescript",
+    "runtime"
+  ],
+  "bundles": [
+    "web"
+  ],
+  "tiobe": 6,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "deno",
+    "defaultVersion": "2",
+    "versions": [
+      {
+        "version": "2",
+        "label": "Deno 2",
+        "buildArgs": {
+          "VERSION": "2"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".dvmrc",
+        "regex": "^v?(\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "deno"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".ts",
+      ".js",
+      ".tsx"
+    ],
+    "codemirror": "javascript",
+    "versionCmd": "deno --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".ts": "deno run -A {file}",
+      ".js": "deno run -A {file}",
+      ".tsx": "deno run -A {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "deno.json",
+        "command": "deno task start"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.ts",
+      "command": "deno run -A test/hello.ts"
+    }
+  }
+}

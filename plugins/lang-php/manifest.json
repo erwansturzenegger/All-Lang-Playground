@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "id": "lang-php",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "PHP",
+  "icon": "🐘",
+  "description": {
+    "en": "PHP CLI with Composer",
+    "fr": "PHP CLI avec Composer"
+  },
+  "homepage": "https://www.php.net",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "PHP",
+      "license": "PHP-3.01"
+    },
+    {
+      "name": "Composer",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "interpreted",
+    "web",
+    "scripting"
+  ],
+  "bundles": [
+    "web"
+  ],
+  "tiobe": 10,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "php",
+    "defaultVersion": "8.5",
+    "versions": [
+      {
+        "version": "8.5",
+        "label": "PHP 8.5",
+        "buildArgs": {
+          "VERSION": "8.5"
+        },
+        "lts": false
+      },
+      {
+        "version": "8.4",
+        "label": "PHP 8.4",
+        "buildArgs": {
+          "VERSION": "8.4"
+        },
+        "lts": false
+      },
+      {
+        "version": "8.3",
+        "label": "PHP 8.3",
+        "buildArgs": {
+          "VERSION": "8.3"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".php-version",
+        "regex": "^(\\d+\\.\\d+)"
+      },
+      {
+        "file": "composer.json",
+        "regex": "\"php\"\\s*:\\s*\"[^\\d\"]*(\\d+\\.\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "php"
+    },
+    "defaultMemMB": 256,
+    "extensions": [
+      ".php"
+    ],
+    "codemirror": "php",
+    "versionCmd": "php -v | head -1",
+    "env": {},
+    "fileRun": {
+      ".php": "php {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "composer.json",
+        "command": "composer install -n -q && php {file}"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.php",
+      "command": "php test/hello.php"
+    }
+  }
+}

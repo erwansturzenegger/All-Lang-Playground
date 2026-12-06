@@ -1,0 +1,130 @@
+{
+  "schema": 1,
+  "id": "lang-node",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Node.js",
+  "icon": "🟩",
+  "description": {
+    "en": "Node.js with npm, pnpm, tsx and TypeScript",
+    "fr": "Node.js avec npm, pnpm, tsx et TypeScript"
+  },
+  "homepage": "https://nodejs.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Node.js",
+      "license": "MIT"
+    },
+    {
+      "name": "npm",
+      "license": "Artistic-2.0"
+    },
+    {
+      "name": "pnpm",
+      "license": "MIT"
+    },
+    {
+      "name": "tsx",
+      "license": "MIT"
+    },
+    {
+      "name": "TypeScript",
+      "license": "Apache-2.0"
+    }
+  ],
+  "tags": [
+    "javascript",
+    "typescript",
+    "interpreted"
+  ],
+  "bundles": [
+    "web"
+  ],
+  "tiobe": 6,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "node",
+    "defaultVersion": "24",
+    "versions": [
+      {
+        "version": "26",
+        "label": "Node.js 26 (LTS)",
+        "buildArgs": {
+          "VERSION": "26"
+        },
+        "lts": true
+      },
+      {
+        "version": "24",
+        "label": "Node.js 24 (LTS)",
+        "buildArgs": {
+          "VERSION": "24"
+        },
+        "lts": true
+      },
+      {
+        "version": "22",
+        "label": "Node.js 22 (LTS)",
+        "buildArgs": {
+          "VERSION": "22"
+        },
+        "lts": true
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".nvmrc",
+        "regex": "^v?(\\d+)"
+      },
+      {
+        "file": ".node-version",
+        "regex": "^v?(\\d+)"
+      },
+      {
+        "file": "package.json",
+        "regex": "\"node\"\\s*:\\s*\"[^\\d\"]*(\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "nodejs"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".js",
+      ".mjs",
+      ".cjs",
+      ".ts",
+      ".mts"
+    ],
+    "codemirror": "javascript",
+    "versionCmd": "node -v",
+    "env": {
+      "NODE_OPTIONS": "--max-old-space-size=384"
+    },
+    "fileRun": {
+      ".js": "node {file}",
+      ".mjs": "node {file}",
+      ".cjs": "node {file}",
+      ".ts": "tsx {file}",
+      ".mts": "tsx {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "package.json",
+        "command": "npm start"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.js",
+      "command": "node test/hello.js"
+    }
+  }
+}

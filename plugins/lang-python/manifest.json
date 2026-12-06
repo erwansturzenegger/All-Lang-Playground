@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "id": "lang-python",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Python",
+  "icon": "🐍",
+  "description": {
+    "en": "Python with uv and pip (PEP 723 for inline dependencies)",
+    "fr": "Python avec uv et pip (PEP 723 pour les dépendances inline)"
+  },
+  "homepage": "https://www.python.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "CPython",
+      "license": "PSF-2.0"
+    },
+    {
+      "name": "pip",
+      "license": "MIT"
+    },
+    {
+      "name": "uv",
+      "license": "MIT OR Apache-2.0"
+    }
+  ],
+  "tags": [
+    "interpreted",
+    "scripting",
+    "data"
+  ],
+  "bundles": [
+    "data",
+    "scripting"
+  ],
+  "tiobe": 1,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "python",
+    "defaultVersion": "3.14",
+    "versions": [
+      {
+        "version": "3.15",
+        "label": "Python 3.15",
+        "buildArgs": {
+          "VERSION": "3.15"
+        },
+        "lts": false
+      },
+      {
+        "version": "3.14",
+        "label": "Python 3.14",
+        "buildArgs": {
+          "VERSION": "3.14"
+        },
+        "lts": false
+      },
+      {
+        "version": "3.13",
+        "label": "Python 3.13",
+        "buildArgs": {
+          "VERSION": "3.13"
+        },
+        "lts": false
+      },
+      {
+        "version": "3.12",
+        "label": "Python 3.12",
+        "buildArgs": {
+          "VERSION": "3.12"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".python-version",
+        "regex": "^(\\d+\\.\\d+)"
+      },
+      {
+        "file": "pyproject.toml",
+        "regex": "requires-python\\s*=\\s*\"[^\\d\"]*(\\d+\\.\\d+)"
+      },
+      {
+        "file": "Pipfile",
+        "regex": "python_version\\s*=\\s*\"(\\d+\\.\\d+)\""
+      },
+      {
+        "file": "runtime.txt",
+        "regex": "^python-(\\d+\\.\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "python"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".py"
+    ],
+    "codemirror": "python",
+    "versionCmd": "python -V",
+    "env": {
+      "PYTHONUNBUFFERED": "1"
+    },
+    "fileRun": {
+      ".py": "uv run {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "pyproject.toml",
+        "command": "uv run {file}"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.py",
+      "command": "uv run test/hello.py"
+    }
+  }
+}
