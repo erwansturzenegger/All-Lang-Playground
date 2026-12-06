@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "id": "lang-swift",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Swift",
+  "icon": "🐦",
+  "description": {
+    "en": "Swift 6 toolchain (script mode, SwiftPM).",
+    "fr": "Toolchain Swift 6 (mode script, SwiftPM)."
+  },
+  "homepage": "https://www.swift.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Swift",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    }
+  ],
+  "tags": [
+    "mobile",
+    "compiled",
+    "apple"
+  ],
+  "bundles": [
+    "mobile"
+  ],
+  "tiobe": 16,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "swift",
+    "defaultVersion": "6.2",
+    "versions": [
+      {
+        "version": "6.2",
+        "label": "Swift 6.2",
+        "buildArgs": {
+          "VERSION": "6.2"
+        }
+      },
+      {
+        "version": "6.1",
+        "label": "Swift 6.1",
+        "buildArgs": {
+          "VERSION": "6.1"
+        }
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".swift-version"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "swift"
+    },
+    "defaultMemMB": 1024,
+    "extensions": [
+      ".swift"
+    ],
+    "codemirror": "swift",
+    "versionCmd": "swift --version 2>&1 | head -1",
+    "env": {
+      "CLANG_MODULE_CACHE_PATH": "/cache/swift/clang"
+    },
+    "fileRun": {
+      ".swift": "swift {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "Package.swift",
+        "command": "swift run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.swift",
+      "command": "swift test/hello.swift"
+    }
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "id": "lang-objc",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Objective-C",
+  "icon": "🍏",
+  "description": {
+    "en": "Objective-C with GCC gobjc and GNUstep Base (Foundation); run through objcrun.",
+    "fr": "Objective-C avec GCC gobjc et GNUstep Base (Foundation) ; execution via objcrun."
+  },
+  "homepage": "https://www.gnustep.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GCC Objective-C (gobjc)",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+      "name": "GNUstep Base",
+      "license": "LGPL-2.1-or-later"
+    },
+    {
+      "name": "GNUstep Make",
+      "license": "GPL-3.0-or-later"
+    }
+  ],
+  "tags": [
+    "mobile",
+    "compiled",
+    "apple"
+  ],
+  "bundles": [
+    "mobile"
+  ],
+  "tiobe": 29,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "objc",
+    "defaultVersion": "14",
+    "versions": [
+      {
+        "version": "14",
+        "label": "gobjc 14 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "14",
+          "SUITE": "trixie"
+        }
+      }
+    ],
+    "defaultMemMB": 512,
+    "extensions": [
+      ".m",
+      ".mm"
+    ],
+    "codemirror": "objectivec",
+    "versionCmd": "gcc --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".mm": "objcrun {file}",
+      ".m": "objcrun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.m",
+      "command": "objcrun test/hello.m"
+    }
+  }
+}

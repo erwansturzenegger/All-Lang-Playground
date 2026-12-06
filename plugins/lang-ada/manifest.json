@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "id": "lang-ada",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Ada",
+  "icon": "🛫",
+  "description": {
+    "en": "Ada with GNAT and gprbuild; single files run through adarun.",
+    "fr": "Ada avec GNAT et gprbuild ; fichiers isoles executes via adarun."
+  },
+  "homepage": "https://www.gnu.org/software/gnat/",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GNAT (GCC)",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+      "name": "GPRbuild",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    }
+  ],
+  "tags": [
+    "legacy",
+    "compiled",
+    "safety-critical"
+  ],
+  "bundles": [
+    "legacy"
+  ],
+  "tiobe": 24,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "ada",
+    "defaultVersion": "14",
+    "versions": [
+      {
+        "version": "14",
+        "label": "GNAT 14 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "14",
+          "SUITE": "trixie"
+        }
+      },
+      {
+        "version": "12",
+        "label": "GNAT 12 (Debian 12)",
+        "buildArgs": {
+          "VERSION": "12",
+          "SUITE": "bookworm"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".adb",
+      ".ads"
+    ],
+    "codemirror": "null",
+    "versionCmd": "gnatmake --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".adb": "adarun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.adb",
+      "command": "adarun test/hello.adb"
+    }
+  }
+}

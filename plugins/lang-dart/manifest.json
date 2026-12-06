@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "lang-dart",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Dart",
+  "icon": "🎯",
+  "description": {
+    "en": "Dart SDK (stable) with pub (package cache in /cache/pub).",
+    "fr": "SDK Dart (stable) avec pub (cache des paquets dans /cache/pub)."
+  },
+  "homepage": "https://dart.dev",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Dart SDK",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "tags": [
+    "mobile",
+    "compiled",
+    "web"
+  ],
+  "bundles": [
+    "mobile"
+  ],
+  "tiobe": 18,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "dart",
+    "defaultVersion": "3",
+    "versions": [
+      {
+        "version": "3",
+        "label": "Dart 3 (stable)",
+        "buildArgs": {
+          "VERSION": "3"
+        }
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": "pubspec.yaml",
+        "regex": "sdk:\\s*['\"]?[\\^>=]*\\s*(\\d+)\\."
+      }
+    ],
+    "toolVersions": {
+      "asdf": "dart"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".dart"
+    ],
+    "codemirror": "dart",
+    "versionCmd": "dart --version 2>&1",
+    "env": {
+      "PUB_CACHE": "/cache/pub"
+    },
+    "fileRun": {
+      ".dart": "dart run {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "pubspec.yaml",
+        "command": "dart run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.dart",
+      "command": "dart run test/hello.dart"
+    }
+  }
+}

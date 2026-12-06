@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run a .sql file. SQLite 3 by default; DuckDB when the first line is "-- engine: duckdb".
+f="${1:?usage: sqlrun file.sql}"
+if head -n1 "$f" | grep -qiE '^--[[:space:]]*engine:[[:space:]]*duckdb'; then
+  exec duckdb :memory: < "$f"
+fi
+exec sqlite3 -bail :memory: < "$f"

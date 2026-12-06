@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "lang-pascal",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Object Pascal (Free Pascal)",
+  "icon": "🦅",
+  "description": {
+    "en": "Delphi-compatible Object Pascal with Free Pascal; single files run through pasrun.",
+    "fr": "Object Pascal compatible Delphi avec Free Pascal ; fichiers isoles executes via pasrun."
+  },
+  "homepage": "https://www.freepascal.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Free Pascal compiler",
+      "license": "GPL-2.0-or-later"
+    },
+    {
+      "name": "Free Pascal RTL and packages",
+      "license": "LGPL-2.0-or-later WITH FPC-modified-LGPL-exception"
+    }
+  ],
+  "tags": [
+    "legacy",
+    "compiled",
+    "delphi-compatible"
+  ],
+  "bundles": [
+    "legacy"
+  ],
+  "tiobe": 20,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "pascal",
+    "defaultVersion": "3.2",
+    "versions": [
+      {
+        "version": "3.2",
+        "label": "Free Pascal 3.2 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "3.2"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".pas",
+      ".pp",
+      ".dpr",
+      ".lpr"
+    ],
+    "codemirror": "pascal",
+    "versionCmd": "fpc -iV",
+    "env": {},
+    "fileRun": {
+      ".pas": "pasrun {file}",
+      ".pp": "pasrun {file}",
+      ".dpr": "pasrun {file}",
+      ".lpr": "pasrun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.pas",
+      "command": "pasrun test/hello.pas"
+    }
+  }
+}

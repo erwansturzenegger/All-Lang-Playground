@@ -1,0 +1,9 @@
+#!/bin/bash
+# Compile a single Pascal file with Free Pascal and run it (.dpr uses Delphi mode).
+set -e
+src="${1:?usage: pasrun file.pas [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+mode=""; case "$src" in *.dpr) mode="-Mdelphi" ;; esac
+fpc -v0 $mode -FE"$tmp" -FU"$tmp" -o"$tmp/prog" "$src" > "$tmp/build.log" 2>&1 \
+  || { grep -vE '^(Free Pascal Compiler|Copyright)' "$tmp/build.log" >&2; exit 1; }
+"$tmp/prog" "$@"

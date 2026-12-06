@@ -1,0 +1,11 @@
+#!/bin/bash
+# Compile a single Objective-C (.m) or Objective-C++ (.mm) file against GNUstep Base and run it.
+set -e
+src="${1:?usage: objcrun file.m [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+. /usr/share/GNUstep/Makefiles/GNUstep.sh
+cc=gcc; lang=objective-c
+case "$src" in *.mm) cc=g++; lang=objective-c++ ;; esac
+# shellcheck disable=SC2046
+"$cc" -x "$lang" $(gnustep-config --objc-flags) -o "$tmp/prog" "$src" $(gnustep-config --base-libs) -lobjc
+"$tmp/prog" "$@"

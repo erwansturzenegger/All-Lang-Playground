@@ -1,0 +1,22 @@
+#!/bin/bash
+# Build and run a single .vb file through a throw-away project.
+set -e
+src="$(realpath "${1:?usage: vbrun file.vb [args]}")"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+tfm="net$(dotnet --version | cut -d. -f1-2)"
+cat > "$tmp/app.vbproj" <<PROJ
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>$tfm</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <OptionStrict>Off</OptionStrict>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><Compile Include="$src" /></ItemGroup>
+</Project>
+PROJ
+dotnet build "$tmp/app.vbproj" -c Release -o "$tmp/out" -v q --nologo -clp:NoSummary > "$tmp/build.log" 2>&1 \
+  || { sed "s#$tmp/##" "$tmp/build.log" >&2; exit 1; }
+dotnet "$tmp/out/app.dll" "$@"

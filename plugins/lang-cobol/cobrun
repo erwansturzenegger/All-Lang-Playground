@@ -1,0 +1,11 @@
+#!/bin/bash
+# Compile a single COBOL program with cobc and run it.
+# Fixed format by default; free format when the source starts a division in column 1
+# or when COBOL_FORMAT=free. A ">>SOURCE FORMAT" directive is honoured by cobc itself.
+set -e
+src="${1:?usage: cobrun file.cob [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+fmt=""
+if [ "${COBOL_FORMAT:-}" = free ] || grep -qiE '^(identification|id)[[:space:]]+division' "$src"; then fmt="-free"; fi
+cobc -x $fmt -o "$tmp/prog" "$src"
+"$tmp/prog" "$@"

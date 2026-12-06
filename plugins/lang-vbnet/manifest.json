@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "id": "lang-vbnet",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Visual Basic .NET",
+  "icon": "🔷",
+  "description": {
+    "en": "Visual Basic (.NET) on the .NET SDK; single .vb files run through vbrun.",
+    "fr": "Visual Basic (.NET) sur le SDK .NET ; les fichiers .vb isoles s'executent via vbrun."
+  },
+  "homepage": "https://learn.microsoft.com/dotnet/visual-basic/",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": ".NET SDK / Visual Basic compiler",
+      "license": "MIT"
+    },
+    {
+      "name": "Debian base image",
+      "license": "various (DFSG-free)"
+    }
+  ],
+  "tags": [
+    "dotnet",
+    "compiled",
+    "legacy"
+  ],
+  "bundles": [
+    "dotnet",
+    "legacy"
+  ],
+  "tiobe": 11,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "vbnet",
+    "defaultVersion": "10",
+    "versions": [
+      {
+        "version": "10",
+        "label": "VB.NET on .NET 10 (LTS)",
+        "buildArgs": {
+          "VERSION": "10"
+        },
+        "lts": true
+      },
+      {
+        "version": "8",
+        "label": "VB.NET on .NET 8 (LTS)",
+        "buildArgs": {
+          "VERSION": "8"
+        },
+        "lts": true
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": "global.json",
+        "regex": "\"version\":\\s*\"(\\d+)\\."
+      }
+    ],
+    "toolVersions": {
+      "asdf": "dotnet"
+    },
+    "defaultMemMB": 1024,
+    "extensions": [
+      ".vb"
+    ],
+    "codemirror": "vb",
+    "versionCmd": "dotnet --version",
+    "env": {
+      "DOTNET_gcServer": "0",
+      "DOTNET_GCHeapHardLimit": "0x30000000",
+      "DOTNET_CLI_TELEMETRY_OPTOUT": "1",
+      "DOTNET_NOLOGO": "1",
+      "NUGET_PACKAGES": "/cache/nuget"
+    },
+    "fileRun": {
+      ".vb": "vbrun {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "*.vbproj",
+        "command": "dotnet run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.vb",
+      "command": "vbrun test/hello.vb"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "lang-octave",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "MATLAB (GNU Octave)",
+  "icon": "🧮",
+  "description": {
+    "en": "MATLAB-compatible scripting with GNU Octave (.m files).",
+    "fr": "Scripts compatibles MATLAB avec GNU Octave (fichiers .m)."
+  },
+  "homepage": "https://octave.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GNU Octave",
+      "license": "GPL-3.0-or-later"
+    }
+  ],
+  "tags": [
+    "data",
+    "interpreted",
+    "scientific",
+    "matlab-compatible"
+  ],
+  "bundles": [
+    "data"
+  ],
+  "tiobe": 14,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "octave",
+    "defaultVersion": "9",
+    "versions": [
+      {
+        "version": "9",
+        "label": "GNU Octave 9 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "9",
+          "SUITE": "trixie"
+        }
+      },
+      {
+        "version": "7",
+        "label": "GNU Octave 7 (Debian 12)",
+        "buildArgs": {
+          "VERSION": "7",
+          "SUITE": "bookworm"
+        }
+      }
+    ],
+    "defaultMemMB": 512,
+    "extensions": [
+      ".m"
+    ],
+    "codemirror": "octave",
+    "versionCmd": "octave-cli --version | head -1",
+    "env": {
+      "OCTAVE_HISTFILE": "/dev/null"
+    },
+    "fileRun": {
+      ".m": "octave-cli -q {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.m",
+      "command": "octave-cli -q test/hello.m"
+    }
+  }
+}

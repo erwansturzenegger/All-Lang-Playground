@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "lang-asm",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Assembly",
+  "icon": "⚙️",
+  "description": {
+    "en": "Assembly with GNU as (x86-64 and AArch64) and NASM (x86-64 only), via asmrun.",
+    "fr": "Assembleur avec GNU as (x86-64 et AArch64) et NASM (x86-64 uniquement), via asmrun."
+  },
+  "homepage": "https://www.gnu.org/software/binutils/",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GNU binutils (as, ld)",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "name": "GCC",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+      "name": "NASM",
+      "license": "BSD-2-Clause"
+    }
+  ],
+  "tags": [
+    "systems",
+    "low-level",
+    "compiled"
+  ],
+  "bundles": [
+    "systems"
+  ],
+  "tiobe": 19,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "asm",
+    "defaultVersion": "latest",
+    "versions": [
+      {
+        "version": "latest",
+        "label": "binutils + NASM (Debian 13)",
+        "buildArgs": {
+          "VERSION": "latest"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".asm",
+      ".s"
+    ],
+    "codemirror": "gas",
+    "versionCmd": "as --version | head -1; nasm -v",
+    "env": {},
+    "fileRun": {
+      ".asm": "asmrun {file}",
+      ".s": "asmrun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.S",
+      "command": "asmrun test/hello.S"
+    }
+  }
+}

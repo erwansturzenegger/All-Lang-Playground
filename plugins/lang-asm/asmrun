@@ -1,0 +1,20 @@
+#!/bin/bash
+# Assemble, link and run an assembly file.
+#   .s / .S  GNU as (preprocessed for .S), linked with gcc -nostdlib -static; any architecture, native syntax
+#   .asm     NASM, x86-64 Linux (elf64) only
+set -e
+src="${1:?usage: asmrun file.s|file.S|file.asm [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+case "$src" in
+  *.asm)
+    if [ "$(uname -m)" != x86_64 ]; then
+      echo "asmrun: NASM sources are x86-64 only; this machine is $(uname -m). Use a .s/.S file (GNU as)." >&2
+      exit 1
+    fi
+    nasm -f elf64 -o "$tmp/prog.o" "$src"
+    ld -o "$tmp/prog" "$tmp/prog.o" ;;
+  *.s|*.S)
+    gcc -nostdlib -static -o "$tmp/prog" "$src" ;;
+  *) echo "asmrun: unsupported file type: $src" >&2; exit 2 ;;
+esac
+"$tmp/prog" "$@"

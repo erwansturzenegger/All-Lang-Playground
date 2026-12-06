@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "id": "lang-prolog",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Prolog",
+  "icon": "🔎",
+  "description": {
+    "en": "SWI-Prolog with packs (cache in /cache/swipl); REPL via the terminal, files run with plrun.",
+    "fr": "SWI-Prolog avec packs (cache dans /cache/swipl) ; REPL via le terminal, fichiers executes avec plrun."
+  },
+  "homepage": "https://www.swi-prolog.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "SWI-Prolog",
+      "license": "BSD-2-Clause"
+    }
+  ],
+  "tags": [
+    "logic",
+    "declarative",
+    "interpreted",
+    "featured"
+  ],
+  "bundles": [
+    "logic"
+  ],
+  "tiobe": null,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "prolog",
+    "defaultVersion": "11",
+    "versions": [
+      {
+        "version": "11",
+        "label": "SWI-Prolog 11 (stable)",
+        "buildArgs": {
+          "VERSION": "11",
+          "TAG": "stable"
+        }
+      },
+      {
+        "version": "10",
+        "label": "SWI-Prolog 10.0 (final release)",
+        "buildArgs": {
+          "VERSION": "10",
+          "TAG": "10.0.2"
+        }
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".swipl-version"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "swi-prolog"
+    },
+    "defaultMemMB": 512,
+    "extensions": [
+      ".pl",
+      ".pro",
+      ".prolog"
+    ],
+    "codemirror": "prolog",
+    "versionCmd": "swipl --version",
+    "env": {
+      "XDG_DATA_HOME": "/cache/swipl"
+    },
+    "fileRun": {
+      ".pro": "plrun {file}",
+      ".prolog": "plrun {file}",
+      ".pl": "plrun {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "pack.pl",
+        "command": "swipl -g 'pack_install(.)' -t halt"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.pl",
+      "command": "plrun test/hello.pl"
+    }
+  }
+}
