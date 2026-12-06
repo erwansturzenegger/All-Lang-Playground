@@ -374,11 +374,29 @@ jobs:
         run: .github/scripts/publish-release.sh "$TAG" "$SHA" "$RUNNER_TEMP/release/notes.md" "$RUNNER_TEMP/release/assets"
 
   pages:
+    # Separate run: deploy-pages only looks at the first page of a run's artifacts, and a release
+    # run has dozens of them (one per image and platform).
     needs: [prepare, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     permissions:
+      actions: write
       contents: read
-      pages: write
-      id-token: write
-    uses: ./.github/workflows/pages.yml
-    with:
-      tag: ${{ needs.prepare.outputs.tag }}
+    steps:
+      - name: Deploy the site with the registry of this release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run pages.yml --ref "$GITHUB_REF_NAME" -f tag="$TAG"
+          id=""
+          for _ in $(seq 30); do
+            id=$(gh run list --workflow pages.yml --event workflow_dispatch --created ">=$since" --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$id" ] && break
+            sleep 5
+          done
+          [ -n "$id" ] || { echo "::error::Pages run not found"; exit 1; }
+          echo "Pages run: https://github.com/$GH_REPO/actions/runs/$id"
+          gh run watch "$id" --exit-status --interval 15
