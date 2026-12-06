@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "lang-fortran",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Fortran",
+  "icon": "🧪",
+  "description": {
+    "en": "Fortran with GNU gfortran; single files run through frun.",
+    "fr": "Fortran avec GNU gfortran ; fichiers isoles executes via frun."
+  },
+  "homepage": "https://gcc.gnu.org/fortran/",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GNU Fortran (GCC)",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+      "name": "GNU Make",
+      "license": "GPL-3.0-or-later"
+    }
+  ],
+  "tags": [
+    "legacy",
+    "scientific",
+    "compiled"
+  ],
+  "bundles": [
+    "legacy"
+  ],
+  "tiobe": 17,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "fortran",
+    "defaultVersion": "14",
+    "versions": [
+      {
+        "version": "14",
+        "label": "gfortran 14 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "14",
+          "SUITE": "trixie"
+        }
+      },
+      {
+        "version": "12",
+        "label": "gfortran 12 (Debian 12)",
+        "buildArgs": {
+          "VERSION": "12",
+          "SUITE": "bookworm"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".f90",
+      ".f95",
+      ".f03",
+      ".f08",
+      ".f",
+      ".for"
+    ],
+    "codemirror": "fortran",
+    "versionCmd": "gfortran --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".f90": "frun {file}",
+      ".f95": "frun {file}",
+      ".f03": "frun {file}",
+      ".f08": "frun {file}",
+      ".f": "frun {file}",
+      ".for": "frun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.f90",
+      "command": "frun test/hello.f90"
+    }
+  }
+}

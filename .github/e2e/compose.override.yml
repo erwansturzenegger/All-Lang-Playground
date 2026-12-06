@@ -1,0 +1,6 @@
+# Used by .github/scripts/e2e.sh: always build plugins locally, never contact the registry.
+services:
+  core:
+    environment:
+      PG_PREFER_BUILD: "1"
+      PG_PLUGIN_REGISTRY: "off"

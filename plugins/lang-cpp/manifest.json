@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "id": "lang-cpp",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "C / C++",
+  "icon": "⚙️",
+  "description": {
+    "en": "GCC (gcc/g++), make, CMake, GDB, clang-format",
+    "fr": "GCC (gcc/g++), make, CMake, GDB, clang-format"
+  },
+  "homepage": "https://gcc.gnu.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GCC",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1"
+    },
+    {
+      "name": "GNU make",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "name": "GDB",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "name": "CMake",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "clang-format",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    }
+  ],
+  "tags": [
+    "compiled",
+    "systems",
+    "c",
+    "cpp"
+  ],
+  "bundles": [
+    "systems"
+  ],
+  "tiobe": 2,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "cpp",
+    "defaultVersion": "15",
+    "versions": [
+      {
+        "version": "15",
+        "label": "GCC 15",
+        "buildArgs": {
+          "VERSION": "15"
+        },
+        "lts": false
+      },
+      {
+        "version": "14",
+        "label": "GCC 14",
+        "buildArgs": {
+          "VERSION": "14"
+        },
+        "lts": false
+      },
+      {
+        "version": "13",
+        "label": "GCC 13",
+        "buildArgs": {
+          "VERSION": "13"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [],
+    "toolVersions": {},
+    "defaultMemMB": 768,
+    "extensions": [
+      ".c",
+      ".cpp",
+      ".cc",
+      ".cxx"
+    ],
+    "codemirror": "cpp",
+    "versionCmd": "gcc --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".c": "gcc -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} -lm && /tmp/$PG_SESSION-{name}",
+      ".cpp": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}",
+      ".cc": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}",
+      ".cxx": "g++ -std=c++20 -O2 -Wall {file} -o /tmp/$PG_SESSION-{name} && /tmp/$PG_SESSION-{name}"
+    },
+    "projectRun": [
+      {
+        "marker": "CMakeLists.txt",
+        "command": "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release >/dev/null && cmake --build build -j2 && ls build"
+      },
+      {
+        "marker": "Makefile",
+        "command": "make"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.cpp",
+      "command": "g++ -std=c++20 -O2 test/hello.cpp -o /tmp/hello && /tmp/hello"
+    }
+  }
+}

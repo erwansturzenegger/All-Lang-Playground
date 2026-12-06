@@ -1,0 +1,575 @@
+{
+  "version": 1,
+  "fallback": true,
+  "plugins": [
+    {
+      "id": "lang-python",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Python",
+      "icon": "🐍",
+      "description": {
+        "en": "Python with uv and pip (PEP 723 for inline dependencies)",
+        "fr": "Python avec uv et pip (PEP 723 pour les dépendances inline)"
+      },
+      "tags": [
+        "interpreted",
+        "scripting",
+        "data"
+      ],
+      "tiobe": 1,
+      "images": {
+        "3.15": {},
+        "3.14": {},
+        "3.13": {},
+        "3.12": {}
+      }
+    },
+    {
+      "id": "lang-cpp",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "C / C++",
+      "icon": "⚙️",
+      "description": {
+        "en": "GCC (gcc/g++), make, CMake, GDB, clang-format",
+        "fr": "GCC (gcc/g++), make, CMake, GDB, clang-format"
+      },
+      "tags": [
+        "compiled",
+        "systems",
+        "c",
+        "cpp"
+      ],
+      "tiobe": 2,
+      "images": {
+        "15": {},
+        "14": {},
+        "13": {}
+      }
+    },
+    {
+      "id": "lang-java",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Java",
+      "icon": "☕",
+      "description": {
+        "en": "Temurin JDK with JBang (//DEPS) and Maven",
+        "fr": "JDK Temurin avec JBang (//DEPS) et Maven"
+      },
+      "tags": [
+        "jvm",
+        "compiled",
+        "kotlin"
+      ],
+      "tiobe": 3,
+      "images": {
+        "25": {},
+        "21": {},
+        "17": {},
+        "11": {}
+      }
+    },
+    {
+      "id": "lang-dotnet",
+      "type": "language",
+      "version": "1.0.0",
+      "name": ".NET (C#)",
+      "icon": "🟣",
+      "description": {
+        "en": ".NET SDK (C#); single .cs files run through csrun",
+        "fr": "SDK .NET (C#) ; .cs isolé exécuté via csrun"
+      },
+      "tags": [
+        "dotnet",
+        "compiled",
+        "csharp"
+      ],
+      "tiobe": 5,
+      "images": {
+        "11": {},
+        "10": {}
+      }
+    },
+    {
+      "id": "lang-bun",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Bun",
+      "icon": "🥟",
+      "description": {
+        "en": "Bun (runtime, bundler, package manager)",
+        "fr": "Bun (runtime, bundler, gestionnaire de paquets)"
+      },
+      "tags": [
+        "javascript",
+        "typescript",
+        "runtime"
+      ],
+      "tiobe": 6,
+      "images": {
+        "1": {}
+      }
+    },
+    {
+      "id": "lang-deno",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Deno",
+      "icon": "🦕",
+      "description": {
+        "en": "Deno (native TypeScript, npm:/jsr: imports)",
+        "fr": "Deno (TypeScript natif, imports npm:/jsr:)"
+      },
+      "tags": [
+        "javascript",
+        "typescript",
+        "runtime"
+      ],
+      "tiobe": 6,
+      "images": {
+        "2": {}
+      }
+    },
+    {
+      "id": "lang-node",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Node.js",
+      "icon": "🟩",
+      "description": {
+        "en": "Node.js with npm, pnpm, tsx and TypeScript",
+        "fr": "Node.js avec npm, pnpm, tsx et TypeScript"
+      },
+      "tags": [
+        "javascript",
+        "typescript",
+        "interpreted"
+      ],
+      "tiobe": 6,
+      "images": {
+        "26": {},
+        "24": {},
+        "22": {}
+      }
+    },
+    {
+      "id": "lang-r",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "R",
+      "icon": "📊",
+      "description": {
+        "en": "R statistical computing with Rscript, renv and pak (package cache in /cache/R).",
+        "fr": "Calcul statistique R avec Rscript, renv et pak (cache des paquets dans /cache/R)."
+      },
+      "tags": [
+        "data",
+        "interpreted",
+        "statistics"
+      ],
+      "tiobe": 7,
+      "images": {
+        "4.5": {},
+        "4.4": {}
+      }
+    },
+    {
+      "id": "lang-sql",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "SQL",
+      "icon": "🗃️",
+      "description": {
+        "en": "SQL with SQLite 3 (default) and DuckDB; pick the engine with a first-line '-- engine: duckdb' comment.",
+        "fr": "SQL avec SQLite 3 (par defaut) et DuckDB ; moteur choisi par un commentaire '-- engine: duckdb' en premiere ligne."
+      },
+      "tags": [
+        "sql",
+        "database",
+        "interpreted"
+      ],
+      "tiobe": 8,
+      "images": {
+        "latest": {}
+      }
+    },
+    {
+      "id": "lang-rust",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Rust",
+      "icon": "🦀",
+      "description": {
+        "en": "rustc and cargo (rustup channels), shared target dir in /cache",
+        "fr": "rustc et cargo (canaux rustup), dossier target partagé dans /cache"
+      },
+      "tags": [
+        "compiled",
+        "systems"
+      ],
+      "tiobe": 9,
+      "images": {
+        "stable": {},
+        "beta": {},
+        "nightly": {}
+      }
+    },
+    {
+      "id": "lang-php",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "PHP",
+      "icon": "🐘",
+      "description": {
+        "en": "PHP CLI with Composer",
+        "fr": "PHP CLI avec Composer"
+      },
+      "tags": [
+        "interpreted",
+        "web",
+        "scripting"
+      ],
+      "tiobe": 10,
+      "images": {
+        "8.5": {},
+        "8.4": {},
+        "8.3": {}
+      }
+    },
+    {
+      "id": "lang-vbnet",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Visual Basic .NET",
+      "icon": "🔷",
+      "description": {
+        "en": "Visual Basic (.NET) on the .NET SDK; single .vb files run through vbrun.",
+        "fr": "Visual Basic (.NET) sur le SDK .NET ; les fichiers .vb isoles s'executent via vbrun."
+      },
+      "tags": [
+        "dotnet",
+        "compiled",
+        "legacy"
+      ],
+      "tiobe": 11,
+      "images": {
+        "10": {},
+        "8": {}
+      }
+    },
+    {
+      "id": "lang-go",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Go",
+      "icon": "🐹",
+      "description": {
+        "en": "Go toolchain (GOPATH and caches in /cache/go)",
+        "fr": "Chaîne d'outils Go (GOPATH et caches dans /cache/go)"
+      },
+      "tags": [
+        "compiled",
+        "systems"
+      ],
+      "tiobe": 13,
+      "images": {
+        "1.27": {},
+        "1.26": {}
+      }
+    },
+    {
+      "id": "lang-octave",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "MATLAB (GNU Octave)",
+      "icon": "🧮",
+      "description": {
+        "en": "MATLAB-compatible scripting with GNU Octave (.m files).",
+        "fr": "Scripts compatibles MATLAB avec GNU Octave (fichiers .m)."
+      },
+      "tags": [
+        "data",
+        "interpreted",
+        "scientific",
+        "matlab-compatible"
+      ],
+      "tiobe": 14,
+      "images": {
+        "9": {},
+        "7": {}
+      }
+    },
+    {
+      "id": "lang-perl",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Perl",
+      "icon": "🐪",
+      "description": {
+        "en": "Perl with cpanm and local::lib (modules cached in /cache/perl).",
+        "fr": "Perl avec cpanm et local::lib (modules en cache dans /cache/perl)."
+      },
+      "tags": [
+        "scripting",
+        "interpreted"
+      ],
+      "tiobe": 15,
+      "images": {
+        "5.42": {},
+        "5.40": {}
+      }
+    },
+    {
+      "id": "lang-swift",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Swift",
+      "icon": "🐦",
+      "description": {
+        "en": "Swift 6 toolchain (script mode, SwiftPM).",
+        "fr": "Toolchain Swift 6 (mode script, SwiftPM)."
+      },
+      "tags": [
+        "mobile",
+        "compiled",
+        "apple"
+      ],
+      "tiobe": 16,
+      "images": {
+        "6.2": {},
+        "6.1": {}
+      }
+    },
+    {
+      "id": "lang-fortran",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Fortran",
+      "icon": "🧪",
+      "description": {
+        "en": "Fortran with GNU gfortran; single files run through frun.",
+        "fr": "Fortran avec GNU gfortran ; fichiers isoles executes via frun."
+      },
+      "tags": [
+        "legacy",
+        "scientific",
+        "compiled"
+      ],
+      "tiobe": 17,
+      "images": {
+        "14": {},
+        "12": {}
+      }
+    },
+    {
+      "id": "lang-dart",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Dart",
+      "icon": "🎯",
+      "description": {
+        "en": "Dart SDK (stable) with pub (package cache in /cache/pub).",
+        "fr": "SDK Dart (stable) avec pub (cache des paquets dans /cache/pub)."
+      },
+      "tags": [
+        "mobile",
+        "compiled",
+        "web"
+      ],
+      "tiobe": 18,
+      "images": {
+        "3": {}
+      }
+    },
+    {
+      "id": "lang-asm",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Assembly",
+      "icon": "⚙️",
+      "description": {
+        "en": "Assembly with GNU as (x86-64 and AArch64) and NASM (x86-64 only), via asmrun.",
+        "fr": "Assembleur avec GNU as (x86-64 et AArch64) et NASM (x86-64 uniquement), via asmrun."
+      },
+      "tags": [
+        "systems",
+        "low-level",
+        "compiled"
+      ],
+      "tiobe": 19,
+      "images": {
+        "latest": {}
+      }
+    },
+    {
+      "id": "lang-pascal",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Object Pascal (Free Pascal)",
+      "icon": "🦅",
+      "description": {
+        "en": "Delphi-compatible Object Pascal with Free Pascal; single files run through pasrun.",
+        "fr": "Object Pascal compatible Delphi avec Free Pascal ; fichiers isoles executes via pasrun."
+      },
+      "tags": [
+        "legacy",
+        "compiled",
+        "delphi-compatible"
+      ],
+      "tiobe": 20,
+      "images": {
+        "3.2": {}
+      }
+    },
+    {
+      "id": "lang-lua",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Lua",
+      "icon": "🌙",
+      "description": {
+        "en": "Lua (ultra lightweight): 5.4, 5.1 and LuaJIT",
+        "fr": "Lua (ultra léger) : 5.4, 5.1 et LuaJIT"
+      },
+      "tags": [
+        "interpreted",
+        "scripting",
+        "embedded"
+      ],
+      "tiobe": 23,
+      "images": {
+        "5.4": {},
+        "5.1": {},
+        "luajit": {}
+      }
+    },
+    {
+      "id": "lang-ada",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Ada",
+      "icon": "🛫",
+      "description": {
+        "en": "Ada with GNAT and gprbuild; single files run through adarun.",
+        "fr": "Ada avec GNAT et gprbuild ; fichiers isoles executes via adarun."
+      },
+      "tags": [
+        "legacy",
+        "compiled",
+        "safety-critical"
+      ],
+      "tiobe": 24,
+      "images": {
+        "14": {},
+        "12": {}
+      }
+    },
+    {
+      "id": "lang-julia",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Julia",
+      "icon": "🔮",
+      "description": {
+        "en": "Julia with Pkg (depot in /cache/julia).",
+        "fr": "Julia avec Pkg (depot dans /cache/julia)."
+      },
+      "tags": [
+        "data",
+        "scientific",
+        "interpreted"
+      ],
+      "tiobe": 26,
+      "images": {
+        "1.12": {},
+        "1.11": {}
+      }
+    },
+    {
+      "id": "lang-objc",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Objective-C",
+      "icon": "🍏",
+      "description": {
+        "en": "Objective-C with GCC gobjc and GNUstep Base (Foundation); run through objcrun.",
+        "fr": "Objective-C avec GCC gobjc et GNUstep Base (Foundation) ; execution via objcrun."
+      },
+      "tags": [
+        "mobile",
+        "compiled",
+        "apple"
+      ],
+      "tiobe": 29,
+      "images": {
+        "14": {}
+      }
+    },
+    {
+      "id": "lang-cobol",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "COBOL",
+      "icon": "🏛️",
+      "description": {
+        "en": "COBOL with GnuCOBOL; run through cobrun (fixed or free format).",
+        "fr": "COBOL avec GnuCOBOL ; execution via cobrun (format fixe ou libre)."
+      },
+      "tags": [
+        "legacy",
+        "compiled",
+        "business"
+      ],
+      "tiobe": 30,
+      "images": {
+        "3.2": {}
+      }
+    },
+    {
+      "id": "lang-prolog",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Prolog",
+      "icon": "🔎",
+      "description": {
+        "en": "SWI-Prolog with packs (cache in /cache/swipl); REPL via the terminal, files run with plrun.",
+        "fr": "SWI-Prolog avec packs (cache dans /cache/swipl) ; REPL via le terminal, fichiers executes avec plrun."
+      },
+      "tags": [
+        "logic",
+        "declarative",
+        "interpreted",
+        "featured"
+      ],
+      "tiobe": null,
+      "images": {
+        "11": {},
+        "10": {}
+      }
+    },
+    {
+      "id": "lang-ruby",
+      "type": "language",
+      "version": "1.0.0",
+      "name": "Ruby",
+      "icon": "💎",
+      "description": {
+        "en": "Ruby with Bundler",
+        "fr": "Ruby avec Bundler"
+      },
+      "tags": [
+        "interpreted",
+        "scripting",
+        "web"
+      ],
+      "tiobe": null,
+      "images": {
+        "4.0": {},
+        "3.4": {},
+        "3.3": {}
+      }
+    }
+  ]
+}

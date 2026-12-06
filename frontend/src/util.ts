@@ -38,6 +38,8 @@ const P: Record<string, string> = {
   term: 'M4 5h16v14H4zM7 9l3 3-3 3M12 15h5', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
   sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',
   ext: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+  puzzle: 'M10 4a2 2 0 0 1 4 0v1h4v4h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H4v-5h1a2 2 0 0 0 0-4H4V5h6z', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
+  check: 'M5 12l5 5 9-10', back: 'M15 6l-6 6 6 6',
   skull: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 12h.01M15 12h.01',
 };
 export function icon(name: string, size = 16): SVGSVGElement {
@@ -87,7 +89,7 @@ export function toast(msg: string, kind: 'info' | 'ok' | 'err' = 'info', ms = 35
   setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, ms);
 }
 
-function modal<T>(build: (done: (v: T) => void) => HTMLElement, cancelVal: T): Promise<T> {
+export function modal<T>(build: (done: (v: T) => void) => HTMLElement, cancelVal: T): Promise<T> {
   return new Promise((res) => {
     const prev = document.activeElement as HTMLElement | null;
     const back = h('div', { class: 'modal-back' });

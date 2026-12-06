@@ -42,7 +42,11 @@ browser ──HTTPS──> reverse proxy (Caddy, out of scope) ──> pg-core:7
 | PG_SECRET | random at boot | HMAC key for cookies |
 | PG_DOMAIN | "" | e.g. `code.example.com`; enables subdomain mode `8080.code.example.com` + cookie Domain |
 | PG_WORKSPACE | `/workspace` | files root |
-| PG_LANGS_DIR | `/app/langs` | catalog + Dockerfiles |
+| PG_PLUGINS_DIR | `/app/plugins` | bundled plugins |
+| PG_STATE_DIR | `/cache/.alllang` | `state.json`, registry cache, downloaded plugins |
+| PG_PLUGIN_REGISTRY | GitHub Pages URL | registry base URL, `file:///path/`, or `off` |
+| PG_REGISTRY_PUBKEY | "" | base64 ed25519 key; makes `index.json.sig` mandatory |
+| PG_PREFER_BUILD | `0` | `1` = always build locally |
 | PG_CORE_CONTAINER | `pg-core` | core container name (for --network/--pid container:) |
 | PG_WORKSPACE_VOLUME | `alllang-workspace` | name of the workspace docker volume |
 | PG_CACHE_VOLUME | `alllang-cache` | name of the cache docker volume |
@@ -52,7 +56,7 @@ browser ──HTTPS──> reverse proxy (Caddy, out of scope) ──> pg-core:7
 ## Process tagging (key to kill + memory accounting)
 - Each session (run or terminal) is started with `PG_SESSION=<sessionId>` in its env (via the Docker Engine API (exec + hijack, no client process)
   or direct env for core). Children inherit it.
-- Sidecars have `PG_LANG=<id>` in their env.
+- Sidecars have `PG_LANG=<id>` + `PG_LANG_VERSION=<version>` in their env.
 - `procfs.go` reads `/proc/<pid>/environ` to extract PG_SESSION / PG_LANG.
 - Killing a session: SIGTERM to every pid with PG_SESSION=id (+ their groups), then SIGKILL after 2 s.
 
@@ -161,31 +165,40 @@ Unauthenticated: API => 401 JSON; page GET => redirect `/_/login`.
 - Connection error → readable 502 page "Nothing is listening on port X".
 - Auth is required for the proxy too.
 
-## Language catalog: `langs/catalog.json` (INFRA agent writes, RUNTIME parses)
-```json
-{ "langs": [
-  { "id": "java", "name": "Java 21", "icon": "☕", "description": "Temurin JDK 21 + JBang + Maven",
-    "defaultMemMB": 1024,
-    "extensions": [".java", ".kt", ".jsh"],
-    "versionCmd": "java -version 2>&1 | head -1",
-    "env": { "JBANG_JAVA_OPTIONS": "-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75 -Xshare:auto" },
-    "fileRun": { ".java": "jrun {file}", ".kt": "jrun {file}", ".jsh": "jrun {file}" },
-    "projectRun": [
-      { "marker": "pom.xml", "command": "mvn -q -o compile exec:java || mvn -q compile exec:java" },
-      { "marker": "build.gradle", "command": "./gradlew run || gradle run" }
-    ],
-    "shell": "bash"
-  }
-]}
-```
-Placeholders: `{file}` (file name), `{name}` (without extension), `{path}` (relative to the workspace), `{dir}` (relative folder).
-Detection (`detect.go`): walking up from the file's folder to the root, if a `marker` of a projectRun
-of the language whose extension matches is found → project command, cwd = the marker's folder; otherwise fileRun, cwd = the file's folder.
-User override: a `.alllang.json` file in a folder `{"lang":"java","command":"..."}` (highest priority).
-`core` language: `.sh` extensions → `bash {file}`, no image.
+## Plugins, versions and state (spec: `PLUGINS.md`)
+- Languages come from plugin manifests (`manifest.json`, schema 1): bundled in `PG_PLUGINS_DIR`, and/or listed by the
+  registry (`PG_PLUGIN_REGISTRY`, http(s) or `file://`, cached in `PG_STATE_DIR/registry/`, 8 s timeout, fetched in the
+  background at startup and every 30 min on demand; offline = cache + bundled). `index.json` sha256 per manifest/archive,
+  optional ed25519 signature (`PG_REGISTRY_PUBKEY`: signature then mandatory). `langs/catalog.json` no longer exists;
+  `core` (bash) stays built in. The core version is injected with `-ldflags "-X main.version=..."` (`dev` = compatible with all);
+  `compat.core` is a semver constraint (`>=1.0.0`, `^1.2`, `~1.2.3`, `<2`, space/comma separated); a `-rc` suffix of the core is ignored.
+- Install (job over `/_/ws/jobs/{id}`, 2 concurrent at most): pull `ghcr` image by the platform digest of the index
+  (Engine API `POST /images/create`, then `/images/{ref}/tag`) unless `PG_PREFER_BUILD=1`; on any failure or missing image,
+  `docker build` of the plugin folder (bundled or the verified archive) with the manifest `buildArgs` and labels
+  `alllang.plugin`, `alllang.plugin.version`, `alllang.lang`, `alllang.version`. Local tag: `alllang-<lang>:<version>`.
+  Pulled images carry their labels from the release build.
+- Sidecar per (language, version): container `alllang-sc-<lang>-<version>`, label `alllang.sidecar=<lang>@<version>`,
+  env `PG_LANG=<lang>` and `PG_LANG_VERSION=<version>`, own memory limit, own idle-stop. `/procs` entries and `stats.langs`
+  carry `version`; stats have one entry per installed (language, version).
+- Version resolution: request, nearest `.alllang.json` (`{"versions":{"java":"17"}}`), nearest `versionFiles` then `.tool-versions`,
+  installed default. Values are normalised to a release line (`17.0.2`->`17`, `^8.3`->`8.3`, `go 1.27.3`->`1.27`, a bare `3` -> newest `3.x`).
+  A session whose version comes from a project file that is not installed falls back to the installed default; an explicit
+  request or a `.alllang.json` pin that is not installed gives 409.
+- Extensions are matched case-insensitively. When several languages claim one, `.m` is Objective-C if the file has
+  `#import`/`@interface`/`@implementation` at line start (else Octave) and `.pl` is Prolog if a line starts with `:-` or `head :-` (else Perl).
+- State: `PG_STATE_DIR/state.json` (atomic write), `{firstRunDone, plugins:{id:{version,source,defaultVersion,versions:{v:{memLimitMB}}}}}`;
+  downloaded manifests/archives in `plugins/<id>/<version>/`. A fresh install has no language; `firstRun` is true until `POST /_/api/firstrun`.
 
-The `langs/<id>/Dockerfile` files: based on official slim images, include bash, git, curl, procps,
-set up caches in `/cache/<tool>` (MAVEN, npm, uv, cargo, GOPATH/GOMODCACHE, pip...), WORKDIR /workspace.
+### Plugin / version API additions
+- `GET /_/api/plugins`, `POST /_/api/plugins/refresh` -> `{registry:{url,ok,error,release,fetchedAt,signed,verified}, firstRun, coreVersion, plugins:[Plugin]}`
+- `POST /_/api/plugins/{id}/install` `{versions?}` | `/update` -> `{jobId}`; `/uninstall` `{removeImages}` -> `{ok:true}`; `POST /_/api/firstrun` `{plugins:[]}` -> `{jobIds:[]}`
+- `GET /_/api/langs` -> one entry per installed language: `pluginId`, `defaultVersion`, `versions:[{version,label,lts,installed,building,running,imageSizeMB,memLimitMB,memUsedBytes,toolVersion,isDefault}]`
+- `POST /_/api/langs/{id}/install|uninstall|start|stop` `{version}` (start/stop: default / all versions when omitted) -> `{ok}` or `{jobId}`;
+  `PUT /_/api/langs/{id}/config` `{version, memLimitMB?, default?}` -> `{ok}`. Removing the last version drops the plugin.
+- `GET /_/api/detect?path=&lang=&version=` adds `version, versionSource (request|alllang.json|<file>|default), versionInstalled, versions`.
+- `POST /_/api/project/version` `{path, lang, version}` merges `versions.<lang>` into the `.alllang.json` of the project root (nearest project marker folder, else the file's folder).
+- Sessions: `POST /_/api/sessions` accepts `version` and `kind` `run|term` (`terminal` is an alias); `SessionInfo` has `version`, `title`, `cwd`, `kind`, `state`
+  (everything needed to re-attach terminals after a reload; sessions live in core memory). `PATCH /_/api/sessions/{id}` `{title}` -> `SessionInfo` (empty = derived title).
 
 ## Frontend (`frontend/`, FRONTEND agent)
 Vanilla TypeScript + esbuild (ESM splitting), CodeMirror 6, xterm.js (+ addon-fit, addon-web-links). No framework.

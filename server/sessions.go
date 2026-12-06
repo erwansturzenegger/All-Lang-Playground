@@ -15,6 +15,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	"unicode/utf8"
 
 	"github.com/creack/pty"
 	"github.com/gorilla/websocket"
@@ -69,6 +70,7 @@ type SessionInfo struct {
 	ID           string  `json:"id"`
 	Kind         string  `json:"kind"`
 	Lang         string  `json:"lang"`
+	Version      string  `json:"version"`
 	Cwd          string  `json:"cwd"`
 	Command      string  `json:"command"`
 	Title        string  `json:"title"`
@@ -86,6 +88,7 @@ type SessionInfo struct {
 type sessionParams struct {
 	Kind       string `json:"kind"`
 	Lang       string `json:"lang"`
+	Version    string `json:"version"`
 	Cwd        string `json:"cwd"`
 	Command    string `json:"command"`
 	MemLimitMB int    `json:"memLimitMB"`
@@ -115,6 +118,9 @@ type Session struct {
 	oom      bool
 	finished bool
 }
+
+// key is the sidecar key of the session's (language, version).
+func (s *Session) key() string { return lvKey(s.p.Lang, s.p.Version) }
 
 func (s *Session) snapshotInfo() SessionInfo {
 	s.mu.Lock()
@@ -230,11 +236,14 @@ func (s *Session) resize(cols, rows int) {
 
 // ---- creation ----
 
-func deriveTitle(kind, lang, cmd, given string) string {
+func deriveTitle(kind, lang, ver, cmd, given string) string {
 	if given != "" {
 		return given
 	}
 	if kind == "term" {
+		if ver != "" {
+			return "Terminal " + lang + " " + ver
+		}
 		return "Terminal " + lang
 	}
 	f := strings.Fields(cmd)
@@ -252,6 +261,9 @@ func deriveTitle(kind, lang, cmd, given string) string {
 
 func (a *App) startSession(p sessionParams) (*Session, error) {
 	rt := a.runtime()
+	if p.Kind == "terminal" {
+		p.Kind = "term"
+	}
 	if p.Kind != "run" && p.Kind != "term" {
 		return nil, badReq("kind must be run or term")
 	}
@@ -276,11 +288,19 @@ func (a *App) startSession(p sessionParams) (*Session, error) {
 	if fi, err := os.Stat(abs); err != nil || !fi.IsDir() {
 		return nil, badReq("cwd is not a directory: " + p.Cwd)
 	}
-	if p.Lang != "core" {
-		if err := a.ensureSidecar(p.Lang); err != nil {
+	if p.Lang == "core" {
+		p.Version = ""
+	} else {
+		v, err := a.sessionVersion(ll, p)
+		if err != nil {
+			return nil, err
+		}
+		p.Version = v
+		if err := a.ensureSidecar(p.Lang, p.Version); err != nil {
 			return nil, err
 		}
 	}
+	key := lvKey(p.Lang, p.Version)
 	rt.mu.Lock()
 	rt.seq++
 	id := "s" + strconv.Itoa(rt.seq)
@@ -310,28 +330,28 @@ func (a *App) startSession(p sessionParams) (*Session, error) {
 		s.pid, s.rw, s.cmd = cmd.Process.Pid, ptmx, cmd
 	} else {
 		wd := path.Join("/workspace", p.Cwd)
-		eid, conn, err := engineExec(scName(p.Lang), shell, env, wd, p.Cols, p.Rows)
+		eid, conn, err := engineExec(scName(p.Lang, p.Version), shell, env, wd, p.Cols, p.Rows)
 		if err != nil {
 			// sidecar vanished in the meantime: a single retry after restart
-			a.markRunning(p.Lang, false)
-			if e2 := a.ensureSidecar(p.Lang); e2 != nil {
+			a.markRunning(key, false)
+			if e2 := a.ensureSidecar(p.Lang, p.Version); e2 != nil {
 				return nil, e2
 			}
-			if eid, conn, err = engineExec(scName(p.Lang), shell, env, wd, p.Cols, p.Rows); err != nil {
+			if eid, conn, err = engineExec(scName(p.Lang, p.Version), shell, env, wd, p.Cols, p.Rows); err != nil {
 				return nil, err
 			}
 		}
 		s.execID, s.rw = eid, conn
 	}
-	s.info = SessionInfo{ID: id, Kind: p.Kind, Lang: p.Lang, Cwd: p.Cwd, Command: p.Command,
-		Title: deriveTitle(p.Kind, p.Lang, p.Command, p.Title), State: "running",
+	s.info = SessionInfo{ID: id, Kind: p.Kind, Lang: p.Lang, Version: p.Version, Cwd: p.Cwd, Command: p.Command,
+		Title: deriveTitle(p.Kind, p.Lang, p.Version, p.Command, p.Title), State: "running",
 		StartedAt: time.Now().UnixMilli(), MemLimitMB: p.MemLimitMB, Pids: []int{}}
 	if s.pid > 0 {
 		s.info.Pids = []int{s.pid}
 	}
 	rt.mu.Lock()
 	rt.sessions[id] = s
-	rt.lastActive[p.Lang] = time.Now()
+	rt.lastActive[key] = time.Now()
 	if !rt.wdOn {
 		rt.wdOn = true
 		go a.watchdog()
@@ -402,12 +422,12 @@ func (a *App) superviseSession(s *Session) {
 		close(sb.ch)
 	}
 	s.subs = map[*sub]struct{}{}
-	lang := s.info.Lang
+	key := s.key()
 	s.mu.Unlock()
 	close(s.done)
 	rt := a.runtime()
 	rt.mu.Lock()
-	rt.lastActive[lang] = time.Now()
+	rt.lastActive[key] = time.Now()
 	rt.mu.Unlock()
 }
 
@@ -444,9 +464,10 @@ func (a *App) listSessions() []SessionInfo {
 	return out
 }
 
-func (a *App) killLang(id string) {
+// killLang kills the sessions of a language version (ver "" = every version).
+func (a *App) killLang(id, ver string) {
 	for _, s := range a.allSessions() {
-		if s.p.Lang == id {
+		if s.p.Lang == id && (ver == "" || s.p.Version == ver) {
 			s.kill(a, false)
 		}
 	}
@@ -559,7 +580,7 @@ func (a *App) idleStop() {
 	busy := map[string]bool{}
 	for _, s := range a.allSessions() {
 		if s.alive() {
-			busy[s.p.Lang] = true
+			busy[s.key()] = true
 		}
 	}
 	idle := time.Duration(a.Cfg.IdleStopMin) * time.Minute
@@ -573,8 +594,9 @@ func (a *App) idleStop() {
 		}
 	}
 	rt.mu.Unlock()
-	for _, id := range stop {
-		a.stopSidecar(id)
+	for _, key := range stop {
+		lang, ver, _ := strings.Cut(key, "@")
+		a.stopSidecar(lang, ver)
 	}
 }
 
@@ -594,6 +616,50 @@ func (a *App) handleCreateSession(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, s.snapshotInfo())
 }
 
+// sessionVersion resolves the version of a session (spec §5): request, project files, defaults.
+// A version taken from a soft source (version file, .tool-versions) that is not installed falls back
+// to the default installed version; an explicit request or .alllang.json entry that is not installed is an error.
+func (a *App) sessionVersion(ll *catalogLang, p sessionParams) (string, error) {
+	res := a.resolveVersion(ll, p.Cwd, p.Version)
+	if res.Version == "" {
+		return "", badReq("no version for " + ll.ID)
+	}
+	if res.Installed {
+		return res.Version, nil
+	}
+	if res.Implicit {
+		if d := a.defaultVer(ll); a.imageInstalled(ll.ID, d) {
+			return d, nil
+		}
+	}
+	return "", &httpErr{409, fmt.Sprintf("lang %s version %s not installed", ll.ID, res.Version)}
+}
+
+func (a *App) handlePatchSession(w http.ResponseWriter, r *http.Request) {
+	s := a.getSession(r.PathValue("id"))
+	if s == nil {
+		httpError(w, 404, "no such session")
+		return
+	}
+	var b struct {
+		Title *string `json:"title"`
+	}
+	if readJSON(r, &b) != nil || b.Title == nil {
+		httpError(w, 400, "title required")
+		return
+	}
+	t := strings.TrimSpace(*b.Title)
+	if utf8.RuneCountInString(t) > 100 || strings.ContainsAny(t, "\n\r\x00") {
+		httpError(w, 400, "invalid title")
+		return
+	}
+	s.mu.Lock()
+	s.p.Title = t
+	s.info.Title = deriveTitle(s.p.Kind, s.p.Lang, s.p.Version, s.p.Command, t)
+	s.mu.Unlock()
+	writeJSON(w, 200, s.snapshotInfo())
+}
+
 func (a *App) handleRestartSession(w http.ResponseWriter, r *http.Request) {
 	old := a.getSession(r.PathValue("id"))
 	if old == nil {
@@ -607,7 +673,10 @@ func (a *App) handleRestartSession(w http.ResponseWriter, r *http.Request) {
 		httpError(w, 500, "previous session did not stop")
 		return
 	}
-	s, err := a.startSession(old.p)
+	old.mu.Lock()
+	op := old.p
+	old.mu.Unlock()
+	s, err := a.startSession(op)
 	if err != nil {
 		rtErr(w, err)
 		return

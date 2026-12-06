@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "lang-dotnet",
+  "type": "language",
+  "version": "1.0.0",
+  "name": ".NET (C#)",
+  "icon": "🟣",
+  "description": {
+    "en": ".NET SDK (C#); single .cs files run through csrun",
+    "fr": "SDK .NET (C#) ; .cs isolé exécuté via csrun"
+  },
+  "homepage": "https://dotnet.microsoft.com",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": ".NET SDK",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "dotnet",
+    "compiled",
+    "csharp"
+  ],
+  "bundles": [
+    "dotnet"
+  ],
+  "tiobe": 5,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "dotnet",
+    "defaultVersion": "10",
+    "versions": [
+      {
+        "version": "11",
+        "label": ".NET 11 (STS)",
+        "buildArgs": {
+          "VERSION": "11"
+        },
+        "lts": false
+      },
+      {
+        "version": "10",
+        "label": ".NET 10 (LTS)",
+        "buildArgs": {
+          "VERSION": "10"
+        },
+        "lts": true
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": "global.json",
+        "regex": "\"version\"\\s*:\\s*\"(\\d+)\\."
+      },
+      {
+        "file": ".dotnet-version",
+        "regex": "^(\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "dotnet"
+    },
+    "defaultMemMB": 1024,
+    "extensions": [
+      ".cs"
+    ],
+    "codemirror": "csharp",
+    "versionCmd": "dotnet --version",
+    "env": {
+      "DOTNET_gcServer": "0",
+      "DOTNET_GCHeapHardLimit": "0x30000000"
+    },
+    "fileRun": {
+      ".cs": "csrun {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "*.csproj",
+        "command": "dotnet run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.cs",
+      "command": "csrun test/hello.cs"
+    }
+  }
+}

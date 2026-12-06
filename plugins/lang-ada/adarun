@@ -1,0 +1,7 @@
+#!/bin/bash
+# Compile a single Ada main unit (.adb) with GNAT and run it.
+set -e
+src="${1:?usage: adarun main.adb [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+gnatmake -q -D "$tmp" -o "$tmp/prog" "$src"
+"$tmp/prog" "$@"

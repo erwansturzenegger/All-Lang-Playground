@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "lang-beta",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Beta",
+  "icon": "A",
+  "description": {
+    "en": "Beta language",
+    "fr": "Langage Beta"
+  },
+  "homepage": "https://example.org/beta",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Beta",
+      "license": "Apache-2.0"
+    }
+  ],
+  "tags": [
+    "compiled"
+  ],
+  "bundles": [
+    "web"
+  ],
+  "tiobe": null,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "beta",
+    "defaultVersion": "nightly",
+    "versions": [
+      {
+        "version": "nightly",
+        "label": "Beta nightly",
+        "buildArgs": {
+          "VERSION": "nightly"
+        }
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".beta-version"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "beta"
+    },
+    "defaultMemMB": 256,
+    "extensions": [
+      ".bt"
+    ],
+    "codemirror": null,
+    "versionCmd": "beta --version | head -1",
+    "env": {
+      "ALPHA_HOME": "/opt/beta"
+    },
+    "fileRun": {
+      ".bt": "beta {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "beta.toml",
+        "command": "beta run"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.bt",
+      "command": "beta test/hello.bt"
+    }
+  }
+}

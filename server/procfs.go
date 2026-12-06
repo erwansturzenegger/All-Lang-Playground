@@ -21,6 +21,7 @@ type ProcInfo struct {
 	CPUPct    float64 `json:"cpuPct"`
 	Session   string  `json:"session"`
 	Lang      string  `json:"lang"`
+	Version   string  `json:"version"`
 	StartTime uint64  `json:"startTime"`
 }
 
@@ -38,6 +39,7 @@ type procMeta struct {
 	cmdline string
 	session string
 	lang    string
+	version string
 	tries   int
 	gen     uint32
 }
@@ -164,7 +166,7 @@ func ScanProcs() []ProcInfo {
 		}
 		list = append(list, ProcInfo{
 			Pid: pid, Ppid: int(ppid), Pgid: int(pgid), Comm: m.comm, Cmdline: m.cmdline,
-			RSS: rss, CPUPct: cpu, Session: m.session, Lang: m.lang, StartTime: start,
+			RSS: rss, CPUPct: cpu, Session: m.session, Lang: m.lang, Version: m.version, StartTime: start,
 		})
 	}
 	for pid, m := range s.meta {
@@ -194,7 +196,7 @@ func (s *scanner) loadMeta(m *procMeta, base string) {
 	if m.cmdline == "" {
 		m.cmdline = "[" + m.comm + "]"
 	}
-	m.session, m.lang = "", ""
+	m.session, m.lang, m.version = "", "", ""
 	s.buf, ok = readFile(s.buf, base+"environ", 128<<10)
 	if !ok {
 		return
@@ -204,6 +206,8 @@ func (s *scanner) loadMeta(m *procMeta, base string) {
 			m.session = string(e[11:])
 		} else if bytes.HasPrefix(e, []byte("PG_LANG=")) {
 			m.lang = string(e[8:])
+		} else if bytes.HasPrefix(e, []byte("PG_LANG_VERSION=")) {
+			m.version = string(e[16:])
 		}
 	}
 }

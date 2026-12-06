@@ -20,7 +20,11 @@ type Config struct {
 	Secret          []byte
 	Domain          string
 	Workspace       string
-	LangsDir        string
+	PluginsDir      string
+	StateDir        string
+	PluginRegistry  string
+	RegistryPubKey  string
+	PreferBuild     bool
 	CoreContainer   string
 	WorkspaceVolume string
 	CacheVolume     string
@@ -36,6 +40,7 @@ type App struct {
 
 	mu sync.Mutex
 	rt *runtimeState // defined in runtime.go
+	pm *pluginMgr    // defined in plugins.go
 }
 
 func env(k, def string) string {
@@ -51,7 +56,11 @@ func loadConfig() Config {
 		Password:        os.Getenv("PG_PASSWORD"),
 		Domain:          os.Getenv("PG_DOMAIN"),
 		Workspace:       env("PG_WORKSPACE", "/workspace"),
-		LangsDir:        env("PG_LANGS_DIR", "/app/langs"),
+		PluginsDir:      env("PG_PLUGINS_DIR", "/app/plugins"),
+		StateDir:        env("PG_STATE_DIR", "/cache/.alllang"),
+		PluginRegistry:  env("PG_PLUGIN_REGISTRY", defaultRegistryURL),
+		RegistryPubKey:  os.Getenv("PG_REGISTRY_PUBKEY"),
+		PreferBuild:     os.Getenv("PG_PREFER_BUILD") == "1",
 		CoreContainer:   env("PG_CORE_CONTAINER", "pg-core"),
 		WorkspaceVolume: env("PG_WORKSPACE_VOLUME", "alllang-workspace"),
 		CacheVolume:     env("PG_CACHE_VOLUME", "alllang-cache"),

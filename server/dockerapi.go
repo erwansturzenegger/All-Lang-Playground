@@ -5,10 +5,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -140,4 +142,63 @@ func engineExitCode(execID string) (int, error) {
 		time.Sleep(100 * time.Millisecond)
 	}
 	return 1, last
+}
+
+// streamClient: like apiClient but without an overall timeout (image pulls); callers use a context.
+var streamClient = &http.Client{Transport: apiClient.Transport}
+
+func repoOf(ref string) string {
+	if i := strings.IndexByte(ref, '@'); i >= 0 {
+		ref = ref[:i]
+	}
+	if i := strings.LastIndexByte(ref, ':'); i > strings.LastIndexByte(ref, '/') {
+		ref = ref[:i]
+	}
+	return ref
+}
+
+// pullAndTag pulls repoOf(ref)@digest through the Engine API (streamed progress to w) and tags it as local.
+func pullAndTag(ctx context.Context, w io.Writer, ref, digest, local string) error {
+	repo := repoOf(ref)
+	q := url.Values{"fromImage": {repo}, "tag": {digest}, "platform": {platformKey()}}
+	req, _ := http.NewRequestWithContext(ctx, "POST", "http://docker/images/create?"+q.Encode(), nil)
+	resp, err := streamClient.Do(req)
+	if err != nil {
+		return fmt.Errorf("docker api: %w", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode >= 300 {
+		b, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		return fmt.Errorf("docker api pull %d: %s", resp.StatusCode, strings.TrimSpace(string(b)))
+	}
+	dec := json.NewDecoder(resp.Body)
+	last := map[string]string{}
+	for {
+		var m struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+			Error  string `json:"error"`
+		}
+		if err := dec.Decode(&m); err != nil {
+			if err == io.EOF {
+				break
+			}
+			return err
+		}
+		if m.Error != "" {
+			return errors.New(m.Error)
+		}
+		// skip the per-chunk progress lines, keep state changes
+		if m.Status == "" || m.Status == "Downloading" || m.Status == "Extracting" || last[m.ID] == m.Status {
+			continue
+		}
+		last[m.ID] = m.Status
+		if m.ID != "" {
+			fmt.Fprintf(w, "%s: %s\n", m.ID, m.Status)
+		} else {
+			fmt.Fprintf(w, "%s\n", m.Status)
+		}
+	}
+	lr, lt, _ := strings.Cut(local, ":")
+	return apiDo("POST", "/images/"+repo+"@"+digest+"/tag?repo="+url.QueryEscape(lr)+"&tag="+url.QueryEscape(lt), nil, nil)
 }

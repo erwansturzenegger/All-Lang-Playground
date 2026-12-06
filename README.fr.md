@@ -2,7 +2,7 @@
 
 # allLang Playground
 
-> Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 12 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
+> Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 27 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
 
 [🌐 Site web](https://erwansturzenegger.github.io/All-Lang-Playground/fr/) · [🗺️ Roadmap](ROADMAP.fr.md)
 
@@ -13,37 +13,60 @@
 Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écrire une ligne), soit limités à un langage. allLang Playground vise l'inverse :
 
 - **Le core pèse ~10 Mo de RAM** (un binaire Go statique) et sert l'UI, l'API, les terminaux et le proxy de ports.
-- **Un conteneur par langage, seulement quand il sert.** Pas besoin d'une JVM pour faire du JS : chaque toolchain est une image séparée qu'on installe en un clic depuis l'UI, et son conteneur s'arrête tout seul après 10 min d'inactivité.
+- **Core seul par défaut.** Une installation neuve ne contient que le core (Bash). Chaque langage est un plugin, installé en un clic (ou depuis l'assistant de premier lancement) sous forme d'image pré-construite, et son conteneur s'arrête tout seul après 10 min d'inactivité.
 - **Rapide** : un run démarre en ~170–330 ms une fois le langage installé (Java compris).
 - **Mémoire maîtrisée** : limite noyau (cgroup) par langage, limite optionnelle par run, état `OOM` explicite, kill fiable de tout l'arbre de processus.
 
 ## Fonctionnalités
 
-- Éditeur **CodeMirror 6** : onglets, coloration lazy-loadée pour ~25 langages, recherche, multi-curseurs, autosave.
-- **Terminaux xterm.js** : un par run + terminaux libres dans n'importe quel langage, redimensionnables.
-- **Run en un raccourci** (`Ctrl/Cmd+Enter`) : la commande est détectée (fichier seul ou projet `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) et reste éditable.
-- **Gestion des dépendances** sans configuration : JBang `//DEPS` pour Java, PEP 723 + `uv` pour Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet — caches partagés et persistants.
-- **Proxy de ports** : une app qui écoute sur `8080` est visible sur `https://votre-domaine/8080/` (ou `https://8080.votre-domaine/`), avec aperçu intégré.
-- Panneaux **Langages** (installer, désinstaller, démarrer, arrêter, limite RAM), **Processus** (RSS, CPU, kill), **Ports**.
+- Éditeur **CodeMirror 6** : onglets, coloration syntaxique chargée à la demande, recherche, multi-curseur, sauvegarde automatique.
+- **Run en un raccourci** (`Ctrl/Cmd+Entrée`) : la commande est détectée (fichier seul ou projet avec `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) et reste modifiable.
+- **Gestionnaire de versions de langages** : choix de la version dans la barre de run, par projet. Voir [Versions de langages](#versions-de-langages).
+- **Terminaux** (xterm.js) : un par run plus des terminaux libres dans le conteneur de n'importe quel langage, **Terminal ici** par langage depuis l'explorateur, rattachement après rechargement de la page, recherche (`Ctrl/Cmd+F`, bascules regex et casse), renommage d'un onglet (double-clic), copier/coller (`Ctrl+Maj+C/V`, menu contextuel), liens `fichier:ligne:col` et URL cliquables.
+- **Panneau Extensions** et **assistant de premier lancement** : installer, mettre à jour et retirer des langages depuis un registre statique. Voir [Plugins](#plugins).
+- **Gestion des dépendances** sans configuration : JBang `//DEPS` pour Java, PEP 723 + `uv` pour Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet et d'autres, avec des caches partagés et persistants.
+- **Proxy de ports** : une app qui écoute sur `8080` est visible sur `https://votre-domaine/8080/` (ou `https://8080.votre-domaine/`), avec un aperçu intégré.
+- Panneaux **Langages**, **Processus** (RSS, CPU, kill) et **Ports**.
 - **Quick open** (`Ctrl+P`), **palette de commandes** (`Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
-- **Upload de fichiers et de dossiers complets** (glisser-déposer ou bouton, arborescence conservée), téléchargement de fichiers ou de dossiers en `.tar.gz`.
+- **Upload de fichiers et de dossiers complets** (glisser-déposer ou bouton, arborescence conservée), téléchargement de fichiers ou dossiers en `.tar.gz`.
 - Barre de statut avec la RAM en direct (core + chaque langage).
-- Bundle initial ~460 Ko, aucun framework, aucune police ni CDN externe.
+- Aucun framework, aucune police ni CDN externe ; le bundle initial reste sous 500 Kio (contrôlé en CI).
 
-| Langage | Outils inclus |
-|---|---|
-| 🟩 Node.js 22 | npm, pnpm, tsx, TypeScript |
-| 🥟 Bun · 🦕 Deno | runtimes natifs |
-| 🐍 Python 3.13 | uv, pip |
-| ☕ Java 21 (+ Kotlin) | Temurin JDK, JBang, Maven |
-| 🐹 Go 1.23 | |
-| 🦀 Rust | rustc, cargo |
-| ⚙️ C / C++ | gcc/g++, make, CMake, gdb, clang-format |
-| 🐘 PHP 8.3 | Composer |
-| 💎 Ruby 3.3 | Bundler |
-| 🟪 .NET 8 | SDK, `csrun` pour les fichiers `.cs` isolés |
-| 🌙 Lua 5.4 | |
-| 🐚 Bash | dans le core, rien à installer |
+### Langages
+
+27 plugins de langage : le top 30 TIOBE (décembre 2026) exécutable comme conteneurs Linux libres, plus Prolog. Bash est intégré au core. Le tableau est généré depuis [`plugins/*/manifest.json`](plugins/) ; les versions sont des **release lines** (chaque image suit la dernière mineure/patch de sa ligne), le défaut est celui utilisé quand rien d'autre n'est choisi.
+
+| Langage | Versions disponibles | Défaut | Rang TIOBE |
+|---|---|---|---|
+| 🐍 Python | 3.15, 3.14, 3.13, 3.12 | 3.14 | 1 |
+| ⚙️ C / C++ | 15, 14, 13 | 15 | 2 |
+| ☕ Java | 25, 21, 17, 11 | 25 | 3 |
+| 🟣 .NET (C#) | 11, 10 | 10 | 5 |
+| 🥟 Bun | 1 | 1 | 6 |
+| 🦕 Deno | 2 | 2 | 6 |
+| 🟩 Node.js | 26, 24, 22 | 24 | 6 |
+| 📊 R | 4.5, 4.4 | 4.5 | 7 |
+| 🗃️ SQL | latest | latest | 8 |
+| 🦀 Rust | stable, beta, nightly | stable | 9 |
+| 🐘 PHP | 8.5, 8.4, 8.3 | 8.5 | 10 |
+| 🔷 Visual Basic .NET | 10, 8 | 10 | 11 |
+| 🐹 Go | 1.27, 1.26 | 1.27 | 13 |
+| 🧮 MATLAB (GNU Octave) | 9, 7 | 9 | 14 |
+| 🐪 Perl | 5.42, 5.40 | 5.42 | 15 |
+| 🐦 Swift | 6.2, 6.1 | 6.2 | 16 |
+| 🧪 Fortran | 14, 12 | 14 | 17 |
+| 🎯 Dart | 3 | 3 | 18 |
+| ⚙️ Assembly | latest | latest | 19 |
+| 🦅 Object Pascal (Free Pascal) | 3.2 | 3.2 | 20 |
+| 🌙 Lua | 5.4, 5.1, luajit | 5.4 | 23 |
+| 🛫 Ada | 14, 12 | 14 | 24 |
+| 🔮 Julia | 1.12, 1.11 | 1.12 | 26 |
+| 🍏 Objective-C | 14 | 14 | 29 |
+| 🏛️ COBOL | 3.2 | 3.2 | 30 |
+| 🔎 Prolog | 11, 10 | 11 | — |
+| 💎 Ruby | 4.0, 3.4, 3.3 | 4.0 | — |
+
+Six langages du top 30 ne sont pas proposés faute de runtime Linux libre et auto-hébergeable (Scratch, SAS, VB6, ABAP, VBScript, PL/SQL) : voir [`plugins/EXCLUDED.md`](plugins/EXCLUDED.md).
 
 ## Démarrage rapide
 
@@ -53,16 +76,57 @@ Prérequis : Docker (Engine 24+, cgroup v2) et Docker Compose.
 git clone https://github.com/erwansturzenegger/All-Lang-Playground.git && cd All-Lang-Playground
 cp .env.example .env
 # éditer .env : PG_PASSWORD (≥ 8 caractères) et PG_SECRET (openssl rand -hex 32)
-make up            # build + démarre le core sur http://127.0.0.1:7000
+PG_VERSION=1.0.0 docker compose up -d   # image du core multi-arch pré-construite sur GHCR
 ```
 
-Ouvrez http://127.0.0.1:7000, connectez-vous, puis installez les langages voulus depuis le panneau **Langages**. On peut aussi les préconstruire avec `make langs` (tous) ou `make lang L=java` (un seul).
+Ou construire le core localement : `make up` (build + démarrage).
+
+Le core écoute sur http://127.0.0.1:7000. Ouvrez-le, connectez-vous : l'**assistant de premier lancement** propose « Core seul » (par défaut) ou un ensemble de bundles (web, systèmes, JVM, .NET, data, logique, scripting, mobile, legacy). Vous pouvez changer d'avis à tout moment dans le panneau **Extensions**. Les images de langage sont pré-construites et tirées par digest depuis GHCR (de quelques secondes à une minute) ; s'il n'existe pas d'image pour votre architecture, ou si le registre est injoignable, elles sont construites localement depuis le `Dockerfile` du plugin (`make plugins` les pré-construit toutes, `make plugin P=java V=21` une seule).
 
 Autres commandes : `make down`, `make logs`, `make build`, `make dev` (frontend en watch + `go run`, voir le `Makefile`).
 
+### Configuration
+
+Dans `.env` (voir `.env.example`) ou dans l'environnement du core :
+
+| Variable | Défaut | Signification |
+|---|---|---|
+| `PG_PASSWORD` | obligatoire | mot de passe de connexion (≥ 8 caractères) |
+| `PG_SECRET` | aléatoire à chaque démarrage | clé HMAC du cookie de session (à définir pour rester connecté après un redémarrage) |
+| `PG_DOMAIN` | vide | active le mode sous-domaine pour les ports |
+| `PG_IDLE_STOP_MIN` | `10` | arrête un conteneur de langage après N minutes d'inactivité |
+| `PG_VERSION` | `latest` | tag de l'image du core tirée par `docker-compose.yml` |
+| `PG_PLUGIN_REGISTRY` | registre officiel sur GitHub Pages | URL de base du registre ; `file:///chemin/` pour un miroir hors ligne ; `off` le désactive (les plugins fournis sont alors construits localement) |
+| `PG_REGISTRY_PUBKEY` | vide | clé publique ed25519 en base64 ; si définie, un `index.json` signé est obligatoire |
+| `PG_PREFER_BUILD` | `0` | `1` = toujours construire les images de langage localement au lieu de les tirer |
+
 ### Mise en production
 
-Placez le core derrière un reverse proxy HTTPS. Des exemples prêts à l'emploi sont fournis : [`deploy/Caddyfile`](deploy/Caddyfile) et [`deploy/nginx.conf`](deploy/nginx.conf) (WebSockets et streaming inclus). Pour le mode sous-domaine des ports (`8080.code.example.com`), définissez `PG_DOMAIN` et un DNS + certificat wildcard.
+Placez le core derrière un reverse proxy HTTPS. Des exemples prêts à l'emploi sont fournis : [`deploy/Caddyfile`](deploy/Caddyfile) et [`deploy/nginx.conf`](deploy/nginx.conf) (WebSockets et streaming inclus). Pour le mode sous-domaine des ports (`8080.code.example.com`), définissez `PG_DOMAIN` et utilisez un enregistrement DNS wildcard + un certificat wildcard.
+
+## Plugins
+
+Chaque langage est un plugin (`plugins/lang-<id>/` : manifeste, Dockerfile, test de fumée). Le core télécharge un **registre statique** (`index.json`, publié sur GitHub Pages à chaque release, avec une [page de catalogue](https://erwansturzenegger.github.io/All-Lang-Playground/fr/plugins.html) consultable) et installe depuis celui-ci. Intégrité : sha256 de chaque archive, images tirées **par digest**, signatures cosign keyless et provenance de build sur les images, et signature ed25519 optionnelle de l'index vérifiée avec `PG_REGISTRY_PUBKEY`. Réseau isolé ? Miroitez le registre et pointez `PG_PLUGIN_REGISTRY` vers un chemin `file:///`. Spécification complète : [`docs/PLUGINS.fr.md`](docs/PLUGINS.fr.md).
+
+## Versions de langages
+
+- Plusieurs versions par langage, chacune dans sa propre image (`alllang-<lang>:<version>`) et son propre sidecar avec sa propre limite mémoire. Seules les **release lines** sont proposées (Java `21`, Node `24`, Python `3.13`...) ; une image contient toujours la dernière mineure/patch de sa ligne au moment du build. Rust propose `stable`, `beta` et `nightly`.
+- Un projet peut épingler des versions dans un fichier `.alllang.json` : `{"versions": {"java": "17", "node": "22"}}` (le parent le plus proche l'emporte). Le sélecteur de la barre de run a un bouton « utiliser pour ce projet » qui l'écrit.
+- Les fichiers existants sont aussi détectés (`.tool-versions`, `.nvmrc`, `.python-version`, `pom.xml`, `go.mod`... selon le langage ; voir `versionFiles` dans chaque manifeste). `17.0.2` correspond à la ligne `17`.
+- Ordre de résolution : choix explicite dans la barre de run, `.alllang.json`, fichier de version détecté, puis le défaut du langage. Si la version voulue n'est pas installée, la barre de run propose de l'installer.
+- Le panneau **Langages** liste chaque version en sous-ligne : installer, désinstaller, démarrer, arrêter, limite RAM et défaut par version.
+
+## Releases et vérification
+
+Les releases ne sont publiées que par le workflow **Release** (manuel). Il publie les images du core et des langages sur GHCR (multi-arch, réutilisées quand leur empreinte de contenu n'a pas changé), les signe et les atteste, les scanne avec Trivy, joint un SBOM SPDX par image et un `SHA256SUMS`, puis crée le tag, la GitHub Release et déploie le registre et le site. Vérifier une image :
+
+```bash
+cosign verify ghcr.io/erwansturzenegger/alllang-core:1.0.0 \
+  --certificate-identity-regexp 'https://github.com/erwansturzenegger/All-Lang-Playground/.github/workflows/release.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+Détails (provenance, sommes de contrôle, clé de signature optionnelle de l'index) : [`docs/RELEASING.fr.md`](docs/RELEASING.fr.md). L'historique est dans [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Architecture
 
@@ -73,7 +137,7 @@ navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~
                                           │ volumes : /workspace (code), /cache (m2, npm, uv, cargo...)
                                           ▼
               conteneurs annexes, un par langage, créés à la demande
-              alllang-sc-java   alllang-sc-python   alllang-sc-node ...
+              alllang-sc-java-21   alllang-sc-python-3.13   alllang-sc-node-24 ...
                 --network container:pg-core   même localhost → /8080/ marche directement
                 --pid container:pg-core       le core voit et tue tous les processus
                 --memory N                    vraie limite RAM noyau par langage
@@ -81,7 +145,7 @@ navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~
 
 - Les runs passent par l'API Docker Engine (exec + hijack) : **aucun processus client** ne reste dans le core pendant un run.
 - Chaque session est marquée par `PG_SESSION=<id>` dans son environnement : le core retrouve tous ses processus via `/proc` pour la mémoire, le CPU et le kill (SIGTERM, puis SIGKILL après 2 s).
-- Détails, API REST/WebSocket et format du catalogue : [`docs/ARCHITECTURE.fr.md`](docs/ARCHITECTURE.fr.md).
+- Détails et API REST/WebSocket : [`docs/ARCHITECTURE.fr.md`](docs/ARCHITECTURE.fr.md). Contrat des plugins, versions et registre : [`docs/PLUGINS.fr.md`](docs/PLUGINS.fr.md).
 
 ## Sécurité — à lire avant d'exposer
 
@@ -104,7 +168,7 @@ navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~
 
 ## Dépendances par langage
 
-Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) existe en remontant les dossiers, la commande projet s'exécute dans le dossier du marqueur ; sinon, le fichier est exécuté seul. Un fichier `.alllang.json` (`{"lang":"java","command":"..."}`) dans un dossier force la commande.
+Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) existe en remontant les dossiers, la commande projet s'exécute dans le dossier du marqueur ; sinon, le fichier est exécuté seul. Un fichier `.alllang.json` dans un dossier peut forcer la commande (`{"lang":"java","command":"..."}`) et épingler des versions (`{"versions":{"java":"17"}}`).
 
 | Langage | Fichier seul | Projet (marqueur → commande) | Caches |
 |---|---|---|---|
@@ -120,6 +184,8 @@ Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) exi
 | .NET | `csrun f.cs` | `*.csproj` → `dotnet run` | `/cache/nuget` |
 | Lua | `lua f.lua` | — | — |
 
+Autres langages : commandes de run, outils et caches se trouvent dans le `manifest.json` et le `README.md` de chaque plugin sous [`plugins/`](plugins/).
+
 ## Proxy de ports
 
 - **Par chemin** : `https://code.example.com/8080/` (préfixe retiré, en-tête `X-Forwarded-Prefix`). Les apps qui génèrent des chemins absolus (`/static/app.js`) peuvent casser ; un repli basé sur le `Referer` en rattrape une partie.
@@ -127,9 +193,10 @@ Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) exi
 
 ## Ajouter un langage
 
-1. `langs/<id>/Dockerfile` : base officielle Debian bookworm (slim), `bash git curl ca-certificates procps`, caches vers `/cache/<outil>`, `WORKDIR /workspace`, pas d'`ENTRYPOINT`/`CMD` bloquant.
-2. Une entrée dans `langs/catalog.json` (`id, name, icon, description, defaultMemMB, extensions, versionCmd, env, fileRun, projectRun, shell` ; placeholders `{file} {name} {path} {dir}`).
-3. `make lang L=<id>`, puis testez depuis l'UI. Voir [`CONTRIBUTING.fr.md`](CONTRIBUTING.fr.md).
+1. `make plugin-new P=<id>` génère `plugins/lang-<id>/` : `manifest.json`, `Dockerfile` (`ARG VERSION`, image officielle basée sur Debian trixie, `bash git curl ca-certificates procps`, caches dans `/cache/<outil>`, `WORKDIR /workspace`, pas d'`ENTRYPOINT`/`CMD` bloquant), `README.md` et un test de fumée `test/hello.<ext>` avec son `test/expected.txt`.
+2. Renseignez le manifeste (nom, icône, versions, extensions, commandes de run, licences des outils ; schéma dans [`docs/PLUGINS.fr.md`](docs/PLUGINS.fr.md)).
+3. `make plugin-test P=<id>` construit l'image et exécute le test de fumée. La CI valide le manifeste et lance le même test.
+4. Testez depuis l'UI, puis voir [`CONTRIBUTING.fr.md`](CONTRIBUTING.fr.md).
 
 ![Panneau Langages](docs/screenshot-langs.png)
 

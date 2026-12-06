@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "id": "lang-go",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Go",
+  "icon": "🐹",
+  "description": {
+    "en": "Go toolchain (GOPATH and caches in /cache/go)",
+    "fr": "Chaîne d'outils Go (GOPATH et caches dans /cache/go)"
+  },
+  "homepage": "https://go.dev",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Go",
+      "license": "BSD-3-Clause"
+    }
+  ],
+  "tags": [
+    "compiled",
+    "systems"
+  ],
+  "bundles": [
+    "systems"
+  ],
+  "tiobe": 13,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "go",
+    "defaultVersion": "1.27",
+    "versions": [
+      {
+        "version": "1.27",
+        "label": "Go 1.27",
+        "buildArgs": {
+          "VERSION": "1.27"
+        },
+        "lts": false
+      },
+      {
+        "version": "1.26",
+        "label": "Go 1.26",
+        "buildArgs": {
+          "VERSION": "1.26"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": "go.mod",
+        "regex": "^go\\s+(\\d+\\.\\d+)"
+      },
+      {
+        "file": ".go-version",
+        "regex": "^(?:go)?(\\d+\\.\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "golang"
+    },
+    "defaultMemMB": 768,
+    "extensions": [
+      ".go"
+    ],
+    "codemirror": "go",
+    "versionCmd": "go version",
+    "env": {
+      "GOMAXPROCS": "4"
+    },
+    "fileRun": {
+      ".go": "go run {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "go.mod",
+        "command": "go run ."
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.go",
+      "command": "go run test/hello.go"
+    }
+  }
+}

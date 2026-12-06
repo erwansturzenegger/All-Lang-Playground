@@ -16,9 +16,13 @@ Contributions are welcome: issues, new languages, fixes, translations.
 |---|---|
 | `server/` | Go backend (single `main` package), UI embedded via `go:embed` from `server/web/` (generated) |
 | `frontend/` | vanilla TypeScript + esbuild, CodeMirror 6, xterm.js |
-| `langs/` | `catalog.json` + one Dockerfile per language |
+| `plugins/` | one `lang-<id>/` plugin per language (manifest, Dockerfile, smoke test) |
+| `tools/plugintool/` | Go tool (stdlib only): validate plugins, fingerprints, registry index, release notes |
+| `.github/` | CI, release workflow, scripts |
 | `deploy/` | Caddy and nginx configuration examples |
 | `docs/ARCHITECTURE.md` | architecture and full API contract |
+| `docs/PLUGINS.md` | plugin, version and registry specification (manifest schema) |
+| `docs/RELEASING.md` | how releases are cut and verified |
 
 ## Development
 
@@ -33,10 +37,27 @@ docker run --rm -v "$PWD/server":/src -w /src golang:1.27-bookworm go test -race
 
 ## Adding a language
 
-1. `langs/<id>/Dockerfile`: official Debian bookworm base, `bash git curl ca-certificates procps`, caches under `/cache/<tool>`, `WORKDIR /workspace`, no blocking `ENTRYPOINT`/`CMD`, pinned versions where possible.
-2. An entry in `langs/catalog.json` (see `docs/ARCHITECTURE.md`).
-3. `make lang L=<id>`, then test a single file **and** a project from the UI.
-4. Update the README table (`README.md` and `README.fr.md`) and `THIRD_PARTY.md` / `THIRD_PARTY.fr.md` (versions and licenses).
+A language is a plugin under `plugins/lang-<id>/` (contract: [`docs/PLUGINS.md`](docs/PLUGINS.md)).
+
+1. `make plugin-new P=<id>` scaffolds `plugins/lang-<id>/` (`manifest.json`, `Dockerfile`, `README.md`, `test/hello.<ext>`, `test/expected.txt`).
+2. `Dockerfile`: `ARG VERSION=<default>`, official Debian trixie-based image (slim when possible), `bash git curl ca-certificates procps`, caches under `/cache/<tool>`, `WORKDIR /workspace`, no blocking `ENTRYPOINT`/`CMD`. Only **release lines** are selectable (one image per line, built from the floating upstream tag of that line).
+3. `manifest.json`: id, name, icon, bilingual description, `toolLicenses` (permissive or unmodified upstream tools), `tiobe`, `bundles`, `language.versions` (newest first, with `buildArgs`), `versionFiles`, `extensions`, `fileRun`, `projectRun`, `test`.
+4. `test/hello.<ext>` prints exactly the content of `test/expected.txt` (`Hello, allLang!`).
+5. `make plugin-test P=<id>` (optionally `V=<version>`) builds the image and runs the smoke test; `make plugin P=<id> V=<version>` only builds it.
+6. Validate the manifest:
+   ```bash
+   docker run --rm -v "$PWD":/src -w /src/tools/plugintool golang:1.27-bookworm sh -c 'go build -o /tmp/plugintool . && cd /src && /tmp/plugintool validate'
+   ```
+   CI runs the same check on every plugin.
+7. Run the language from the UI (single file **and** project), then update the README table (`README.md`, `README.fr.md`), `THIRD_PARTY.md` / `THIRD_PARTY.fr.md` (licenses) and regenerate Dependabot with `.github/scripts/gen-dependabot.sh`.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and push to `main`: actionlint, shellcheck, hadolint (root Dockerfile and every plugin), plugintool tests and `plugintool validate`, `go vet` / tests / govulncheck, frontend typecheck, build and the 500 KiB initial bundle budget, `npm audit`, image build + smoke test for the plugins touched by the diff, and an end-to-end test (core + `lang-lua`, hello over WebSocket). All GitHub Actions are pinned to a commit SHA (`plugintool actions --check`).
+
+## Releases
+
+**A release is made only by running the `Release` workflow (`workflow_dispatch`).** Never create a tag or a GitHub Release by hand, and never push images to GHCR yourself: nothing is published on push or merge. See [`docs/RELEASING.md`](docs/RELEASING.md).
 
 ## Pull requests
 

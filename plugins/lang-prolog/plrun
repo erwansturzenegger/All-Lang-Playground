@@ -1,0 +1,10 @@
+#!/bin/bash
+# Consult a Prolog file and run it, then exit.
+#  - file with ":- initialization(main)" or "initialization(main, main)": it runs itself;
+#  - otherwise main/0 is called if the file defines it.
+# For an interactive session open the terminal and run: swipl file.pl
+f="${1:?usage: plrun file.pl [args]}"; shift
+if grep -qE 'initialization[[:space:]]*\([[:space:]]*main' "$f"; then
+  exec swipl -q "$f" -t halt -- "$@"
+fi
+exec swipl -q "$f" -g "(current_predicate(main/0) -> main ; true)" -t halt -- "$@"

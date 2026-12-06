@@ -113,7 +113,7 @@ function activate(tab: Tab | null): void {
 }
 export function activateTab(id: string): void { const t0 = tabs.find((x) => x.id === id); if (t0 && t0 !== active) activate(t0); }
 
-export async function openFile(path: string, line?: number): Promise<void> {
+export async function openFile(path: string, line?: number, col?: number): Promise<void> {
   let tab = tabs.find((x) => x.kind === 'file' && x.path === path);
   if (!tab) {
     let text: string;
@@ -129,7 +129,7 @@ export async function openFile(path: string, line?: number): Promise<void> {
     });
   }
   if (active !== tab) activate(tab);
-  if (line) { const d = view.state.doc; const ln = d.line(Math.min(Math.max(line, 1), d.lines)); view.dispatch({ selection: { anchor: ln.from }, effects: EditorView.scrollIntoView(ln.from, { y: 'center' }) }); view.focus(); }
+  if (line) { const d = view.state.doc; const ln = d.line(Math.min(Math.max(line, 1), d.lines)); view.dispatch({ selection: { anchor: ln.from + Math.min(Math.max((col ?? 1) - 1, 0), ln.length) }, effects: EditorView.scrollIntoView(ln.from, { y: 'center' }) }); view.focus(); }
 }
 export function openPreview(url: string): void {
   let tab = tabs.find((x) => x.kind === 'preview');

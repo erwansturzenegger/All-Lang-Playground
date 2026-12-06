@@ -8,16 +8,16 @@ Possible improvements for allLang Playground, prioritized. Effort: **S** (days) 
 
 ## Where we are today
 
-Already shipped, so not on the list below: CodeMirror 6 editor with tabs, xterm.js terminals (one per run plus free terminals in any language container via **+ Terminal**, plus "Terminal here" in the explorer for the core), run detection, dependency caches, port proxy, Languages / Processes / Ports panels, quick open, command palette, global search (ripgrep), upload/download, live RAM status bar, per-language memory limit, idle-stop after 10 min, 1 MB session replay buffer, 12 language images (Node, Bun, Deno, Python, Java, Go, Rust, C/C++, PHP, Ruby, .NET, Lua) plus Bash in the core.
+Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one per run, free terminals in any language container, **Terminal here** per language, reattach after reload, search, rename, copy/paste, `file:line` links); run detection, dependency caches, port proxy; **language version manager** (release lines, latest minor tracked automatically, `.alllang.json`, detected version files, run-bar picker, per-version sub-rows); **plugin system** (core only by default, first-run wizard, Extensions panel, static registry on GitHub Pages with sha256 and optional ed25519 signature, custom or offline registry, `make plugin-new`); **27 language plugins** from the TIOBE top 30 plus Prolog, pre-built multi-arch images on GHCR pulled by digest (with local build fallback); a release pipeline with signed, attested and scanned images; Processes / Ports panels, quick open, command palette, global search (ripgrep), upload/download, live RAM status bar, per-version memory limits, idle-stop after 10 min, 1 MB session replay buffer. Bash is built into the core.
 
 ## Summary
 
 | # | Theme | Top items |
 |---|---|---|
-| 1 | Language version manager | Image tags per version, per-project detection |
-| 2 | Container shell access | Persistent sessions, split, named sessions |
-| 3 | Plugin system (GitHub Pages) | Static registry, manifest, 1-click install, signatures |
-| 4 | Language plugins | 30 languages, Prolog first |
+| 1 | Language version manager ✅ v1.0.0 | Release lines, per-project detection; still open: mise fallback, matrix run, prune view |
+| 2 | Container shell access ✅ v1.0.0 | Terminal per language, reattach, search, rename; still open: tmux-like persistence, split, root toggle |
+| 3 | Plugin system (GitHub Pages) ✅ v1.0.0 | Static registry, manifest, 1-click install, sha256 + optional signature; still open: UI plugins runtime, themes |
+| 4 | Language plugins ✅ v1.0.0 (27) | TIOBE top 30 + Prolog; still open: further waves (Haskell, Elixir, Zig, ...) |
 | 5 | Misc. plugins | Git, LSP, formatters, notebooks, godbolt-like explorer |
 | 6 | Other axes | Security, performance, UX, observability, distribution, QA, i18n |
 
@@ -41,15 +41,15 @@ Already shipped, so not on the list below: CodeMirror 6 editor with tabs, xterm.
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| 🔴 | `versions[]` in `catalog.json` + `ARG VERSION` in Dockerfiles | Foundation for everything else. Install API gets `{id, version}`; image tag `alllang-<id>:<version>` | M |
-| 🔴 | Sidecar per `(lang, version)` | Naming `alllang-sc-java-21`; memory limit and idle-stop per sidecar; status bar shows the version | M |
-| 🔴 | Per-project version file `.alllang.json` | `{"java":"17","node":"22"}` at the project root; read by `/api/detect`; nearest parent wins | S |
-| 🟠 | Detect existing version files | `.tool-versions` (asdf/mise), `.nvmrc`, `.node-version`, `.python-version`, `rust-toolchain(.toml)`, `go.mod` (`go 1.22`), `pom.xml` (`maven.compiler.release`), `.sdkmanrc`, `global.json`, `composer.json` (`require.php`), `.ruby-version`, `Gemfile` | M |
-| 🟠 | Version picker in the Run bar | Dropdown next to the command; "Use for this project" writes `.alllang.json` | S |
-| 🟠 | Languages panel: versions as sub-rows | Install/uninstall per version, size and RAM per version, "default" radio | M |
-| 🟠 | Auto-install prompt | Opening a project that needs Node 24 offers a one-click install with live build log | S |
+| ✅ | `versions[]` in the plugin manifest + `ARG VERSION` in Dockerfiles *(v1.0.0)* | Foundation for everything else. Install API gets `{id, version}`; image tag `alllang-<id>:<version>` | M |
+| ✅ | Sidecar per `(lang, version)` *(v1.0.0)* | Naming `alllang-sc-java-21`; memory limit and idle-stop per sidecar; status bar shows the version | M |
+| ✅ | Per-project version file `.alllang.json` *(v1.0.0)* | `{"java":"17","node":"22"}` at the project root; read by `/api/detect`; nearest parent wins | S |
+| ✅ | Detect existing version files *(v1.0.0)* | `.tool-versions` (asdf/mise), `.nvmrc`, `.node-version`, `.python-version`, `rust-toolchain(.toml)`, `go.mod` (`go 1.22`), `pom.xml` (`maven.compiler.release`), `.sdkmanrc`, `global.json`, `composer.json` (`require.php`), `.ruby-version`, `Gemfile` | M |
+| ✅ | Version picker in the Run bar *(v1.0.0)* | Dropdown next to the command; "Use for this project" writes `.alllang.json` | S |
+| ✅ | Languages panel: versions as sub-rows *(v1.0.0)* | Install/uninstall per version, size and RAM per version, "default" radio | M |
+| ✅ | Auto-install prompt *(v1.0.0)* | Opening a project that needs Node 24 offers a one-click install with live build log | S |
 | 🟡 | mise fallback for non-prebuilt versions | `mise use node@23.1` inside the sidecar, cached in `/cache/mise` | M |
-| 🟡 | Rust channels | stable/beta/nightly + `rust-toolchain.toml` via rustup in `/cache/rustup`; components (clippy, rustfmt, miri) | S |
+| ✅ | Rust channels *(v1.0.0)* | stable/beta/nightly + `rust-toolchain.toml` via rustup in `/cache/rustup`; components (clippy, rustfmt, miri) | S |
 | 🟡 | Matrix run | Run the same command on N versions in parallel and show a results table (pass/fail, time, RAM) | M |
 | 🟡 | Disk usage view and prune | Per-version image size, last used date, "remove unused for 30 days" | S |
 | 🟢 | EOL badges | Mark end-of-life versions using endoflife.date data bundled in the plugin registry | S |
@@ -69,17 +69,17 @@ Already shipped, so not on the list below: CodeMirror 6 editor with tabs, xterm.
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| 🔴 | "Terminal here" for **every** language | The explorer entry currently targets the core; offer a submenu (or the lang detected from the folder) and pass `cwd` | S |
-| 🔴 | Reattach terminals after page reload | Sessions already live server-side with replay; persist the open tab list (ids, titles, lang) in `localStorage` + `GET /sessions` on boot | S |
+| ✅ | "Terminal here" for **every** language *(v1.0.0)* | The explorer entry currently targets the core; offer a submenu (or the lang detected from the folder) and pass `cwd` | S |
+| ✅ | Reattach terminals after page reload *(v1.0.0)* | Sessions already live server-side with replay; persist the open tab list (ids, titles, lang) in `localStorage` + `GET /sessions` on boot | S |
 | 🟠 | Truly persistent shells (tmux-like) | Run `tmux`/`dtach` (or a tiny Go PTY multiplexer in the sidecar) so the shell survives core restarts and multiple clients can attach read/write | M |
 | 🟠 | Root / user shell toggle | `docker exec -u root` vs the default unprivileged user; explicit badge in the tab; root only if `PG_ALLOW_ROOT_SHELL=1` | S |
-| 🟠 | Copy / paste and selection polish | Ctrl+Shift+C/V, right-click menu, bracketed paste, "copy last output", OSC 52 clipboard, OSC 8 hyperlinks | S |
-| 🟠 | Search in terminal | xterm `SearchAddon` + Ctrl+F bar, regex and case toggles | S |
+| 🟠 | Copy / paste and selection polish ✅ *partly in v1.0.0: copy/paste: Ctrl+Shift+C/V and context menu* | Ctrl+Shift+C/V, right-click menu, bracketed paste, "copy last output", OSC 52 clipboard, OSC 8 hyperlinks | S |
+| ✅ | Search in terminal *(v1.0.0)* | xterm `SearchAddon` + Ctrl+F bar, regex and case toggles | S |
 | 🟠 | Split terminals | Horizontal/vertical splits in the bottom panel, drag tabs between groups, per-split lang | M |
-| 🟠 | Named / renamable sessions | Double-click tab to rename; saved in the session metadata; shown in Processes panel | S |
+| ✅ | Named / renamable sessions *(v1.0.0)* | Double-click tab to rename; saved in the session metadata; shown in Processes panel | S |
 | 🟡 | `docker exec` into any auxiliary container | Whitelisted by label (`alllang.exec=true`) so compose services (db, redis) get a shell; goes through the socket proxy (§6.1) | M |
 | 🟡 | Terminal profiles | Per-language rc files, env, prompt (`user@lang:cwd`), default shell (bash/zsh/fish/nushell) | S |
-| 🟡 | Link detection | Click `file:line:col` in compiler output to open the editor at that spot; click URLs / `localhost:PORT` to open the preview | M |
+| ✅ | Link detection *(v1.0.0)* | Click `file:line:col` in compiler output to open the editor at that spot; click URLs / `localhost:PORT` to open the preview | M |
 | 🟡 | Run in terminal | "Send selection / current line to terminal" (REPL friendly) | S |
 | 🟡 | Session recording | Record a PTY session to asciicast and replay in the UI; useful for sharing bugs | M |
 | 🟢 | Shared read-only terminal link | Spectators watch a session via a tokenized URL | M |
@@ -101,8 +101,7 @@ https://erwansturzenegger.github.io/All-Lang-Playground/plugins/  │
    ├─ index.json                  registry (list + latest versions + sha256)
    ├─ <id>/<version>/manifest.json
    ├─ <id>/<version>/<id>-<version>.tar.gz   (Dockerfile, assets, ESM, templates…)
-   ├─ <id>/<version>/<id>-<version>.tar.gz.minisig
-   └─ keys/registry.pub           (public key, also embedded in the core)
+   └─ index.json.sig              (optional ed25519 signature; public key set via PG_REGISTRY_PUBKEY)
                                                                   ▼
 self-hosted core: fetch index → show catalog → download → verify sha256 + signature
                   → unpack to /workspace/.alllang/plugins/<id>/<version>/ → activate
@@ -203,7 +202,7 @@ Permissions are enforced at the RPC bridge (capability checks), never trusted fr
 | Step | Behaviour |
 |---|---|
 | **Browse** | "Extensions" panel: search, tags, type filter, installed/updates tabs, permissions list, size and RAM estimate |
-| **Install (1 click)** | Core downloads manifest + archive → checks sha256 and minisign/sigstore signature → checks `compat` → shows permissions → installs; language plugins pull the image (progress via the existing job WebSocket) |
+| **Install (1 click)** | Core downloads manifest + archive → checks sha256 and ed25519 index signature (when a public key is set) → checks `compat` → shows permissions → installs; language plugins pull the image (progress via the existing job WebSocket) |
 | **Update** | Background check (daily, configurable); "Update" button; changelog; auto-update policy (off / patch / minor); rollback keeps previous version |
 | **Uninstall** | Removes files, stops and removes the sidecar and image (optional keep data); dependents warned |
 | **Integrity** | sha256 for every file, signed manifest, signed `index.json`; key rotation via a signed `keys/` document; refuse on mismatch; optional **sigstore** keyless verification for CI-built artifacts |
@@ -214,7 +213,7 @@ Permissions are enforced at the RPC bridge (capability checks), never trusted fr
 
 - Contributors open a **PR adding `plugins/<id>/`** (manifest, sources, README, icon, tests).
 - CI: schema validation, Dockerfile lint (hadolint), image build and smoke test (`run hello world`), size/RAM budget check, license check, ESM bundle size + static analysis for UI plugins, semver bump check.
-- On merge to `main`: CI builds archives, computes sha256, pushes images to GHCR, **signs** (minisign key in repo secrets or sigstore OIDC), regenerates `index.json`, publishes to the `gh-pages` branch.
+- On merge to `main`: CI builds archives, computes sha256, pushes images to GHCR, **signs** (cosign keyless on images, optional ed25519 key for `index.json`), regenerates `index.json`, publishes to the `gh-pages` branch.
 - A `CODEOWNERS` file and a "verified" flag in the registry distinguish first-party from community plugins.
 - Community plugins from third-party registries: allow adding extra registry URLs with an explicit "untrusted source" warning.
 
@@ -222,22 +221,22 @@ Permissions are enforced at the RPC bridge (capability checks), never trusted fr
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| 🔴 | ADR: plugin architecture, manifest v1, trust model | Lock the contracts before code | S |
-| 🔴 | Extract the 12 current languages to `plugins/lang-*` | Dogfooding; prove the manifest. Core keeps only Bash | M |
-| 🔴 | Core installer (download, verify, unpack, activate, uninstall) | `server/plugins.go`, `/_/api/plugins/*` endpoints, job WebSocket reuse | L |
-| 🔴 | Static registry generator + Pages publish workflow | A Go or Node script run by GitHub Actions | M |
-| 🔴 | Extensions panel in the UI | Browse, install, update, remove, permissions dialog | M |
-| 🔴 | First-run wizard | "Core only" on first launch, suggested bundles (Web, Systems, Data science, Logic) | S |
-| 🟠 | Signatures (minisign) + sha256 verification | Embedded public key, key rotation doc | M |
-| 🟠 | Language plugin scaffolder `make plugin-new` | Generates manifest, Dockerfile, catalog entry, test | S |
+| ✅ | ADR: plugin architecture, manifest v1, trust model *(v1.0.0)* | Lock the contracts before code | S |
+| ✅ | Extract the 12 current languages to `plugins/lang-*` *(v1.0.0)* | Dogfooding; prove the manifest. Core keeps only Bash | M |
+| ✅ | Core installer (download, verify, unpack, activate, uninstall) *(v1.0.0)* | `server/plugins.go`, `/_/api/plugins/*` endpoints, job WebSocket reuse | L |
+| ✅ | Static registry generator + Pages publish workflow *(v1.0.0)* | A Go or Node script run by GitHub Actions | M |
+| ✅ | Extensions panel in the UI *(v1.0.0)* | Browse, install, update, remove, permissions dialog | M |
+| ✅ | First-run wizard *(v1.0.0)* | "Core only" on first launch, suggested bundles (Web, Systems, Data science, Logic) | S |
+| ✅ | sha256 + optional ed25519 signature of `index.json` (instead of minisign) *(v1.0.0)* | Public key via `PG_REGISTRY_PUBKEY`; key rotation doc still to write | M |
+| ✅ | Language plugin scaffolder `make plugin-new` *(v1.0.0)* | Generates manifest, Dockerfile, catalog entry, test | S |
 | 🟠 | Theme and template plugins | No JS, lowest risk, good first community contributions | M |
 | 🟠 | UI plugin runtime: iframe sandbox + RPC bridge + contribution points | Core of the extension story | L |
-| 🟠 | Offline mode and custom registry URL | Air-gapped installs | S |
+| ✅ | Offline mode and custom registry URL *(v1.0.0)* | Air-gapped installs | S |
 | 🟡 | Auto-update policies and rollback | Keep N previous versions | M |
-| 🟡 | Sigstore keyless verification | Provenance attestations for CI builds | M |
-| 🟡 | Bundles / meta-plugins | One click installs a set (`bundle-web` = Node + Deno + PHP) | S |
+| ✅ | Sigstore keyless verification *(v1.0.0)* | Provenance attestations for CI builds | M |
+| 🟡 | Bundles / meta-plugins ✅ *partly in v1.0.0: first-run bundles* | One click installs a set (`bundle-web` = Node + Deno + PHP) | S |
 | 🟡 | Plugin dev mode | `PG_PLUGIN_DEV=/path` hot-reloads a local plugin, console in the panel | M |
-| 🟡 | Registry web page on Pages | Human-friendly catalog with screenshots, search | M |
+| ✅ | Registry web page on Pages *(v1.0.0)* | Human-friendly catalog with screenshots, search | M |
 | 🟢 | Ratings / usage stats (opt-in) | Only anonymous counts from the registry, never from the core | M |
 | 🟢 | Third-party registries | Add URL with a trust prompt | S |
 
@@ -300,16 +299,16 @@ RAM = estimated default memory limit of the sidecar (cgroup). 🪶 = light (imag
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| 🔴 | **Prolog plugin (SWI-Prolog)** | Showcase language: file run via `swipl -q -g main -t halt {file}`, `.pl`/`.pro`/`.plt`, pack install, plunit, `?-` REPL terminal, CodeMirror legacy mode | M |
+| ✅ | **Prolog plugin (SWI-Prolog)** *(v1.0.0)* | Showcase language: file run via `swipl -q -g main -t halt {file}`, `.pl`/`.pro`/`.plt`, pack install, plunit, `?-` REPL terminal, CodeMirror legacy mode | M |
 | 🔴 | Prolog query console (see §5.5) | Interactive `?-` with solution paging, no terminal needed | M |
 | 🟠 | Prolog extras: Scryer/Trealla alternative runtime (`.alllang.json` choice `"prolog": "scryer"`), `tabling`, CLP(FD) examples, tau-prolog in the browser for zero-RAM runs | Lightweight, ISO-oriented options | M |
-| 🟠 | Wave 1 (light and popular): Zig, Perl, Elixir, Haskell, Dart, Kotlin, Swift, SQLite | High demand, simple Dockerfiles | M each |
-| 🟡 | Wave 2: OCaml, Clojure, Scala, Julia, R, Racket, Common Lisp, Erlang, Crystal, Nim | Needs dep cache layout per tool | M each |
-| 🟡 | Wave 3 (retro and niche): Fortran, COBOL, Ada, Assembly, D, V, Haxe, Elm, Gleam | Mostly apt-based images | S–M each |
-| 🟡 | SQL playgrounds (SQLite, DuckDB, PostgreSQL) | Table viewer UI plugin (§5.4) | M |
+| 🟠 | Wave 1 (light and popular): Zig, Perl, Elixir, Haskell, Dart, Kotlin, Swift, SQLite ✅ *partly in v1.0.0: Perl, Dart, Swift, SQL; Kotlin via the Java plugin* | High demand, simple Dockerfiles | M each |
+| 🟡 | Wave 2: OCaml, Clojure, Scala, Julia, R, Racket, Common Lisp, Erlang, Crystal, Nim ✅ *partly in v1.0.0: Julia, R* | Needs dep cache layout per tool | M each |
+| 🟡 | Wave 3 (retro and niche): Fortran, COBOL, Ada, Assembly, D, V, Haxe, Elm, Gleam ✅ *partly in v1.0.0: Fortran, COBOL, Ada, Assembly* | Mostly apt-based images | S–M each |
+| 🟡 | SQL playgrounds (SQLite, DuckDB, PostgreSQL) ✅ *partly in v1.0.0: SQLite, DuckDB; no table viewer yet* | Table viewer UI plugin (§5.4) | M |
 | 🟢 | WebAssembly + Brainfuck + esoteric pack | Demo value, very small | S |
-| 🟡 | Multi-arch images (amd64 + arm64) for all of the above | Apple Silicon, Raspberry Pi | M |
-| 🟡 | Per-language "hello world" and "project" templates | Included in each plugin; enables the CI smoke test | S |
+| ✅ | Multi-arch images (amd64 + arm64) for all of the above *(v1.0.0)* | Apple Silicon, Raspberry Pi | M |
+| ✅ | Per-language "hello world" and "project" templates *(v1.0.0)* | Included in each plugin; enables the CI smoke test | S |
 
 ---
 
@@ -496,9 +495,9 @@ Everything below ships as a plugin (types: `ui`, `tool`, `theme`, `template`). �
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| 🔴 | **Pre-built language images on GHCR** | Install in seconds instead of building (tens of minutes for some). Weekly rebuild for security patches, tags per version, digest pinned in manifests | M |
-| 🔴 | Release pipeline | Tagged releases, changelog, core image on GHCR, multi-arch (amd64/arm64) | M |
-| 🟠 | **ARM support** | arm64 builds for core and all language images; QEMU-based CI plus native runners | M |
+| ✅ | **Pre-built language images on GHCR** *(v1.0.0)* | Install in seconds instead of building (tens of minutes for some). Tags per version, install by digest; images are rebuilt only when their fingerprint changes (scheduled weekly rebuild still to do) | M |
+| ✅ | Release pipeline *(v1.0.0)* | Tagged releases, changelog, core image on GHCR, multi-arch (amd64/arm64) | M |
+| ✅ | **ARM support** *(v1.0.0)* | arm64 builds for core and all language images; QEMU-based CI plus native runners | M |
 | 🟠 | Podman support and rootless compose | See 6.1; document `podman-compose` / quadlet | M |
 | 🟡 | **Helm chart** | Kubernetes deployment (sidecars as pods via a Kubernetes backend, or DinD for a first step) | L |
 | 🟡 | Kubernetes runtime backend | Replace Docker API calls by an interface with Docker and K8s implementations | L |
@@ -510,12 +509,13 @@ Everything below ships as a plugin (types: `ui`, `tool`, `theme`, `template`). �
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
+| ✅ | **e2e smoke test in CI** *(v1.0.0)* | Core + `lang-lua` installed by local build, hello over WebSocket (`.github/scripts/e2e.sh`) | M |
 | 🔴 | **Playwright e2e in CI** | Login, open file, run Java/Python, kill, upload, port proxy; run against the compose stack | M |
 | 🔴 | Go unit/integration coverage | Extend `app_test.go` and `detect_test.go`; Docker API mock; coverage gate | M |
 | 🟠 | Fuzzing of fs paths | Go native fuzzing on path cleaning, symlink resolution, archive extraction (zip-slip), upload names | S |
 | 🟠 | Load tests | k6/vegeta: N parallel sessions, WS fan-out, memory watchdog accuracy, kill reliability | M |
 | 🟠 | Lint and static analysis | `golangci-lint`, `govulncheck`, `eslint`/`tsc --strict`, `trivy` on images | S |
-| 🟡 | Dependency updates | Renovate/Dependabot for Go, npm, Docker base images | S |
+| ✅ | Dependency updates *(v1.0.0)* | Renovate/Dependabot for Go, npm, Docker base images | S |
 | 🟡 | Visual regression | Screenshot diffs for the main layouts and themes | M |
 | 🟡 | Accessibility audit | Keyboard navigation, ARIA roles, contrast, screen-reader labels | M |
 | 🟢 | Chaos tests | Kill the daemon, fill the disk, OOM a sidecar, check recovery | M |
@@ -545,7 +545,7 @@ Everything below ships as a plugin (types: `ui`, `tool`, `theme`, `template`). �
 
 ## Suggested sequencing
 
-1. **Foundations (Now):** plugin ADR and manifest, extract languages into plugins, GHCR images, socket proxy, settings UI, Playwright CI.
-2. **Value (Next):** version manager with `.alllang.json` + detection, Extensions panel, Prolog plugin and first language wave, Git panel, formatters/linters, persistent terminals, PWA, ARM.
+1. ✅ **Foundations (v1.0.0):** plugin spec and manifest, languages extracted into plugins, GHCR multi-arch images, release pipeline. Still open: socket proxy, settings UI, Playwright CI.
+2. ✅ **Value (v1.0.0):** version manager with `.alllang.json` + detection, Extensions panel, first-run wizard, Prolog plugin and 27 language plugins, terminal access per language, ARM. Still open: Git panel, formatters/linters, persistent terminals (tmux-like), PWA.
 3. **Depth (Later):** LSP, DAP, notebooks, godbolt-like explorer, benchmark comparer, multi-user + OIDC, collaboration, CRIU, Helm.
 4. **Fun (Nice to have):** esoteric languages, Pomodoro, katas, learning tracks, theme editor.

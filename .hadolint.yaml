@@ -1,0 +1,19 @@
+# Plugin images track floating upstream tags on purpose (docs/PLUGINS.md D8), so version pinning rules are off.
+failure-threshold: warning
+ignored:
+  - DL3006   # tag is taken from build args
+  - DL3007
+  - DL3008   # apt package versions float with the base image
+  - DL3013   # pip versions
+  - DL3016   # npm versions
+  - DL3018   # apk versions
+  - DL3033   # yum versions
+  - DL3041   # dnf versions
+  - DL3059   # consecutive RUN
+  - DL3025   # shell-form ENTRYPOINT/CMD
+  - DL4006   # pipefail
+trustedRegistries:
+  - docker.io
+  - ghcr.io
+  - mcr.microsoft.com
+  - quay.io

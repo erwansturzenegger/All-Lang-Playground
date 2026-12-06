@@ -55,7 +55,7 @@ h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:700}
 h2{font-size:1.6rem;margin-top:0}
 h3{font-size:1.1rem}
 p{margin:0 0 1em}
-code{font-family:var(--mono);font-size:.88em;background:var(--bg2);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+code{font-family:var(--mono);font-size:.88em;background:var(--bg2);border:1px solid var(--line);padding:2px 6px;border-radius:4px}
 pre{position:relative;margin:0 0 1.2em;background:var(--code-bg);color:var(--code-fg);border:1px solid var(--code-line);border-radius:8px;padding:14px 16px;overflow-x:auto;font:.85rem/1.6 var(--mono)}
 pre code{background:none;border:0;padding:0;font-size:inherit;color:inherit}
 .copy{position:absolute;top:8px;right:8px;background:#232b2c;color:#cfd8d5;border:1px solid #38423f;border-radius:5px;font:.75rem var(--mono);padding:3px 9px;cursor:pointer}
@@ -102,7 +102,7 @@ section.first{border-top:0}
 .arch .b{fill:var(--bg);stroke:var(--line);stroke-width:1.5}
 .arch .core{fill:var(--bg);stroke:var(--accent);stroke-width:2}
 .arch text{fill:var(--fg);font:13px var(--mono)}
-.arch .s{fill:var(--muted);font-size:11.5px}
+.arch .s{fill:var(--muted);font-size:12px}
 .arch .t{font-weight:700;font-size:14px}
 .arch .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
 .arch .dash{stroke-dasharray:4 4}
@@ -153,3 +153,9 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
 pre{tab-size:2}
 .arch{overflow-x:auto}
 @media (max-width:640px){.arch svg{min-width:600px}.stat b{font-size:1.3rem}}
+
+/* plugin catalogue */
+.catalog-bar{display:flex;flex-wrap:wrap;gap:10px;margin:1.2rem 0 .6rem}
+.catalog-bar input,.catalog-bar select{font:inherit;padding:8px 10px;border:1px solid var(--line,#d0d7de);border-radius:8px;background:transparent;color:inherit;min-width:0}
+.catalog-bar input{flex:1 1 220px}
+.tbl.catalog td:first-child{width:3rem;text-align:right;color:var(--muted,#6b7280)}

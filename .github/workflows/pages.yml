@@ -1,17 +1,22 @@
 name: Pages
 
+# Deployed by the release workflow (site + registry of that release) or by hand (redeploy of the latest release).
 on:
-  push:
-    branches: [main]
-    paths:
-      - "site/**"
-      - ".github/workflows/pages.yml"
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag whose registry is published (default: latest release)"
+        type: string
+        default: ""
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose registry is published (default: latest release)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -19,15 +24,38 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Inject the registry of the release into the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          [ -n "$TAG" ] || TAG=$(gh release view --json tagName --jq .tagName 2>/dev/null || true)
+          if [ -z "$TAG" ]; then
+            echo "no release yet: the site keeps its static plugins/index.json"
+          else
+            echo "registry of $TAG"
+            gh release download "$TAG" --pattern registry.tar.gz --dir "$RUNNER_TEMP"
+            rm -rf site/plugins
+            mkdir -p site/plugins
+            tar -xzf "$RUNNER_TEMP/registry.tar.gz" -C site/plugins
+            printf '%s\n' "$TAG" > site/plugins/RELEASE
+          fi
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

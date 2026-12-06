@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "lang-cobol",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "COBOL",
+  "icon": "🏛️",
+  "description": {
+    "en": "COBOL with GnuCOBOL; run through cobrun (fixed or free format).",
+    "fr": "COBOL avec GnuCOBOL ; execution via cobrun (format fixe ou libre)."
+  },
+  "homepage": "https://gnucobol.sourceforge.io",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "GnuCOBOL compiler (cobc)",
+      "license": "GPL-3.0-or-later"
+    },
+    {
+      "name": "GnuCOBOL runtime (libcob)",
+      "license": "LGPL-3.0-or-later"
+    }
+  ],
+  "tags": [
+    "legacy",
+    "compiled",
+    "business"
+  ],
+  "bundles": [
+    "legacy"
+  ],
+  "tiobe": 30,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "cobol",
+    "defaultVersion": "3.2",
+    "versions": [
+      {
+        "version": "3.2",
+        "label": "GnuCOBOL 3.2 (Debian 13)",
+        "buildArgs": {
+          "VERSION": "3.2"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".cob",
+      ".cbl",
+      ".cobol"
+    ],
+    "codemirror": "cobol",
+    "versionCmd": "cobc --version | head -1",
+    "env": {},
+    "fileRun": {
+      ".cob": "cobrun {file}",
+      ".cbl": "cobrun {file}",
+      ".cobol": "cobrun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.cob",
+      "command": "cobrun test/hello.cob"
+    }
+  }
+}

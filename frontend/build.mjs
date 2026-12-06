@@ -13,6 +13,8 @@ const opts = {
   target: 'es2022', entryNames: watch ? '[name]' : '[name]-[hash]', chunkNames: 'c-[name]-[hash]', assetNames: 'a-[name]-[hash]',
   publicPath: '/_/assets', metafile: true, legalComments: 'linked', sourcemap: false,
   loader: { '.ttf': 'file', '.woff2': 'file' }, logLevel: 'warning',
+  // lazy-screen styles: minified and embedded as a string, injected on first use (keeps the initial CSS small)
+  plugins: [{ name: 'xcss', setup(b) { b.onLoad({ filter: /\.xcss$/ }, async (a) => ({ contents: 'export default ' + JSON.stringify((await esbuild.transform(readFileSync(a.path, 'utf8'), { loader: 'css', minify: true })).code), loader: 'js' })); } }],
 };
 
 // --- THIRD_PARTY_LICENSES.txt (prod npm deps + Go modules) ---
@@ -67,6 +69,6 @@ const lazy = Object.entries(outs).filter(([k]) => !seen.has(k) && k !== css).red
 console.log(`initial: ${(total / 1024).toFixed(1)} KiB (${[...seen].length} js chunk(s)${css ? ' + css' : ''}) ; lazy chunks: ${(lazy / 1024).toFixed(1)} KiB`);
 
 if (watch) {
-  const ctx = await esbuild.context({ ...opts, plugins: [{ name: 'rebuild', setup(b) { b.onEnd(() => console.log('rebuilt', new Date().toLocaleTimeString())); } }] });
+  const ctx = await esbuild.context({ ...opts, plugins: [...opts.plugins, { name: 'rebuild', setup(b) { b.onEnd(() => console.log('rebuilt', new Date().toLocaleTimeString())); } }] });
   await ctx.watch(); console.log('watching… (index.html reflects the first build; hashes change -> rerun build for index)');
 }

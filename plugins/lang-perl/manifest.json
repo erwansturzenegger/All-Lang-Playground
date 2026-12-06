@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "id": "lang-perl",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Perl",
+  "icon": "🐪",
+  "description": {
+    "en": "Perl with cpanm and local::lib (modules cached in /cache/perl).",
+    "fr": "Perl avec cpanm et local::lib (modules en cache dans /cache/perl)."
+  },
+  "homepage": "https://www.perl.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Perl",
+      "license": "Artistic-1.0-Perl OR GPL-1.0-or-later"
+    },
+    {
+      "name": "App::cpanminus",
+      "license": "Artistic-1.0-Perl OR GPL-1.0-or-later"
+    },
+    {
+      "name": "local::lib",
+      "license": "Artistic-1.0-Perl OR GPL-1.0-or-later"
+    }
+  ],
+  "tags": [
+    "scripting",
+    "interpreted"
+  ],
+  "bundles": [
+    "scripting"
+  ],
+  "tiobe": 15,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "perl",
+    "defaultVersion": "5.42",
+    "versions": [
+      {
+        "version": "5.42",
+        "label": "Perl 5.42",
+        "buildArgs": {
+          "VERSION": "5.42"
+        }
+      },
+      {
+        "version": "5.40",
+        "label": "Perl 5.40",
+        "buildArgs": {
+          "VERSION": "5.40"
+        }
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".perl-version"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "perl"
+    },
+    "defaultMemMB": 256,
+    "extensions": [
+      ".pl",
+      ".pm",
+      ".t"
+    ],
+    "codemirror": "perl",
+    "versionCmd": "perl -e 'print \"perl $^V\\n\"'",
+    "env": {
+      "PERL_CPANM_HOME": "/cache/perl/cpanm",
+      "PERL_LOCAL_LIB_ROOT": "/cache/perl",
+      "PERL5LIB": "/cache/perl/lib/perl5",
+      "PERL_MM_OPT": "INSTALL_BASE=/cache/perl",
+      "PERL_MB_OPT": "--install_base /cache/perl"
+    },
+    "fileRun": {
+      ".pl": "perl {file}",
+      ".pm": "perl {file}",
+      ".t": "perl {file}"
+    },
+    "projectRun": [
+      {
+        "marker": "cpanfile",
+        "command": "cpanm --installdeps . && perl main.pl"
+      }
+    ],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.pl",
+      "command": "perl test/hello.pl"
+    }
+  }
+}

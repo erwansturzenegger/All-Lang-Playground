@@ -1,0 +1,95 @@
+{
+  "schema": 1,
+  "id": "lang-lua",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Lua",
+  "icon": "🌙",
+  "description": {
+    "en": "Lua (ultra lightweight): 5.4, 5.1 and LuaJIT",
+    "fr": "Lua (ultra léger) : 5.4, 5.1 et LuaJIT"
+  },
+  "homepage": "https://www.lua.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "Lua",
+      "license": "MIT"
+    },
+    {
+      "name": "LuaJIT",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "interpreted",
+    "scripting",
+    "embedded"
+  ],
+  "bundles": [
+    "scripting"
+  ],
+  "tiobe": 23,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "lua",
+    "defaultVersion": "5.4",
+    "versions": [
+      {
+        "version": "5.4",
+        "label": "Lua 5.4",
+        "buildArgs": {
+          "VERSION": "5.4"
+        },
+        "lts": false
+      },
+      {
+        "version": "5.1",
+        "label": "Lua 5.1",
+        "buildArgs": {
+          "VERSION": "5.1"
+        },
+        "lts": false
+      },
+      {
+        "version": "luajit",
+        "label": "LuaJIT 2.1",
+        "buildArgs": {
+          "VERSION": "luajit"
+        },
+        "lts": false
+      }
+    ],
+    "versionFiles": [
+      {
+        "file": ".lua-version",
+        "regex": "^(\\d+\\.\\d+)"
+      }
+    ],
+    "toolVersions": {
+      "asdf": "lua"
+    },
+    "defaultMemMB": 128,
+    "extensions": [
+      ".lua"
+    ],
+    "codemirror": "lua",
+    "versionCmd": "lua -v 2>&1 | head -1",
+    "env": {},
+    "fileRun": {
+      ".lua": "lua {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.lua",
+      "command": "lua test/hello.lua"
+    }
+  }
+}

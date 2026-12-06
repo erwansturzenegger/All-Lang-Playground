@@ -2,7 +2,7 @@ import { api, ApiError, errText, type SessionInfo } from '../api';
 import { t } from '../i18n';
 import { state, on, refreshSessions, langName } from '../state';
 import type { SessionTerm } from '../terminal';
-import { h, icon, iconBtn, fmtMB, toast, store, contextMenu, confirmDlg } from '../util';
+import { h, icon, iconBtn, fmtMB, toast, store, confirmDlg } from '../util';
 
 interface V { info: SessionInfo; term: SessionTerm | null; conn: boolean; done?: boolean }
 const views = new Map<string, V>();
@@ -33,7 +33,7 @@ export function openSession(info: SessionInfo, focus = true): void {
     const nv: V = v = { info, term: null, conn: false }; views.set(info.id, nv);
     void import('../terminal').then(({ SessionTerm }) => {
       if (views.get(info.id) !== nv) return;
-      const term = new SessionTerm(info.id, () => void refreshSessions(), (ok) => { nv.conn = ok; renderInfo(); });
+      const term = new SessionTerm(info.id, info.cwd, () => void refreshSessions(), (ok) => { nv.conn = ok; renderInfo(); });
       term.el.classList.toggle('hidden', info.id !== activeId); body.append(term.el); nv.term = term; if (nv.done) term.markDone(); syncVisible();
       if (info.id === activeId && !collapsed) term.focus();
     });
@@ -54,28 +54,34 @@ export function closeSessionView(id: string, forget = true): void {
   if (activeId === id) activeId = [...views.keys()].pop() ?? null;
   if (activeId) select(activeId); else { renderTabs(); renderInfo(); persist(); }
 }
-export async function newTerminal(lang = 'core', cwd = ''): Promise<void> {
-  try { const s = await api.createSession({ kind: 'term', lang, cwd, cols: 100, rows: 24 }); openSession(s); await refreshSessions(); }
-  catch (e) { handleSessionErr(e, lang); }
+export async function newTerminal(lang = 'core', cwd = '', version?: string): Promise<void> {
+  try { const s = await api.createSession({ kind: 'term', lang, cwd, version, cols: 100, rows: 24 }); openSession(s); await refreshSessions(); }
+  catch (e) { handleSessionErr(e, lang, version); }
 }
-export function handleSessionErr(e: unknown, lang: string): void {
-  if (e instanceof ApiError && e.status === 409) { toast(t('toast.notInstalled', { name: langName(lang) }), 'err'); void import('./langs').then((m) => m.offerInstall(lang)); }
+export function handleSessionErr(e: unknown, lang: string, version?: string): void {
+  if (e instanceof ApiError && e.status === 409) { toast(t('toast.notInstalled', { name: langName(lang) + (version ? ' ' + version : '') }), 'err'); void import('./langs').then((m) => m.offerInstall(lang, version)); }
   else toast(errText(e), 'err');
 }
 function termMenu(ev: MouseEvent): void {
-  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
-  const ls = state.langs.length ? state.langs : [{ id: 'core', name: 'Core (bash)', installed: true } as never];
-  contextMenu(r.left, r.bottom + 2, ls.map((l: { id: string; name: string; installed: boolean }) => ({ label: `${l.name}${l.installed ? '' : ' (' + t('lang.notInstalled') + ')'}`, run: () => void newTerminal(l.id) })));
+  const r = (ev.currentTarget as HTMLElement).getBoundingClientRect(); void import('./termmenu').then((m) => m.terminalHere(r.left, r.bottom + 2, ''));
+}
+function rename(v: V, label: HTMLElement): void {
+  const inp = h('input', { class: 'tren', value: v.info.title || '', spellcheck: 'false', 'aria-label': t('tab.rename'), onClick: (e: Event) => e.stopPropagation(), onDblclick: (e: Event) => e.stopPropagation() });
+  let done = false; const end = (ok: boolean) => { if (done) return; done = true; const n = inp.value.trim();
+    if (ok && n && n !== v.info.title) void api.renameSession(v.info.id, n).then((s) => { v.info = s; renderTabs(); void refreshSessions(); }).catch((e: unknown) => { toast(errText(e), 'err'); renderTabs(); }); else renderTabs(); };
+  inp.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') end(true); else if (e.key === 'Escape') end(false); });
+  inp.addEventListener('blur', () => end(true)); label.replaceWith(inp); inp.focus(); inp.select();
 }
 
+function tlabel(v: V): HTMLElement { const l = h('span', { class: 'tl', onDblclick: (e: Event) => { e.stopPropagation(); rename(v, l); } }, v.info.title || v.info.command || v.info.id); return l; }
 function renderTabs(): void {
   tabsEl.replaceChildren(...[...views.values()].map((v) => {
     const [g, c] = glyph(v.info);
-    return h('div', { class: 'btab' + (v.info.id === activeId ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(v.info.id === activeId), title: `${v.info.command || t('sess.shell')} (${v.info.id})`,
+    return h('div', { class: 'btab' + (v.info.id === activeId ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(v.info.id === activeId), title: `${v.info.command || t('sess.shell')} (${v.info.id}) · ${t('tab.rename')}`,
       onClick: () => { select(v.info.id); if (collapsed) setCollapsed(false); },
       onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') select(v.info.id); },
       onAuxclick: (e: MouseEvent) => { if (e.button === 1) closeSessionView(v.info.id); } },
-    h('span', { class: 'sg ' + c }, g), h('span', null, v.info.title || v.info.command || v.info.id),
+    h('span', { class: 'sg ' + c }, g), tlabel(v), h('span', { class: 'tver' }, `${v.info.lang}${v.info.version ? '@' + v.info.version : ''}`),
     h('button', { class: 'tx', 'aria-label': t('common.close'), tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); closeSessionView(v.info.id); } }, icon('x', 12)));
   }));
 }
@@ -113,7 +119,8 @@ function sync(): void {
   const byId = new Map(state.sessions.map((s) => [s.id, s]));
   if (first) { // initial adoption: reopen what was open + running sessions
     first = false;
-    for (const s of state.sessions) if (known.has(s.id) || s.state === 'running') openSession(s, false);
+    const order = [...known]; const idx = (id: string) => { const i = order.indexOf(id); return i < 0 ? 1e9 : i; };
+    for (const s of [...state.sessions].sort((a, b) => idx(a.id) - idx(b.id))) if (known.has(s.id) || s.state === 'running') openSession(s, false);
     if (activeId && !views.has(activeId)) activeId = views.keys().next().value ?? null;
     if (activeId) select(activeId, false);
   }

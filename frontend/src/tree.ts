@@ -2,7 +2,6 @@ import { api, errText, type FsEntry } from './api';
 import { t } from './i18n';
 import { h, icon, iconBtn, fileBadge, toast, confirmDlg, promptDlg, contextMenu, basename, dirname, join, store, progressToast } from './util';
 import { openFile, closePath, renamePath } from './editor';
-import { newTerminal } from './panels/bottom';
 
 function examples(): Record<string, string> {
   const G = t('example.greeting'), W = t('example.world'), B = t('example.bang'); const hi = `${G}, ${W}${B}`;
@@ -129,7 +128,7 @@ function menu(x: number, y: number, e: FsEntry | null): void {
     { label: t('menu.newFile'), run: () => void newEntry(dir, false) }, { label: t('menu.newFolder'), run: () => void newEntry(dir, true) },
     { label: t('menu.importFiles'), run: () => pickUpload(dir) }, { label: t('menu.importFolder'), run: () => pickFolder(dir) },
     ...(e ? [{ label: '', sep: true, run: () => undefined }, { label: t('menu.rename'), run: () => void rename(e) }, { label: t('menu.download'), run: () => download(e.path) },
-      { label: t('menu.copyPath'), run: () => void navigator.clipboard?.writeText(e.path) }, { label: t('menu.terminalHere'), run: () => void newTerminal('core', dir) },
+      { label: t('menu.copyPath'), run: () => void navigator.clipboard?.writeText(e.path) }, { label: t('menu.terminalHere') + ' ▸', run: () => void import('./panels/termmenu').then((m) => m.terminalHere(x, y, dir)) },
       { label: '', sep: true, run: () => undefined }, { label: t('common.delete'), danger: true, run: () => void del(e) }] : []),
     { label: '', sep: true, run: () => undefined }, { label: t('common.refresh'), run: () => void refreshTree() }]);
 }

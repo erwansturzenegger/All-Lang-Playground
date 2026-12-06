@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "id": "lang-sql",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "SQL",
+  "icon": "🗃️",
+  "description": {
+    "en": "SQL with SQLite 3 (default) and DuckDB; pick the engine with a first-line '-- engine: duckdb' comment.",
+    "fr": "SQL avec SQLite 3 (par defaut) et DuckDB ; moteur choisi par un commentaire '-- engine: duckdb' en premiere ligne."
+  },
+  "homepage": "https://www.sqlite.org",
+  "license": "MIT",
+  "toolLicenses": [
+    {
+      "name": "SQLite",
+      "license": "blessing (public domain)"
+    },
+    {
+      "name": "DuckDB",
+      "license": "MIT"
+    }
+  ],
+  "tags": [
+    "sql",
+    "database",
+    "interpreted"
+  ],
+  "bundles": [
+    "data"
+  ],
+  "tiobe": 8,
+  "compat": {
+    "core": ">=1.0.0"
+  },
+  "permissions": [
+    "docker.image",
+    "network"
+  ],
+  "language": {
+    "id": "sql",
+    "defaultVersion": "latest",
+    "versions": [
+      {
+        "version": "latest",
+        "label": "SQLite 3 + DuckDB (latest)",
+        "buildArgs": {
+          "VERSION": "latest"
+        }
+      }
+    ],
+    "defaultMemMB": 256,
+    "extensions": [
+      ".sql"
+    ],
+    "codemirror": "sql",
+    "versionCmd": "sqlite3 --version | cut -d' ' -f1 | sed 's/^/sqlite /'; duckdb --version | sed 's/^/duckdb /'",
+    "env": {},
+    "fileRun": {
+      ".sql": "sqlrun {file}"
+    },
+    "projectRun": [],
+    "shell": "bash",
+    "test": {
+      "file": "test/hello.sql",
+      "command": "sqlrun test/hello.sql"
+    }
+  }
+}

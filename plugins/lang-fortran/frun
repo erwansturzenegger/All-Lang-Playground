@@ -1,0 +1,7 @@
+#!/bin/bash
+# Compile a single Fortran file and run it.
+set -e
+src="${1:?usage: frun file.f90 [args]}"; shift
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+gfortran -O1 -o "$tmp/prog" "$src"
+"$tmp/prog" "$@"
