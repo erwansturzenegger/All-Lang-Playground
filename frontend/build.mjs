@@ -52,7 +52,7 @@ let js, css;
 for (const [k, o] of Object.entries(outs)) { if (o.entryPoint && o.entryPoint.endsWith('src/main.ts')) js = k; if (k.endsWith('.css')) css = k; }
 const url = (k) => '/_/assets/' + k.split('/').pop();
 writeFileSync(out + '/index.html', `<!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>allLang Playground</title><meta name="color-scheme" content="dark light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234f8cff'/%3E%3Cpath d='M5 5l-3 3 3 3M11 5l3 3-3 3' stroke='%23fff' fill='none' stroke-width='1.6'/%3E%3C/svg%3E">
 ${css ? `<link rel="stylesheet" href="${url(css)}">` : ''}

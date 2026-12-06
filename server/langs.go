@@ -18,42 +18,44 @@ type projectRun struct {
 }
 
 type catalogLang struct {
-	ID           string            `json:"id"`
-	Name         string            `json:"name"`
-	Icon         string            `json:"icon"`
-	Description  string            `json:"description"`
-	DefaultMemMB int               `json:"defaultMemMB"`
-	Extensions   []string          `json:"extensions"`
-	VersionCmd   string            `json:"versionCmd"`
-	Env          map[string]string `json:"env"`
-	FileRun      map[string]string `json:"fileRun"`
-	ProjectRun   []projectRun      `json:"projectRun"`
-	Shell        string            `json:"shell"`
+	ID            string            `json:"id"`
+	Name          string            `json:"name"`
+	Icon          string            `json:"icon"`
+	Description   string            `json:"description"`
+	DescriptionFr string            `json:"description_fr"`
+	DefaultMemMB  int               `json:"defaultMemMB"`
+	Extensions    []string          `json:"extensions"`
+	VersionCmd    string            `json:"versionCmd"`
+	Env           map[string]string `json:"env"`
+	FileRun       map[string]string `json:"fileRun"`
+	ProjectRun    []projectRun      `json:"projectRun"`
+	Shell         string            `json:"shell"`
 }
 
 type LangInfo struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Icon        string   `json:"icon"`
-	Description string   `json:"description"`
-	Installed   bool     `json:"installed"`
-	Building    bool     `json:"building"`
-	Running     bool     `json:"running"`
-	ImageSizeMB int      `json:"imageSizeMB"`
-	MemLimitMB  int      `json:"memLimitMB"`
-	MemUsedB    uint64   `json:"memUsedBytes"`
-	Extensions  []string `json:"extensions"`
-	Version     string   `json:"version"`
+	ID            string   `json:"id"`
+	Name          string   `json:"name"`
+	Icon          string   `json:"icon"`
+	Description   string   `json:"description"`
+	DescriptionFr string   `json:"descriptionFr"`
+	Installed     bool     `json:"installed"`
+	Building      bool     `json:"building"`
+	Running       bool     `json:"running"`
+	ImageSizeMB   int      `json:"imageSizeMB"`
+	MemLimitMB    int      `json:"memLimitMB"`
+	MemUsedB      uint64   `json:"memUsedBytes"`
+	Extensions    []string `json:"extensions"`
+	Version       string   `json:"version"`
 }
 
 var langIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
 var coreLang = &catalogLang{
-	ID: "core", Name: "Core (bash)", Icon: "🐚", Description: "Shell bash dans le conteneur core",
+	ID: "core", Name: "Core (bash)", Icon: "🐚", Description: "Bash shell in the core container", DescriptionFr: "Shell bash dans le conteneur core",
 	Extensions: []string{".sh"}, FileRun: map[string]string{".sh": "bash {file}"}, Shell: "bash",
 }
 
-// catalog renvoie les langages (core en tête), rechargé si catalog.json change.
+// catalog returns the languages (core first), reloaded when catalog.json changes.
 func (a *App) catalog() []*catalogLang {
 	rt := a.runtime()
 	rt.mu.Lock()
@@ -173,7 +175,7 @@ func (a *App) listLangs() []LangInfo {
 	cat := a.catalog()
 	out := make([]LangInfo, 0, len(cat))
 	for _, l := range cat {
-		li := LangInfo{ID: l.ID, Name: l.Name, Icon: l.Icon, Description: l.Description,
+		li := LangInfo{ID: l.ID, Name: l.Name, Icon: l.Icon, Description: l.Description, DescriptionFr: l.DescriptionFr,
 			Extensions: l.Extensions, MemUsedB: mem[l.ID]}
 		if li.Extensions == nil {
 			li.Extensions = []string{}
@@ -194,13 +196,13 @@ func (a *App) listLangs() []LangInfo {
 	return out
 }
 
-// ---- jobs de build ----
+// ---- build jobs ----
 
 const jobBufMax = 2 << 20
 
 type jobSub struct {
 	ch   chan []byte
-	lost bool // protégé par Job.mu
+	lost bool // protected by Job.mu
 }
 
 type Job struct {
@@ -217,7 +219,7 @@ func newJob(id, lang string) *Job {
 	return &Job{ID: id, Lang: lang, subs: map[*jobSub]struct{}{}}
 }
 
-// Write implémente io.Writer : garde du texte UTF-8 valide (frames texte WS).
+// Write implements io.Writer: keeps valid UTF-8 text (WS text frames).
 func (j *Job) Write(p []byte) (int, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()

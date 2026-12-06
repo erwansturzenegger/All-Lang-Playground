@@ -45,7 +45,7 @@ type fsEntry struct {
 	Mtime int64  `json:"mtime"`
 }
 
-// resolveExisting : EvalSymlinks sur le plus proche ancêtre existant, puis rejoint le reste.
+// resolveExisting: EvalSymlinks on the nearest existing ancestor, then joins the rest.
 func resolveExisting(p string) (string, error) {
 	r, err := filepath.EvalSymlinks(p)
 	if err == nil {
@@ -65,8 +65,8 @@ func resolveExisting(p string) (string, error) {
 	return filepath.Join(rp, filepath.Base(p)), nil
 }
 
-// fsPath valide rel et renvoie le chemin absolu réel. followLast=false : le dernier
-// composant n'est pas déréférencé (suppression/renommage/écriture d'un lien lui-même).
+// fsPath validates rel and returns the real absolute path. followLast=false: the last
+// component is not dereferenced (deleting/renaming/writing a link itself).
 func (a *App) fsPath(rel string, followLast bool) (abs, clean string, err error) {
 	if strings.ContainsRune(rel, 0) {
 		return "", "", errPath
@@ -451,9 +451,9 @@ func (a *App) fsDownload(w http.ResponseWriter, r *http.Request) {
 	gz.Close()
 }
 
-// ---- recherche floue sur les noms ----
+// ---- fuzzy search on names ----
 
-// fuzzyScore : sous-séquence de q (minuscule) dans s ; -1 si pas de match.
+// fuzzyScore: subsequence of q (lowercase) in s; -1 if no match.
 func fuzzyScore(q, s string) int {
 	qi, score, last := 0, 0, -2
 	for i := 0; i < len(s) && qi < len(q); i++ {

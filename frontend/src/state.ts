@@ -1,5 +1,6 @@
 import { api, type LangInfo, type PortInfo, type ProcInfo, type SessionInfo, type Stats, type LiveMsg, wsUrl } from './api';
 import { visible } from './util';
+import { lang } from './i18n';
 
 type Ev = 'langs' | 'sessions' | 'ports' | 'stats' | 'procs' | 'ws' | 'theme';
 const subs = new Map<Ev, Set<() => void>>();
@@ -31,7 +32,7 @@ function connect(): void {
 /** live langs lack imageSizeMB/version : keep previous values. */
 function mergeLangs(n: LangInfo[]): LangInfo[] {
   const old = new Map(state.langs.map((l) => [l.id, l]));
-  return n.map((l) => { const o = old.get(l.id); return o ? { ...o, ...l, imageSizeMB: l.imageSizeMB || o.imageSizeMB, version: l.version || o.version, description: l.description || o.description, icon: l.icon || o.icon, name: l.name || o.name, extensions: l.extensions ?? o.extensions } : l; });
+  return n.map((l) => { const o = old.get(l.id); return o ? { ...o, ...l, imageSizeMB: l.imageSizeMB || o.imageSizeMB, version: l.version || o.version, description: l.description || o.description, descriptionFr: l.descriptionFr || o.descriptionFr, icon: l.icon || o.icon, name: l.name || o.name, extensions: l.extensions ?? o.extensions } : l; });
 }
 export async function refreshLangs(): Promise<void> { try { state.langs = await api.langs(); emit('langs'); } catch { /* toast elsewhere */ } }
 export async function refreshSessions(): Promise<void> { try { state.sessions = await api.sessions(); emit('sessions'); } catch { /* */ } }
@@ -45,4 +46,5 @@ export function startLive(): void {
     else { wantLive = false; clearTimeout(retry); ws?.close(); ws = null; state.ws = 'off'; emit('ws'); }
   });
 }
+export const langDesc = (l: LangInfo) => (lang === 'fr' && l.descriptionFr) || l.description;
 export const langName = (id: string) => state.langs.find((l) => l.id === id)?.name ?? id;

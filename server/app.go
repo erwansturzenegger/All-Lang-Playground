@@ -26,16 +26,16 @@ type Config struct {
 	CacheVolume     string
 	IdleStopMin     int
 	StaticDir       string
-	Port            int // port numérique extrait de Addr (exclu du proxy)
+	Port            int // numeric port extracted from Addr (excluded from the proxy)
 }
 
-// App est l'état global partagé. Chaque agent ajoute ses champs dans SON fichier
-// via des variables de package ou des structs dédiées accrochées ici.
+// App is the shared global state. Each component adds its fields in its own file
+// through package variables or dedicated structs attached here.
 type App struct {
 	Cfg Config
 
 	mu sync.Mutex
-	rt *runtimeState // défini par BACKEND-RUNTIME (runtime.go)
+	rt *runtimeState // defined in runtime.go
 }
 
 func env(k, def string) string {
@@ -74,24 +74,24 @@ func loadConfig() Config {
 	return c
 }
 
-// checkPassword refuse les mots de passe vides/faibles sauf PG_INSECURE=1 (alors WARN).
+// checkPassword rejects empty/weak passwords unless PG_INSECURE=1 (then WARN).
 func checkPassword(pw string, insecure bool) error {
 	var problem string
 	switch {
 	case pw == "":
-		problem = "PG_PASSWORD vide (aucune authentification)"
+		problem = "PG_PASSWORD is empty (no authentication)"
 	case pw == "change-me":
-		problem = "PG_PASSWORD vaut la valeur d'exemple \"change-me\""
+		problem = "PG_PASSWORD is the example value \"change-me\""
 	case len(pw) < 8:
-		problem = "PG_PASSWORD trop court (minimum 8 caracteres)"
+		problem = "PG_PASSWORD is too short (minimum 8 characters)"
 	default:
 		return nil
 	}
 	if insecure {
-		log.Printf("WARN: %s — autorise car PG_INSECURE=1", problem)
+		log.Printf("WARN: %s - allowed because PG_INSECURE=1", problem)
 		return nil
 	}
-	return fmt.Errorf("%s ; definissez un mot de passe d'au moins 8 caracteres, ou PG_INSECURE=1 (dev local uniquement)", problem)
+	return fmt.Errorf("%s; set a password of at least 8 characters, or PG_INSECURE=1 (local dev only)", problem)
 }
 
 func lastIndexByte(s string, b byte) int {
@@ -121,7 +121,7 @@ func httpError(w http.ResponseWriter, code int, msg string) {
 var upgrader = websocket.Upgrader{
 	ReadBufferSize:  32 << 10,
 	WriteBufferSize: 32 << 10,
-	// L'auth cookie protège déjà ; on vérifie quand même l'origine = host.
+	// The auth cookie already protects; we still check origin = host.
 	CheckOrigin: func(r *http.Request) bool {
 		o := r.Header.Get("Origin")
 		if o == "" {

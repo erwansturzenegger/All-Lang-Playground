@@ -30,7 +30,7 @@ type proxyKey struct {
 
 var proxies sync.Map // proxyKey -> *httputil.ReverseProxy
 
-// proxyFor : strip=true => retire le préfixe /{port} ; sinon chemin inchangé.
+// proxyFor: strip=true => removes the /{port} prefix; otherwise path unchanged.
 func (a *App) proxyFor(port int, strip bool) http.Handler {
 	k := proxyKey{port, strip}
 	if p, ok := proxies.Load(k); ok {
@@ -70,7 +70,7 @@ func (a *App) proxyFor(port int, strip bool) http.Handler {
 			if strip {
 				h.Set("X-Forwarded-Prefix", prefix)
 			}
-			// ne pas divulguer le cookie d'auth de l'IDE aux apps
+			// do not leak the IDE auth cookie to apps
 			if _, err := in.Cookie(cookieName); err == nil {
 				h.Del("Cookie")
 				for _, c := range in.Cookies() {
@@ -105,9 +105,10 @@ func bad502(w http.ResponseWriter, port int, err error) {
 	w.WriteHeader(http.StatusBadGateway)
 	fmt.Fprintf(w, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>502</title>
 <style>body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#0d1117;color:#e6edf3;font:15px system-ui,sans-serif}
-div{max-width:460px;padding:24px;text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#8b949e;margin:6px 0}code{background:#161b22;padding:2px 6px;border-radius:4px;font-size:12px}</style></head>
-<body><div><h1>Rien n'écoute sur le port %d</h1><p>Lancez votre application (elle doit écouter sur <code>0.0.0.0:%d</code> ou <code>127.0.0.1:%d</code>) puis rechargez.</p><p><code>%s</code></p></div></body></html>`,
-		port, port, port, html.EscapeString(err.Error()))
+div{max-width:460px;padding:24px;text-align:center}h1{font-size:20px;margin:0 0 8px}p{color:#8b949e;margin:6px 0}hr{border:0;border-top:1px solid #30363d;margin:14px 0}code{background:#161b22;padding:2px 6px;border-radius:4px;font-size:12px}</style></head>
+<body><div><h1>Nothing is listening on port %[1]d</h1><p>Start your app (it must listen on <code>0.0.0.0:%[1]d</code> or <code>127.0.0.1:%[1]d</code>) then reload.</p><p><code>%[2]s</code></p>
+<hr><p lang="fr">Rien n'écoute sur le port %[1]d. Lancez votre application puis rechargez.</p></div></body></html>`,
+		port, html.EscapeString(err.Error()))
 }
 
 func (a *App) validPort(p int) bool { return p >= 1 && p <= 65535 && p != a.Cfg.Port }
@@ -129,7 +130,7 @@ func (a *App) subdomainPort(host string) int {
 	return p
 }
 
-// pathPort : "/8080/x" => (8080, true) ; "/8080" => (8080, true) avec rest="".
+// pathPort: "/8080/x" => (8080, true); "/8080" => (8080, true) with rest=""
 func (a *App) pathPort(p string) (port int, hasSlash, ok bool) {
 	s := p[1:]
 	seg := s
@@ -151,7 +152,7 @@ func (a *App) pathPort(p string) (port int, hasSlash, ok bool) {
 	return n, hasSlash, true
 }
 
-// refererPort : port extrait du Referer s'il pointe vers /{port}/.
+// refererPort: port extracted from the Referer if it points to /{port}/.
 func (a *App) refererPort(r *http.Request) int {
 	ref := r.Referer()
 	if ref == "" {

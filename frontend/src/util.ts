@@ -1,3 +1,5 @@
+import { t, lang } from './i18n';
+
 type Child = Node | string | null | undefined | false;
 type Props = { [k: string]: unknown };
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, ...kids: (Child | Child[])[]): HTMLElementTagNameMap[K] {
@@ -51,12 +53,13 @@ export function iconBtn(name: string, title: string, onClick: (e: MouseEvent) =>
   return h('button', { class: 'ib ' + cls, title, 'aria-label': title, type: 'button', onClick }, icon(name, 15));
 }
 
+const num = (n: number, digits: number) => n.toLocaleString(lang, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export function fmtBytes(n: number): string {
-  if (!n) return '0'; const u = ['o', 'Ko', 'Mo', 'Go']; let i = 0;
+  if (!n) return '0'; const u = [t('unit.b'), t('unit.kb'), t('unit.mb'), t('unit.gb')]; let i = 0;
   while (n >= 1024 && i < 3) { n /= 1024; i++; }
-  return (n >= 100 || i === 0 ? n.toFixed(0) : n.toFixed(1)) + ' ' + u[i];
+  return num(n, n >= 100 || i === 0 ? 0 : 1) + ' ' + u[i];
 }
-export const fmtMB = (b: number) => b >= 1 << 30 ? (b / (1 << 30)).toFixed(2) + ' Go' : Math.round(b / 1048576) + ' Mo';
+export const fmtMB = (b: number) => b >= 1 << 30 ? num(b / (1 << 30), 2) + ' ' + t('unit.gb') : Math.round(b / 1048576) + ' ' + t('unit.mb');
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
   let t: number | undefined; return (...a: A) => { clearTimeout(t); t = window.setTimeout(() => fn(...a), ms); };
 }
@@ -96,15 +99,15 @@ function modal<T>(build: (done: (v: T) => void) => HTMLElement, cancelVal: T): P
     (back.querySelector('input,button.primary') as HTMLElement | null)?.focus();
   });
 }
-export const confirmDlg = (msg: string, ok = 'OK', danger = false) => modal<boolean>((done) =>
+export const confirmDlg = (msg: string, ok = t('common.ok'), danger = false) => modal<boolean>((done) =>
   h('div', { class: 'modal', role: 'dialog' }, h('p', null, msg), h('div', { class: 'row end' },
-    h('button', { onClick: () => done(false) }, 'Annuler'),
+    h('button', { onClick: () => done(false) }, t('common.cancel')),
     h('button', { class: 'primary ' + (danger ? 'danger' : ''), onClick: () => done(true) }, ok))), false);
 export const promptDlg = (msg: string, value = '') => modal<string | null>((done) => {
   const inp = h('input', { value, spellcheck: 'false', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') done(inp.value); } });
   setTimeout(() => { inp.focus(); inp.setSelectionRange(0, inp.value.lastIndexOf('.') > 0 ? inp.value.lastIndexOf('.') : inp.value.length); });
   return h('div', { class: 'modal', role: 'dialog' }, h('label', null, msg), inp, h('div', { class: 'row end' },
-    h('button', { onClick: () => done(null) }, 'Annuler'), h('button', { class: 'primary', onClick: () => done(inp.value) }, 'OK')));
+    h('button', { onClick: () => done(null) }, t('common.cancel')), h('button', { class: 'primary', onClick: () => done(inp.value) }, t('common.ok'))));
 }, null);
 
 export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean }

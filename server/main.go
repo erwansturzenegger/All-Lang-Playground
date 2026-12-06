@@ -24,7 +24,7 @@ import (
 //go:embed all:web
 var webFS embed.FS
 
-// ---- statique : pré-compression gzip en mémoire, une seule fois ----
+// ---- static files: gzip pre-compression in memory, done once ----
 
 type staticFile struct {
 	gz    []byte
@@ -98,7 +98,7 @@ func ctypeOf(name string) string {
 	return "application/octet-stream"
 }
 
-// serve sert name (relatif à web/) ; false si inexistant.
+// serve serves name (relative to web/); false if it does not exist.
 func (s *staticSrv) serve(w http.ResponseWriter, r *http.Request, name string) bool {
 	name = strings.TrimPrefix(path.Clean("/"+name), "/")
 	if name == "" {

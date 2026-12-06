@@ -22,7 +22,7 @@ import (
 
 const ringMax = 1 << 20
 
-// ring : tampon circulaire d'octets, alloué par croissance jusqu'à max puis sans réallocation.
+// ring: circular byte buffer, grown up to max and then never reallocated.
 type ring struct {
 	data []byte
 	pos  int
@@ -96,14 +96,14 @@ type sessionParams struct {
 
 type sub struct {
 	ch   chan []byte
-	lost bool // protégé par Session.mu
+	lost bool // protected by Session.mu
 }
 
 type Session struct {
 	p      sessionParams
-	pid    int // pid local (core) ; 0 pour une session via l'API Docker
+	pid    int // local pid (core); 0 for a session via the Docker API
 	rw     io.ReadWriteCloser
-	cmd    *exec.Cmd // nil pour une session via l'API Docker
+	cmd    *exec.Cmd // nil for a session via the Docker API
 	execID string
 	done   chan struct{}
 
@@ -141,7 +141,7 @@ func (s *Session) broadcast(p []byte) {
 	for sb := range s.subs {
 		select {
 		case sb.ch <- c:
-		default: // client lent : déconnecté plutôt que de bloquer le PTY
+		default: // slow client: disconnected rather than blocking the PTY
 			sb.lost = true
 			close(sb.ch)
 			delete(s.subs, sb)
@@ -186,7 +186,7 @@ func (s *Session) pids(a *App) []int {
 	return out
 }
 
-// kill : SIGTERM puis SIGKILL après 2 s.
+// kill: SIGTERM, then SIGKILL after 2 s.
 func (s *Session) kill(a *App, oom bool) {
 	s.mu.Lock()
 	if s.finished || s.killReq {
@@ -228,7 +228,7 @@ func (s *Session) resize(cols, rows int) {
 	}
 }
 
-// ---- création ----
+// ---- creation ----
 
 func deriveTitle(kind, lang, cmd, given string) string {
 	if given != "" {
@@ -312,7 +312,7 @@ func (a *App) startSession(p sessionParams) (*Session, error) {
 		wd := path.Join("/workspace", p.Cwd)
 		eid, conn, err := engineExec(scName(p.Lang), shell, env, wd, p.Cols, p.Rows)
 		if err != nil {
-			// sidecar disparu entre-temps : un seul retry après redémarrage
+			// sidecar vanished in the meantime: a single retry after restart
 			a.markRunning(p.Lang, false)
 			if e2 := a.ensureSidecar(p.Lang); e2 != nil {
 				return nil, e2
@@ -452,7 +452,7 @@ func (a *App) killLang(id string) {
 	}
 }
 
-// purgeSessions : terminées > 30 min, ou au-delà de 50 terminées.
+// purgeSessions: finished > 30 min ago, or beyond 50 finished.
 func (a *App) purgeSessions() {
 	rt := a.runtime()
 	type fin struct {
@@ -476,7 +476,7 @@ func (a *App) purgeSessions() {
 	}
 }
 
-// watchdog : ne tourne que s'il y a des sessions vivantes.
+// watchdog: only runs while there are live sessions.
 func (a *App) watchdog() {
 	rt := a.runtime()
 	t := time.NewTicker(time.Second)
@@ -550,7 +550,7 @@ func (a *App) watchdog() {
 	}
 }
 
-// idleStop : stoppe les sidecars sans session vivante depuis IdleStopMin.
+// idleStop: stops sidecars with no live session for IdleStopMin.
 func (a *App) idleStop() {
 	if a.Cfg.IdleStopMin <= 0 {
 		return

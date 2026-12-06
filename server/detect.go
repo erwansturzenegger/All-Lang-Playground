@@ -16,7 +16,7 @@ type detectResult struct {
 	Project bool   `json:"project"`
 }
 
-// cleanRel nettoie un chemin relatif au workspace (jamais en dehors de la racine).
+// cleanRel cleans a workspace-relative path (never outside the root).
 func cleanRel(p string) string {
 	return strings.TrimPrefix(path.Clean("/"+filepath.ToSlash(p)), "/")
 }
@@ -51,7 +51,7 @@ func relFrom(base, target string) string {
 	return target
 }
 
-// expand remplace les placeholders ; {file} relatif au cwd d'exécution.
+// expand replaces placeholders; {file} is relative to the execution cwd.
 func expand(cmd, rel, cwd string) string {
 	file := relFrom(cwd, rel)
 	base := path.Base(rel)
@@ -68,7 +68,7 @@ func expand(cmd, rel, cwd string) string {
 		"{path}", shQuote(rel), "{dir}", shQuote(d)).Replace(cmd)
 }
 
-// langForExt : premier langage installé gérant l'extension, sinon le premier.
+// langForExt: first installed language handling the extension, else the first one.
 func (a *App) langForExt(ext string) *catalogLang {
 	ext = strings.ToLower(ext)
 	rt := a.runtime()

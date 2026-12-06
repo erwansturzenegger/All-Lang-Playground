@@ -1,6 +1,7 @@
 import type { Extension } from '@codemirror/state';
 import type { LanguageSupport, StreamParser } from '@codemirror/language';
 import { basename, ext } from './util';
+import { t } from './i18n';
 
 type Loader = () => Promise<Extension>;
 const legacy = (load: () => Promise<StreamParser<unknown>>): Loader => async () => {
@@ -38,7 +39,7 @@ const byExt: Record<string, Loader> = {
 export function langLabel(path: string): string {
   const b = basename(path).toLowerCase(); const e = b === 'dockerfile' ? '.dockerfile' : ext(path);
   const names: Record<string, string> = { '.js': 'JavaScript', '.mjs': 'JavaScript', '.cjs': 'JavaScript', '.jsx': 'JSX', '.ts': 'TypeScript', '.tsx': 'TSX', '.py': 'Python', '.java': 'Java', '.c': 'C', '.h': 'C', '.cpp': 'C++', '.cc': 'C++', '.hpp': 'C++', '.rs': 'Rust', '.go': 'Go', '.php': 'PHP', '.html': 'HTML', '.htm': 'HTML', '.css': 'CSS', '.json': 'JSON', '.md': 'Markdown', '.sql': 'SQL', '.xml': 'XML', '.svg': 'SVG', '.yml': 'YAML', '.yaml': 'YAML', '.sh': 'Shell', '.bash': 'Shell', '.rb': 'Ruby', '.kt': 'Kotlin', '.kts': 'Kotlin', '.scala': 'Scala', '.cs': 'C#', '.lua': 'Lua', '.toml': 'TOML', '.dockerfile': 'Dockerfile' };
-  return names[e] ?? 'Texte';
+  return names[e] ?? t('lang.text');
 }
 export async function loadLanguage(path: string): Promise<Extension | null> {
   const b = basename(path).toLowerCase(); const e = b === 'dockerfile' ? '.dockerfile' : ext(path);

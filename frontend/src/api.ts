@@ -1,5 +1,7 @@
+import { t } from './i18n';
+
 export interface FsEntry { name: string; path: string; dir: boolean; size: number; mtime: number }
-export interface LangInfo { id: string; name: string; icon: string; description: string; installed: boolean; building: boolean; running: boolean;
+export interface LangInfo { id: string; name: string; icon: string; description: string; descriptionFr?: string; installed: boolean; building: boolean; running: boolean;
   imageSizeMB: number; memLimitMB: number; memUsedBytes: number; extensions: string[]; version: string }
 export interface SessionInfo { id: string; kind: 'run' | 'term'; lang: string; cwd: string; command: string; title: string;
   state: 'running' | 'exited' | 'killed' | 'oom' | 'error'; exitCode: number; startedAt: number; endedAt: number;
@@ -20,8 +22,8 @@ async function req(method: string, url: string, body?: unknown, raw = false): Pr
     if (raw) init.body = body as string; else { init.body = JSON.stringify(body); (init.headers as Record<string, string>)['Content-Type'] = 'application/json'; }
   }
   let r: Response;
-  try { r = await fetch(url, init); } catch { throw new ApiError(0, 'Réseau indisponible'); }
-  if (r.status === 401) { location.href = '/_/login'; throw new ApiError(401, 'Non authentifié'); }
+  try { r = await fetch(url, init); } catch { throw new ApiError(0, 'Network unavailable'); }
+  if (r.status === 401) { location.href = '/_/login'; throw new ApiError(401, 'Unauthenticated'); }
   if (!r.ok) {
     let msg = r.statusText; try { const j = await r.clone().json() as { error?: string }; if (j.error) msg = j.error; } catch { /* not json */ }
     throw new ApiError(r.status, msg);
@@ -41,7 +43,7 @@ export const api = {
   remove: (path: string) => json<void>('DELETE', `${A}/fs?${q({ path })}`),
   upload: async (dir: string, items: { file: File; rel: string }[]) => { const f = new FormData(); items.forEach((x) => f.append('files', x.file, x.rel));
     const r = await fetch(`${A}/fs/upload?${q({ dir })}`, { method: 'POST', body: f, credentials: 'same-origin' });
-    if (r.status === 401) location.href = '/_/login'; if (!r.ok) throw new ApiError(r.status, 'Upload échoué'); },
+    if (r.status === 401) location.href = '/_/login'; if (!r.ok) throw new ApiError(r.status, 'Upload failed'); },
   downloadUrl: (path: string) => `${A}/fs/download?${q({ path })}`,
   search: (qq: string, limit = 200) => json<string[]>('GET', `${A}/fs/search?${q({ q: qq, limit })}`),
   grep: (qq: string, limit = 500) => json<GrepHit[]>('GET', `${A}/fs/grep?${q({ q: qq, limit })}`),
@@ -63,4 +65,12 @@ export const api = {
   ports: () => json<PortInfo[]>('GET', `${A}/ports`),
   logout: () => json<void>('POST', `${A}/logout`),
 };
+/** User-facing message for an error: translated by HTTP status when meaningful, else the (English) server message. */
+export function errText(e: unknown): string {
+  if (e instanceof ApiError) {
+    const k = ({ 0: 'err.network', 401: 'err.401', 403: 'err.403', 404: 'err.404', 413: 'err.413', 500: 'err.500', 502: 'err.50x', 503: 'err.50x', 504: 'err.50x' } as Record<number, Parameters<typeof t>[0]>)[e.status];
+    return k ? t(k) : e.message;
+  }
+  return e instanceof Error ? e.message : String(e);
+}
 export const wsUrl = (p: string) => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${p}`;

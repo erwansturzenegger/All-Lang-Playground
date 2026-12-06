@@ -20,7 +20,7 @@ const (
 	cookieTTL  = 30 * 24 * time.Hour
 )
 
-var failMu sync.Mutex // sérialise les échecs : max ~2 essais/s
+var failMu sync.Mutex // serializes failures: max ~2 attempts/s
 
 func (a *App) sign(exp string) string {
 	m := hmac.New(sha256.New, a.Cfg.Secret)
@@ -64,7 +64,7 @@ func (a *App) setCookie(w http.ResponseWriter, r *http.Request, val string, maxA
 	})
 }
 
-// requireAuth : renvoie true si OK ; sinon écrit la réponse (401 JSON ou redirect login).
+// requireAuth returns true if OK; otherwise it writes the response (JSON 401 or login redirect).
 func (a *App) requireAuth(w http.ResponseWriter, r *http.Request) bool {
 	if a.authed(r) {
 		return true
@@ -110,16 +110,65 @@ func (a *App) safeNext(n string) string {
 	return "/"
 }
 
+const langCookieName = "pg_lang"
+
+var (
+	loginText = map[string][3]string{
+		"en": {"Sign in", "Password", "Sign in"},
+		"fr": {"Connexion", "Mot de passe", "Se connecter"},
+	}
+	loginMsgs = map[string]map[string]string{
+		"en": {"wrong": "Wrong password", "err": "Error ", "net": "Network error"},
+		"fr": {"wrong": "Mot de passe incorrect", "err": "Erreur ", "net": "Erreur réseau"},
+	}
+)
+
+// loginLang picks the UI language: pg_lang cookie, then Accept-Language, default en.
+func loginLang(r *http.Request) string {
+	if c, err := r.Cookie(langCookieName); err == nil && (c.Value == "en" || c.Value == "fr") {
+		return c.Value
+	}
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.Header.Get("Accept-Language"))), "fr") {
+		return "fr"
+	}
+	return "en"
+}
+
+// setLangCookie stores the language preference (readable by the frontend, shared across subdomains).
+func (a *App) setLangCookie(w http.ResponseWriter, lang string) {
+	http.SetCookie(w, &http.Cookie{
+		Name: langCookieName, Value: lang, Path: "/", Domain: a.Cfg.Domain,
+		MaxAge: 365 * 24 * 3600, SameSite: http.SameSiteLaxMode,
+	})
+}
+
 func registerAuth(mux *http.ServeMux, a *App) {
 	mux.HandleFunc("GET /_/login", func(w http.ResponseWriter, r *http.Request) {
 		if a.authed(r) && a.Cfg.Password != "" {
 			http.Redirect(w, r, a.safeNext(r.URL.Query().Get("next")), http.StatusFound)
 			return
 		}
-		nb, _ := json.Marshal(a.safeNext(r.URL.Query().Get("next")))
+		next := a.safeNext(r.URL.Query().Get("next"))
+		lang := loginLang(r)
+		if q := r.URL.Query().Get("lang"); q == "en" || q == "fr" {
+			lang = q
+			a.setLangCookie(w, lang)
+		}
+		nb, _ := json.Marshal(next)
+		msgs, _ := json.Marshal(loginMsgs[lang])
+		other, label := "fr", "Français"
+		if lang == "fr" {
+			other, label = "en", "English"
+		}
+		t := loginText[lang]
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
-		fmt.Fprint(w, strings.Replace(loginHTML, "__NEXT__", string(nb), 1))
+		w.Header().Set("Vary", "Accept-Language, Cookie")
+		fmt.Fprint(w, strings.NewReplacer(
+			"__LANG__", lang, "__TITLE__", t[0], "__PH__", t[1], "__BTN__", t[2],
+			"__SWITCH__", "/_/login?lang="+other+"&next="+url.QueryEscape(next), "__SWITCHLABEL__", label,
+			"__NEXT__", string(nb), "__MSGS__", string(msgs),
+		).Replace(loginHTML))
 	})
 	mux.HandleFunc("POST /_/api/login", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -148,9 +197,9 @@ func registerAuth(mux *http.ServeMux, a *App) {
 }
 
 const loginHTML = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="__LANG__"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sign in</title>
+<title>__TITLE__</title>
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
@@ -163,16 +212,18 @@ input:focus{border-color:#58a6ff;box-shadow:0 0 0 3px rgba(88,166,255,.25)}
 button{padding:10px;border:0;border-radius:8px;background:#238636;color:#fff;font:inherit;font-weight:600;cursor:pointer}
 button:hover{background:#2ea043}button:disabled{opacity:.6;cursor:default}
 #e{min-height:18px;color:#f85149;font-size:13px}
+.lg{position:fixed;top:14px;right:16px;font-size:13px}.lg a{color:#8b949e;text-decoration:none}.lg a:hover{color:#58a6ff}
 </style></head><body>
+<div class="lg"><a href="__SWITCH__" id="lg">__SWITCHLABEL__</a></div>
 <form id="f"><h1><span>&lt;/&gt;</span> allLang Playground</h1>
-<input id="p" type="password" placeholder="Password" autocomplete="current-password" autofocus required>
+<input id="p" type="password" placeholder="__PH__" aria-label="__PH__" autocomplete="current-password" autofocus required>
 <div id="e" role="alert"></div>
-<button id="b">Sign in</button></form>
+<button id="b">__BTN__</button></form>
 <script>
-var next=__NEXT__;
+var next=__NEXT__,M=__MSGS__;
 f.onsubmit=async function(ev){ev.preventDefault();b.disabled=true;e.textContent="";
 try{var r=await fetch("/_/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:p.value})});
 if(r.ok){location.href=next;return}
-e.textContent=r.status===401?"Wrong password":"Error "+r.status}catch(x){e.textContent="Network error"}
+e.textContent=r.status===401?M.wrong:M.err+r.status}catch(x){e.textContent=M.net}
 b.disabled=false;p.select()};
 </script></body></html>`
