@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr" data-copy="Copier" data-copied="Copié">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plugins - allLang Playground</title>
+<meta name="description" content="Catalogue des plugins d'allLang Playground : langages, versions, tags, rang TIOBE et taille des images.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/plugins.html">
+<link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/plugins.html">
+<link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/plugins.html">
+<link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/plugins.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
+<meta property="og:title" content="Plugins - allLang Playground"><meta property="og:description" content="Catalogue des plugins d'allLang Playground : langages, versions, tags, rang TIOBE et taille des images.">
+<meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/fr/plugins.html"><meta property="og:locale" content="fr_FR"><meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><a class="skip" href="#main">Aller au contenu</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="./"><img src="../assets/favicon.svg" alt="" width="22" height="22">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="./">Accueil</a><a href="docs.html">Docs</a><a href="plugins.html" aria-current="page">Plugins</a><a href="roadmap.html">Feuille de route</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Versions</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+<div class="tools"><div class="lang" role="group" aria-label="Langue"><a href="../plugins.html" hreflang="en" lang="en" aria-label="English">EN</a><span aria-current="true">FR</span></div>
+<button class="icon" id="theme" type="button" aria-label="Basculer thème sombre/clair"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header><main id="main"><div class="wrap" style="padding-top:48px;padding-bottom:64px">
+<h1>Plugins</h1><p class="lead">Chaque langage est un plugin : un manifeste, un Dockerfile et un test. Le catalogue vient du registre publié avec chaque version.</p>
+<p><a class="btn primary" href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/docs/PLUGINS.md">Spécification des plugins</a> <a class="btn" href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Versions</a> <a class="btn" href="plugins/index.json">index.json</a></p>
+<div class="catalog-bar"><input id="q" type="search" placeholder="Rechercher un langage, un tag..." aria-label="Rechercher"><select id="tag" aria-label="Tag"><option value="">Tous les tags</option></select></div>
+<p class="muted" id="info" aria-live="polite">Chargement...</p>
+<div class="tbl catalog" id="catalog" data-base="../"><table><thead><tr><th>TIOBE</th><th>Langage</th><th>Tags</th><th>Versions</th><th>Image</th><th>Plugin</th></tr></thead><tbody id="rows"></tbody></table></div>
+<noscript><p>Le catalogue demande JavaScript. Les données brutes sont dans <a href="plugins/index.json">index.json</a>.</p></noscript>
+<h2 id="how" style="margin-top:2.4em">Comment ça marche</h2>
+<ul class="tight"><li><strong>Gestionnaire de versions</strong> : chaque langage propose plusieurs versions (une image par version) ; on choisit la version par défaut et on peut en installer plusieurs.</li><li><strong>Terminaux</strong> : un terminal par exécution, plus des terminaux libres dans l'image du langage choisi.</li><li><strong>Plugins</strong> : installés depuis le registre en un clic, vérifiés par SHA-256 (et signature ed25519 si configurée).</li></ul>
+<p>Détails complets : <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/docs/PLUGINS.md">docs/PLUGINS.md</a>.</p>
+</div></main><footer><div class="wrap"><span>Licence MIT. Non affilié aux éditeurs des langages et outils cités ; noms et logos appartiennent à leurs propriétaires.</span><nav aria-label="Footer"><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Code source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Sécurité</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">Licence</a></nav></div></footer><script src="../assets/app.js" defer></script><script src="../assets/plugins.js" defer></script></body></html>

@@ -1,13 +1,9 @@
 # Plugin registry
 
-`index.json` is the static registry for the upcoming allLang Playground plugin system. It is served as-is by GitHub Pages and is currently empty:
+`index.json` is the static registry served by GitHub Pages. The release workflow replaces this directory with the registry of the release (`index.json`, `index.json.sig` when signed, and `<id>/<version>/` manifests and archives). Until the first release the file below is an empty placeholder and the site falls back to `assets/plugins-fallback.json` (regenerate with `site/build-fallback.sh`).
 
-```json
-{"version":1,"plugins":[]}
-```
-
-Nothing consumes it yet. See the roadmap for the plan: https://erwansturzenegger.github.io/All-Lang-Playground/roadmap.html
+Specification: [docs/PLUGINS.md](../../docs/PLUGINS.md).
 
 ---
 
-`index.json` est le registre statique du futur système de plugins d'allLang Playground. Il est servi tel quel par GitHub Pages et est vide pour l'instant. Rien ne le lit encore ; voir la feuille de route : https://erwansturzenegger.github.io/All-Lang-Playground/fr/roadmap.html
+`index.json` est le registre statique servi par GitHub Pages. Le workflow de release remplace ce dossier par le registre de la version. Avant la première release, le fichier est un espace réservé vide et le site utilise `assets/plugins-fallback.json` (à régénérer avec `site/build-fallback.sh`).

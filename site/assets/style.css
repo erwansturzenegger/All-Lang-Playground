@@ -153,3 +153,9 @@ footer nav{display:flex;gap:18px;flex-wrap:wrap}
 pre{tab-size:2}
 .arch{overflow-x:auto}
 @media (max-width:640px){.arch svg{min-width:600px}.stat b{font-size:1.3rem}}
+
+/* plugin catalogue */
+.catalog-bar{display:flex;flex-wrap:wrap;gap:10px;margin:1.2rem 0 .6rem}
+.catalog-bar input,.catalog-bar select{font:inherit;padding:8px 10px;border:1px solid var(--line,#d0d7de);border-radius:8px;background:transparent;color:inherit;min-width:0}
+.catalog-bar input{flex:1 1 220px}
+.tbl.catalog td:first-child{width:3rem;text-align:right;color:var(--muted,#6b7280)}
