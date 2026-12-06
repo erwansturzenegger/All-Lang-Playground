@@ -141,7 +141,7 @@ L'état vit dans `PG_STATE_DIR` (défaut `/cache/.alllang`) : `state.json` = `{ 
 | Variable | Défaut | Signification |
 |---|---|---|
 | `PG_PLUGIN_REGISTRY` | `https://erwansturzenegger.github.io/All-Lang-Playground/plugins/` | URL de base du registre ; `file:///path/` pour les miroirs isolés ; `off` le désactive |
-| `PG_REGISTRY_PUBKEY` | vide | clé publique ed25519 en base64 ; si définie, `index.json.sig` est obligatoire |
+| `PG_REGISTRY_PUBKEY` | clé intégrée (images de release) | clé publique ed25519 du registre en base64 ; `index.json.sig` est obligatoire dès qu'une clé est connue. Les images de release intègrent la clé officielle ; indiquer une autre clé pour un registre personnalisé, ou `none` pour désactiver la vérification |
 | `PG_PLUGINS_DIR` | `/app/plugins` | plugins fournis |
 | `PG_STATE_DIR` | `/cache/.alllang` | état et téléchargements |
 | `PG_PREFER_BUILD` | `0` | `1` = toujours construire localement au lieu de tirer |

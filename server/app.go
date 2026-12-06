@@ -59,7 +59,7 @@ func loadConfig() Config {
 		PluginsDir:      env("PG_PLUGINS_DIR", "/app/plugins"),
 		StateDir:        env("PG_STATE_DIR", "/cache/.alllang"),
 		PluginRegistry:  env("PG_PLUGIN_REGISTRY", defaultRegistryURL),
-		RegistryPubKey:  os.Getenv("PG_REGISTRY_PUBKEY"),
+		RegistryPubKey:  env("PG_REGISTRY_PUBKEY", registryPubKey),
 		PreferBuild:     os.Getenv("PG_PREFER_BUILD") == "1",
 		CoreContainer:   env("PG_CORE_CONTAINER", "pg-core"),
 		WorkspaceVolume: env("PG_WORKSPACE_VOLUME", "alllang-workspace"),

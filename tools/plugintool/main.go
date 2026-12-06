@@ -64,14 +64,46 @@ func newFlags(name string) *flag.FlagSet {
 	return fs
 }
 
-type common struct{ root, plugins, registry *string }
+type common struct {
+	root, plugins, registry *string
+	coreArgs                *kvList
+}
+
+// kvList collects repeated KEY=VALUE flags.
+type kvList map[string]string
+
+func (k *kvList) String() string { return fmt.Sprint(map[string]string(*k)) }
+func (k *kvList) Set(v string) error {
+	key, val, ok := strings.Cut(v, "=")
+	if !ok || key == "" {
+		return fmt.Errorf("expected KEY=VALUE, got %q", v)
+	}
+	(*k)[key] = val
+	return nil
+}
 
 func addCommon(fs *flag.FlagSet) common {
-	return common{
+	c := common{
 		root:     fs.String("root", ".", "repository root"),
 		plugins:  fs.String("plugins", "", "plugins directory (default <root>/plugins)"),
 		registry: fs.String("registry", defaultRegistry, "image registry namespace"),
+		coreArgs: &kvList{},
 	}
+	fs.Var(c.coreArgs, "core-arg", "build argument of the core image, KEY=VALUE (repeatable; part of its fingerprint)")
+	return c
+}
+
+// images lists every image, with the core build arguments applied.
+func (c common) images(ms []*Manifest) []ImageSpec {
+	specs := Images(*c.root, c.pluginsDir(), *c.registry, ms)
+	if len(*c.coreArgs) > 0 {
+		for i := range specs {
+			if specs[i].Kind == "core" {
+				specs[i].BuildArgs = map[string]string(*c.coreArgs)
+			}
+		}
+	}
+	return specs
 }
 
 func (c common) pluginsDir() string {
@@ -175,7 +207,7 @@ func cmdMatrix(args []string) error {
 	if err != nil {
 		return err
 	}
-	specs := Images(*c.root, c.pluginsDir(), *c.registry, ms)
+	specs := c.images(ms)
 	o := MatrixOptions{Platforms: ps, DefaultOnly: *defOnly, Core: *withCore, Release: *release, Source: *source, Revision: *revision}
 	if *only != "" {
 		o.Only = map[string]bool{}
@@ -264,7 +296,7 @@ func cmdFingerprint(args []string) error {
 	res = st
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	fps, err := Fingerprints(ctx, *c.root, Images(*c.root, c.pluginsDir(), *c.registry, ms), ps, res, *salt)
+	fps, err := Fingerprints(ctx, *c.root, c.images(ms), ps, res, *salt)
 	if err != nil {
 		return err
 	}

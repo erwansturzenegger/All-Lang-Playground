@@ -114,13 +114,6 @@ updates:
     commit-message:
       prefix: "chore(deps)"
   - package-ecosystem: docker
-    directory: "/plugins/lang-julia"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(deps)"
-  - package-ecosystem: docker
     directory: "/plugins/lang-lua"
     schedule:
       interval: weekly
@@ -178,13 +171,6 @@ updates:
       prefix: "chore(deps)"
   - package-ecosystem: docker
     directory: "/plugins/lang-python"
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    commit-message:
-      prefix: "chore(deps)"
-  - package-ecosystem: docker
-    directory: "/plugins/lang-r"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

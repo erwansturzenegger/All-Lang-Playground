@@ -4,11 +4,11 @@
 
 <p align="center">
 
-[![Release](https://img.shields.io/github/v/release/erwansturzenegger/All-Lang-Playground?style=flat-square&color=2e9e6a)](https://github.com/erwansturzenegger/All-Lang-Playground/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/erwansturzenegger/All-Lang-Playground/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/erwansturzenegger/All-Lang-Playground/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6a?style=flat-square)](LICENSE) ![Languages](https://img.shields.io/badge/languages-27-2e9e6a?style=flat-square) ![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-6b7c80?style=flat-square)
+[![Release](https://img.shields.io/github/v/release/erwansturzenegger/All-Lang-Playground?style=flat-square&color=2e9e6a)](https://github.com/erwansturzenegger/All-Lang-Playground/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/erwansturzenegger/All-Lang-Playground/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/erwansturzenegger/All-Lang-Playground/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6a?style=flat-square)](LICENSE) ![Languages](https://img.shields.io/badge/languages-25-2e9e6a?style=flat-square) ![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-6b7c80?style=flat-square)
 
 </p>
 
-> Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 27 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
+> Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 25 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
 
 [Site web](https://erwansturzenegger.github.io/All-Lang-Playground/fr/) · [Releases](https://github.com/erwansturzenegger/All-Lang-Playground/releases) · [Roadmap](ROADMAP.fr.md) · [Spécification des plugins](docs/PLUGINS.fr.md)
 
@@ -40,7 +40,7 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 
 ### Langages
 
-27 plugins de langage : le top 30 TIOBE (décembre 2026) exécutable comme conteneurs Linux libres, plus Prolog. Bash est intégré au core. Le tableau est généré depuis [`plugins/*/manifest.json`](plugins/) ; les versions sont des **release lines** (chaque image suit la dernière mineure/patch de sa ligne), le défaut est celui utilisé quand rien d'autre n'est choisi.
+25 plugins de langage : le top 30 TIOBE (décembre 2026) exécutable comme conteneurs Linux libres, plus Prolog. Bash est intégré au core. Le tableau est généré depuis [`plugins/*/manifest.json`](plugins/) ; les versions sont des **release lines** (chaque image suit la dernière mineure/patch de sa ligne), le défaut est celui utilisé quand rien d'autre n'est choisi.
 
 | Langage | Versions disponibles | Défaut | Rang TIOBE |
 |---|---|---|---|
@@ -51,7 +51,6 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 | Bun | 1 | 1 | 6 |
 | Deno | 2 | 2 | 6 |
 | Node.js | 26, 24, 22 | 24 | 6 |
-| R | 4.5, 4.4 | 4.5 | 7 |
 | SQL | latest | latest | 8 |
 | Rust | stable, beta, nightly | stable | 9 |
 | PHP | 8.5, 8.4, 8.3 | 8.5 | 10 |
@@ -66,7 +65,6 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 | Object Pascal (Free Pascal) | 3.2 | 3.2 | 20 |
 | Lua | 5.4, 5.1, luajit | 5.4 | 23 |
 | Ada | 14, 12 | 14 | 24 |
-| Julia | 1.12, 1.11 | 1.12 | 26 |
 | Objective-C | 14 | 14 | 29 |
 | COBOL | 3.2 | 3.2 | 30 |
 | Prolog | 11, 10 | 11 | — |
@@ -103,7 +101,7 @@ Dans `.env` (voir `.env.example`) ou dans l'environnement du core :
 | `PG_IDLE_STOP_MIN` | `10` | arrête un conteneur de langage après N minutes d'inactivité |
 | `PG_VERSION` | `latest` | tag de l'image du core tirée par `docker-compose.yml` |
 | `PG_PLUGIN_REGISTRY` | registre officiel sur GitHub Pages | URL de base du registre ; `file:///chemin/` pour un miroir hors ligne ; `off` le désactive (les plugins fournis sont alors construits localement) |
-| `PG_REGISTRY_PUBKEY` | vide | clé publique ed25519 en base64 ; si définie, un `index.json` signé est obligatoire |
+| `PG_REGISTRY_PUBKEY` | clé intégrée (images de release) | clé publique ed25519 du registre en base64 ; `index.json.sig` est obligatoire dès qu'une clé est connue. Les images de release intègrent la clé officielle ; indiquer une autre clé pour un registre personnalisé, ou `none` pour désactiver la vérification |
 | `PG_PREFER_BUILD` | `0` | `1` = toujours construire les images de langage localement au lieu de les tirer |
 
 ### Mise en production

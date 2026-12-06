@@ -117,12 +117,19 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
           SHA: ${{ needs.prepare.outputs.sha }}
           FORCE: ${{ inputs.force_rebuild }}
+          REGISTRY_SIGNING_KEY: ${{ secrets.REGISTRY_SIGNING_KEY }}
         run: |
+          # The core embeds its version and the registry public key: it verifies index.json.sig by default.
+          if [ -z "$REGISTRY_SIGNING_KEY" ]; then
+            echo "::error::REGISTRY_SIGNING_KEY is not set (see docs/RELEASING.md): the registry must be signed"; exit 1
+          fi
+          pubkey=$(plugintool sign --print-pubkey)
+          core=(--core-arg "VERSION=${TAG#v}" --core-arg "REGISTRY_PUBKEY=$pubkey")
           salt=()
           [ "$FORCE" = true ] && salt=(--salt "$TAG")
-          plugintool fingerprint --out fingerprints.json "${salt[@]}"
+          plugintool fingerprint --out fingerprints.json "${core[@]}" "${salt[@]}"
           .github/scripts/plan-reuse.sh fingerprints.json plan.json
-          plugintool matrix --platforms linux/amd64,linux/arm64 --core --plan plan.json \
+          plugintool matrix --platforms linux/amd64,linux/arm64 --core --plan plan.json "${core[@]}" \
             --release "$TAG" --source "https://github.com/$GITHUB_REPOSITORY" --revision "$SHA" > build.json
           {
             echo "build=$(jq -c . build.json)"
@@ -334,7 +341,7 @@ jobs:
           REGISTRY_SIGNING_KEY: ${{ secrets.REGISTRY_SIGNING_KEY }}
         run: |
           .github/scripts/collect.sh "$TAG" "$SHA" "$PREVIOUS" "$RUNNER_TEMP/finals" "$RUNNER_TEMP/commits/commits.json" "$RUNNER_TEMP/release"
-          if [ -f "$RUNNER_TEMP/release/assets/index.json.sig" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "signed=false" >> "$GITHUB_OUTPUT"; fi
+          if [ -f "$RUNNER_TEMP/release/assets/index.json.sig" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "::error::index.json was not signed"; exit 1; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release

@@ -78,7 +78,6 @@ Un plugin par langage, `plugins/lang-<id>/`. Depuis la v1.0.0, le **workflow de 
 | `lang-bun` (Bun) | `alllang-bun` | `oven/bun:${VERSION}-debian` | Bun : MIT · JavaScriptCore/WebKit (statically linked) : LGPL-2.0 |
 | `lang-deno` (Deno) | `alllang-deno` | `denoland/deno:debian` | Deno : MIT |
 | `lang-node` (Node.js) | `alllang-node` | `node:${VERSION}-trixie-slim` | Node.js : MIT · npm : Artistic-2.0 · pnpm : MIT · tsx : MIT · TypeScript : Apache-2.0 |
-| `lang-r` (R) | `alllang-r` | `rocker/r-ver:${VERSION}` | R : GPL-2.0-or-later · rocker/r-ver scripts : GPL-2.0-or-later · renv : MIT · pak : GPL-3.0-only |
 | `lang-sql` (SQL) | `alllang-sql` | `debian:trixie-slim` | SQLite : blessing (public domain) · DuckDB : MIT |
 | `lang-rust` (Rust) | `alllang-rust` | `rust:1-slim-trixie` | Rust (rustc, cargo, rustup) : MIT OR Apache-2.0 |
 | `lang-php` (PHP) | `alllang-php` | `php:${VERSION}-cli-trixie` | PHP : PHP-3.01 · Composer : MIT |
@@ -93,13 +92,12 @@ Un plugin par langage, `plugins/lang-<id>/`. Depuis la v1.0.0, le **workflow de 
 | `lang-pascal` (Object Pascal (Free Pascal)) | `alllang-pascal` | `debian:trixie-slim` | Free Pascal compiler : GPL-2.0-or-later · Free Pascal RTL and packages : LGPL-2.0-or-later WITH FPC-modified-LGPL-exception |
 | `lang-lua` (Lua) | `alllang-lua` | `debian:trixie-slim` | Lua : MIT · LuaJIT : MIT |
 | `lang-ada` (Ada) | `alllang-ada` | `debian:${SUITE}-slim` | GNAT (GCC) : GPL-3.0-or-later WITH GCC-exception-3.1 · GPRbuild : GPL-3.0-or-later WITH GCC-exception-3.1 |
-| `lang-julia` (Julia) | `alllang-julia` | `julia:${VERSION}` | Julia : MIT |
 | `lang-objc` (Objective-C) | `alllang-objc` | `debian:${SUITE}-slim` | GCC Objective-C (gobjc) : GPL-3.0-or-later WITH GCC-exception-3.1 · GNUstep Base : LGPL-2.1-or-later · GNUstep Make : GPL-3.0-or-later |
 | `lang-cobol` (COBOL) | `alllang-cobol` | `debian:trixie-slim` | GnuCOBOL compiler (cobc) : GPL-3.0-or-later · GnuCOBOL runtime (libcob) : LGPL-3.0-or-later |
 | `lang-prolog` (Prolog) | `alllang-prolog` | `swipl:${TAG}` | SWI-Prolog : BSD-2-Clause |
 | `lang-ruby` (Ruby) | `alllang-ruby` | `ruby:${VERSION}-slim-trixie` | Ruby : Ruby OR BSD-2-Clause · Bundler : MIT · gcc/make (native gems) : GPL-3.0-or-later |
 
-Les Dockerfiles des images de base officielles (`node`, `python`, `golang`, `rust`, `php`, `ruby`, `perl`, `swift`, `dart`, `julia`, `swipl`, `gcc`, `rocker/r-ver`, `oven/bun`, `denoland/deno`, `docker`, `debian`, `mcr.microsoft.com/dotnet/sdk`) sont maintenus par leurs projets respectifs, chacun sous sa propre licence.
+Les Dockerfiles des images de base officielles (`node`, `python`, `golang`, `rust`, `php`, `ruby`, `perl`, `swift`, `dart`, `swipl`, `gcc`, `oven/bun`, `denoland/deno`, `docker`, `debian`, `mcr.microsoft.com/dotnet/sdk`) sont maintenus par leurs projets respectifs, chacun sous sa propre licence.
 
 Les **dépendances que l'utilisateur installe lui-même** (Maven Central via JBang/Maven, PyPI via uv/pip, npm, crates.io, proxy Go, Packagist, RubyGems, NuGet, CRAN, CPAN, pub.dev...) sont téléchargées à l'exécution dans le volume `/cache`. Leurs licences relèvent de la responsabilité de l'utilisateur.
 

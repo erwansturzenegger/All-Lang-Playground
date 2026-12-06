@@ -14,13 +14,15 @@ RUN mkdir -p /src/server && npm run build
 # --- 2. Static Go backend with embedded web UI
 FROM golang:1.27-bookworm AS gobuild
 ARG VERSION=dev
+# base64 ed25519 public key of the official registry, set by the release (empty = unsigned index accepted)
+ARG REGISTRY_PUBKEY=
 WORKDIR /src/server
 COPY server/go.mod server/go.sum* ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY server/ ./
 COPY --from=web /src/server/web ./web
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/alllang .
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION} -X main.registryPubKey=${REGISTRY_PUBKEY}" -o /out/alllang .
 
 # --- 3. Docker CLI + buildx
 FROM docker:29-cli AS dockercli

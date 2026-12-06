@@ -326,7 +326,7 @@ func RenderNotes(in NotesInput) string {
 	w("sha256sum -c SHA256SUMS")
 	w("```")
 	w("")
-	w("Plugins are pulled by digest from the registry index. If `index.json.sig` is attached, the core checks it when `PG_REGISTRY_PUBKEY` is set.")
+	w("Plugins are pulled by digest from the registry index. The core embeds the registry public key and refuses an index whose `index.json.sig` is missing or invalid.")
 	w("")
 
 	w("### Vulnerability scan (Trivy, fixed vulnerabilities only)")

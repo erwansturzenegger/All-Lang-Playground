@@ -17,6 +17,11 @@ import (
 // version is injected at build time: -ldflags "-X main.version=1.0.0". "dev" is compatible with every plugin.
 var version = "dev"
 
+// registryPubKey is the public key of the official registry, injected by release builds:
+// -ldflags "-X main.registryPubKey=<base64>". The index must then carry a valid signature.
+// PG_REGISTRY_PUBKEY overrides it; PG_REGISTRY_PUBKEY=none disables the check.
+var registryPubKey = ""
+
 type bundledPlugin struct {
 	m   *Manifest
 	dir string

@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The detailed release notes (images, dependencies, assets and checksums) are attached to each [GitHub Release](https://github.com/erwansturzenegger/All-Lang-Playground/releases).
 
+## Unreleased
+
+- The registry index signature is verified by default: release builds of the core embed the registry public key (`PG_REGISTRY_PUBKEY` overrides it, `none` disables the check). Releases fail without a signing key.
+- The core image now reports its release version.
+- Removed the R and Julia plugins.
+- CI runs only the jobs affected by a change.
+
 ## 1.0.0
 
 - Plugin system: core only by default, first-run wizard, Extensions panel, static registry on GitHub Pages (sha256, optional ed25519 signature, custom or offline registry).

@@ -45,7 +45,7 @@ navigateur ──HTTPS──> reverse proxy (Caddy, hors scope) ──> pg-core:
 | PG_PLUGINS_DIR | `/app/plugins` | bundled plugins |
 | PG_STATE_DIR | `/cache/.alllang` | `state.json`, registry cache, downloaded plugins |
 | PG_PLUGIN_REGISTRY | GitHub Pages URL | registry base URL, `file:///path/`, or `off` |
-| PG_REGISTRY_PUBKEY | "" | base64 ed25519 key; makes `index.json.sig` mandatory |
+| PG_REGISTRY_PUBKEY | clé intégrée aux images de release | clé ed25519 en base64 ; `index.json.sig` obligatoire dès qu'une clé est connue ; `none` désactive |
 | PG_PREFER_BUILD | `0` | `1` = always build locally |
 | PG_CORE_CONTAINER | `pg-core` | nom du conteneur core (pour --network/--pid container:) |
 | PG_WORKSPACE_VOLUME | `alllang-workspace` | nom du volume docker workspace |

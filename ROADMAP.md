@@ -17,7 +17,7 @@ Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one
 | 1 | Language version manager <img src="docs/assets/done.svg" alt="Done" width="14"> v1.0.0 | Release lines, per-project detection; still open: mise fallback, matrix run, prune view |
 | 2 | Container shell access <img src="docs/assets/done.svg" alt="Done" width="14"> v1.0.0 | Terminal per language, reattach, search, rename; still open: tmux-like persistence, split, root toggle |
 | 3 | Plugin system (GitHub Pages) <img src="docs/assets/done.svg" alt="Done" width="14"> v1.0.0 | Static registry, manifest, 1-click install, sha256 + optional signature; still open: UI plugins runtime, themes |
-| 4 | Language plugins <img src="docs/assets/done.svg" alt="Done" width="14"> v1.0.0 (27) | TIOBE top 30 + Prolog; still open: further waves (Haskell, Elixir, Zig, ...) |
+| 4 | Language plugins <img src="docs/assets/done.svg" alt="Done" width="14"> v1.0.0 (27; R and Julia dropped after 1.0.0) | TIOBE top 30 + Prolog; still open: further waves (Haskell, Elixir, Zig, ...) |
 | 5 | Misc. plugins | Git, LSP, formatters, notebooks, godbolt-like explorer |
 | 6 | Other axes | Security, performance, UX, observability, distribution, QA, i18n |
 
@@ -274,8 +274,6 @@ RAM = estimated default memory limit of the sidecar (cgroup). <img src="docs/ass
 | **Nim** | `nimlang/nim:alpine` | nim, nimble | nimble | 256 MB | <img src="docs/assets/light.svg" alt="Light" width="12"> |
 | **Crystal** | `crystallang/crystal:alpine` | crystal, shards | shards | 512 MB | |
 | **Dart** | `dart:stable` | dart run/test/format | pub | 512 MB | |
-| **R** | `r-base` / `rocker/r-ver` | Rscript, R console, renv | CRAN / renv | 768 MB | |
-| **Julia** | `julia:1.11` | julia REPL, Pkg | Pkg | 1024 MB | |
 | **Perl** | `perl:slim` | perl, cpanm | cpanm / carton | 128 MB | <img src="docs/assets/light.svg" alt="Light" width="12"> |
 | **Racket / Scheme** | `racket/racket` (+ Chibi/Guile option) | racket, raco | raco pkg | 384 MB | |
 | **Common Lisp** | `clfoundation/sbcl` | SBCL, Quicklisp, ASDF | Quicklisp | 512 MB | |
@@ -303,7 +301,7 @@ RAM = estimated default memory limit of the sidecar (cgroup). <img src="docs/ass
 | <img src="docs/assets/p-now.svg" alt="Now" width="12"> | Prolog query console (see §5.5) | Interactive `?-` with solution paging, no terminal needed | M |
 | <img src="docs/assets/p-next.svg" alt="Next" width="12"> | Prolog extras: Scryer/Trealla alternative runtime (`.alllang.json` choice `"prolog": "scryer"`), `tabling`, CLP(FD) examples, tau-prolog in the browser for zero-RAM runs | Lightweight, ISO-oriented options | M |
 | <img src="docs/assets/p-next.svg" alt="Next" width="12"> | Wave 1 (light and popular): Zig, Perl, Elixir, Haskell, Dart, Kotlin, Swift, SQLite <img src="docs/assets/done.svg" alt="Done" width="14"> *partly in v1.0.0: Perl, Dart, Swift, SQL; Kotlin via the Java plugin* | High demand, simple Dockerfiles | M each |
-| <img src="docs/assets/p-later.svg" alt="Later" width="12"> | Wave 2: OCaml, Clojure, Scala, Julia, R, Racket, Common Lisp, Erlang, Crystal, Nim <img src="docs/assets/done.svg" alt="Done" width="14"> *partly in v1.0.0: Julia, R* | Needs dep cache layout per tool | M each |
+| <img src="docs/assets/p-later.svg" alt="Later" width="12"> | Wave 2: OCaml, Clojure, Scala, Racket, Common Lisp, Erlang, Crystal, Nim <img src="docs/assets/done.svg" alt="Done" width="14"> *partly in v1.0.0: Julia, R* | Needs dep cache layout per tool | M each |
 | <img src="docs/assets/p-later.svg" alt="Later" width="12"> | Wave 3 (retro and niche): Fortran, COBOL, Ada, Assembly, D, V, Haxe, Elm, Gleam <img src="docs/assets/done.svg" alt="Done" width="14"> *partly in v1.0.0: Fortran, COBOL, Ada, Assembly* | Mostly apt-based images | S–M each |
 | <img src="docs/assets/p-later.svg" alt="Later" width="12"> | SQL playgrounds (SQLite, DuckDB, PostgreSQL) <img src="docs/assets/done.svg" alt="Done" width="14"> *partly in v1.0.0: SQLite, DuckDB; no table viewer yet* | Table viewer UI plugin (§5.4) | M |
 | <img src="docs/assets/p-nice.svg" alt="Nice to have" width="12"> | WebAssembly + Brainfuck + esoteric pack | Demo value, very small | S |
