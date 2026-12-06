@@ -2,8 +2,18 @@ name: CodeQL
 
 on:
   pull_request:
+    paths:
+      - "server/**"
+      - "frontend/**"
+      - "tools/**"
+      - ".github/workflows/codeql.yml"
   push:
     branches: [main]
+    paths:
+      - "server/**"
+      - "frontend/**"
+      - "tools/**"
+      - ".github/workflows/codeql.yml"
   schedule:
     - cron: "17 4 * * 1"
 

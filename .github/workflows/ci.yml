@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # weekly full run: catches new vulnerabilities in code that did not change
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
   workflow_call:
     inputs:
       images:
@@ -24,7 +28,42 @@ env:
   NODE_VERSION: "26"
 
 jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      workflows: ${{ steps.c.outputs.workflows }}
+      shell: ${{ steps.c.outputs.shell }}
+      docker: ${{ steps.c.outputs.docker }}
+      plugintool: ${{ steps.c.outputs.plugintool }}
+      server: ${{ steps.c.outputs.server }}
+      frontend: ${{ steps.c.outputs.frontend }}
+      e2e: ${{ steps.c.outputs.e2e }}
+      go: ${{ steps.c.outputs.go }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Select the jobs this change needs
+        id: c
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base="" mode=""
+          case "$EVENT" in
+            pull_request) base=$BASE_SHA ;;
+            push) [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || base=$BEFORE ;;
+            *) mode=all ;;   # release call, schedule, manual run
+          esac
+          .github/scripts/changes.sh "$base" "$mode"
+          cat "$GITHUB_OUTPUT"
+
   actionlint:
+    needs: changes
+    if: needs.changes.outputs.workflows == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,6 +74,8 @@ jobs:
         run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
 
   shellcheck:
+    needs: changes
+    if: needs.changes.outputs.shell == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -47,6 +88,8 @@ jobs:
           docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 -x "${files[@]}"
 
   hadolint:
+    needs: changes
+    if: needs.changes.outputs.docker == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -60,6 +103,8 @@ jobs:
             hadolint --config .hadolint.yaml "${files[@]}"
 
   plugintool:
+    needs: changes
+    if: needs.changes.outputs.plugintool == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -86,12 +131,14 @@ jobs:
           "$RUNNER_TEMP/plugintool" actions --check
 
   go:
+    needs: changes
+    if: needs.changes.outputs.go != '[]'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        module: [server, tools/plugintool]
+        module: ${{ fromJSON(needs.changes.outputs.go) }}
     defaults:
       run:
         working-directory: ${{ matrix.module }}
@@ -118,6 +165,8 @@ jobs:
           "$(go env GOPATH)/bin/govulncheck" ./...
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     defaults:
@@ -231,6 +280,8 @@ jobs:
           fi
 
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -251,7 +302,7 @@ jobs:
 
   ci-ok:
     if: always()
-    needs: [actionlint, shellcheck, hadolint, plugintool, go, frontend, plan-images, images, e2e]
+    needs: [changes, actionlint, shellcheck, hadolint, plugintool, go, frontend, plan-images, images, e2e]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -260,9 +311,9 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          if echo "$NEEDS" | jq -e '[.[] | .result] | all(. == "success" or . == "skipped")' >/dev/null; then
-            # only the image smoke tests may be skipped (nothing to build)
-            echo "$NEEDS" | jq -e '[to_entries[] | select(.key != "images" and .value.result == "skipped")] | length == 0' >/dev/null
+          # skipped = not needed by this change (decided by the changes job, which must succeed)
+          if echo "$NEEDS" | jq -e '.changes.result == "success" and ([.[] | .result] | all(. == "success" or . == "skipped"))' >/dev/null; then
+            echo "ok"
           else
             echo "::error::a required job failed or was cancelled"; exit 1
           fi
