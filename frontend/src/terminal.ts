@@ -1,9 +1,15 @@
-import { Terminal, type ITheme } from '@xterm/xterm';
+import { useExtCss } from './ext-css';
+import { Terminal, type ITheme, type ILink } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
-import { wsUrl } from './api';
+import type { SearchAddon } from '@xterm/addon-search';
+import { api, wsUrl } from './api';
 import { on } from './state';
+import { tx } from './i18n-x';
+import { h, icon, contextMenu, toast, basename, dirname, join } from './util';
+import { openFile } from './editor';
 
+useExtCss();
 export function termTheme(): ITheme {
   const c = getComputedStyle(document.documentElement); const v = (n: string) => c.getPropertyValue(n).trim();
   return { background: v('--term-bg'), foreground: v('--term-fg'), cursor: v('--accent'), selectionBackground: v('--sel'),
@@ -19,11 +25,14 @@ export class SessionTerm {
   private term: Terminal; private fit = new FitAddon(); private ws: WebSocket | null = null;
   private shown = false; private disposed = false; private done = false; private retry?: number; private delay = 300; private ro: ResizeObserver;
   private gl: { dispose(): void } | null = null; private offTheme: () => void; private pendingFit = false;
-  constructor(public readonly sid: string, private onExit: (state: string, code: number) => void, private onConn: (ok: boolean) => void) {
+  constructor(public readonly sid: string, private cwd: string, private onExit: (state: string, code: number) => void, private onConn: (ok: boolean) => void) {
     this.el.className = 'term-el';
     this.term = new Terminal({ scrollback: 5000, fontFamily: TERM_FONT, fontSize: 13, cursorBlink: true, allowProposedApi: true, theme: termTheme(), convertEol: false });
     this.term.loadAddon(this.fit); this.term.loadAddon(new WebLinksAddon());
     this.term.open(this.el);
+    this.term.attachCustomKeyEventHandler((e) => this.key(e));
+    this.el.addEventListener('contextmenu', (e) => { e.preventDefault(); this.menu(e.clientX, e.clientY); });
+    this.term.registerLinkProvider({ provideLinks: (y, cb) => cb(this.fileLinks(y)) });
     this.term.onData((d) => this.send(enc.encode(d)));
     this.term.onBinary((d) => this.send(Uint8Array.from(d, (c) => c.charCodeAt(0))));
     this.term.onResize(({ cols, rows }) => { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ type: 'resize', cols, rows })); });
@@ -50,6 +59,74 @@ export class SessionTerm {
     } catch { this.gl = null; /* canvas/DOM renderer fallback */ }
   }
   focus(): void { this.term.focus(); }
+
+  // --- clipboard -------------------------------------------------------------------------
+  private copy(): void { const s = this.term.getSelection(); if (s) void navigator.clipboard?.writeText(s).catch(() => toast(tx('tm.clipDenied'), 'err')); }
+  private paste(): void { void navigator.clipboard?.readText().then((x) => { if (x) this.term.paste(x); }).catch(() => toast(tx('tm.clipDenied'), 'err')); }
+  private key(e: KeyboardEvent): boolean {
+    if (e.type !== 'keydown') return true; const mod = e.ctrlKey || e.metaKey; const k = e.key.toLowerCase();
+    if (mod && !e.shiftKey && !e.altKey && k === 'f') { e.preventDefault(); void this.openSearch(); return false; }
+    if (mod && e.shiftKey && k === 'c') { e.preventDefault(); this.copy(); return false; }
+    if (mod && e.shiftKey && k === 'v') { e.preventDefault(); this.paste(); return false; }
+    return true;
+  }
+  private menu(x: number, y: number): void {
+    contextMenu(x, y, [...(this.term.hasSelection() ? [{ label: tx('tm.copy') + '  Ctrl+Shift+C', run: () => this.copy() }] : []),
+      { label: tx('tm.paste') + '  Ctrl+Shift+V', run: () => this.paste() }, { label: tx('tm.selectAll'), run: () => this.term.selectAll() },
+      { label: '', sep: true, run: () => undefined }, { label: tx('tm.find') + '  Ctrl+F', run: () => void this.openSearch() }, { label: tx('tm.clear'), run: () => this.term.clear() }]);
+  }
+
+  // --- search (addon loaded on first use) ------------------------------------------------
+  private sa: SearchAddon | null = null; private bar: HTMLElement | null = null; private sInput!: HTMLInputElement; private sCount!: HTMLElement; private sCase = false; private sRe = false;
+  private async openSearch(): Promise<void> {
+    if (!this.sa) {
+      const { SearchAddon } = await import('@xterm/addon-search'); if (this.disposed) return; this.sa = new SearchAddon(); this.term.loadAddon(this.sa);
+      this.sa.onDidChangeResults(({ resultIndex, resultCount }) => { this.sCount.textContent = !this.sInput.value ? '' : resultCount ? tx('tm.matches', { i: resultIndex + 1, n: resultCount }) : tx('tm.noMatch'); this.sCount.classList.toggle('none', !!this.sInput.value && !resultCount); });
+      this.buildBar();
+    }
+    this.bar!.classList.remove('hidden'); this.sInput.focus(); this.sInput.select();
+  }
+  private find(dir: 1 | -1, incremental = false): void {
+    const q = this.sInput.value; if (!q) { this.sa?.clearDecorations(); this.sCount.textContent = ''; return; }
+    const o = { caseSensitive: this.sCase, regex: this.sRe, incremental, decorations: { matchOverviewRuler: '#888888', activeMatchColorOverviewRuler: '#4f8cff', matchBackground: '#5a6a2e', activeMatchBackground: '#c79a2c' } };
+    if (dir > 0) this.sa!.findNext(q, o); else this.sa!.findPrevious(q, o);
+  }
+  private closeSearch(): void { this.bar?.classList.add('hidden'); this.sa?.clearDecorations(); this.term.focus(); }
+  private buildBar(): void {
+    const tog = (txt: string, title: string, get: () => boolean, set: (v: boolean) => void) => { const b = h('button', { class: 'tsb-t', type: 'button', title, 'aria-label': title, 'aria-pressed': 'false' }, txt);
+      b.addEventListener('click', () => { set(!get()); b.classList.toggle('on', get()); b.setAttribute('aria-pressed', String(get())); this.find(1); this.sInput.focus(); }); return b; };
+    this.sInput = h('input', { class: 'tsb-in', placeholder: tx('tm.findPh'), 'aria-label': tx('tm.findAria'), spellcheck: 'false' });
+    this.sCount = h('span', { class: 'tsb-n dim' });
+    this.sInput.addEventListener('input', () => this.find(1, true));
+    this.sInput.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); this.find(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); } });
+    const ib = (n: string, title: string, f: () => void) => h('button', { class: 'ib', type: 'button', title, 'aria-label': title, onClick: f }, icon(n, 13));
+    this.bar = h('div', { class: 'tsb', role: 'search' }, this.sInput, tog('Aa', tx('tm.case'), () => this.sCase, (v) => { this.sCase = v; }), tog('.*', tx('tm.regex'), () => this.sRe, (v) => { this.sRe = v; }), this.sCount,
+      ib('up', tx('tm.prev'), () => this.find(-1)), ib('down', tx('tm.next'), () => this.find(1)), ib('x', tx('tm.closeFind'), () => this.closeSearch()));
+    this.el.append(this.bar);
+  }
+
+  // --- file:line:col links ---------------------------------------------------------------
+  private fileLinks(y: number): ILink[] {
+    const line = this.term.buffer.active.getLine(y - 1)?.translateToString(true); if (!line) return [];
+    const out: ILink[] = []; const re = /(?:^|[\s("'\[=])((?:\.{0,2}\/)?(?:[\w.@+~-]+\/)*[\w.@+-]*\.[A-Za-z0-9_+-]+):(\d+)(?::(\d+))?/g; let m: RegExpExecArray | null;
+    while ((m = re.exec(line))) {
+      const path = m[1]; const text = m[0].slice(m[0].indexOf(path)); const start = m.index + m[0].indexOf(path);
+      out.push({ range: { start: { x: start + 1, y }, end: { x: start + text.length, y } }, text, decorations: { underline: true, pointerCursor: true },
+        activate: () => void this.openAt(path, +m![2], m![3] ? +m![3] : 1) });
+    }
+    return out;
+  }
+  /** Resolve a path printed by a tool (relative to the session cwd, or absolute inside the container) to a workspace file. */
+  private async openAt(raw: string, line: number, col: number): Promise<void> {
+    const norm = (p: string) => { const o: string[] = []; for (const s of p.split('/')) { if (!s || s === '.') continue; if (s === '..') o.pop(); else o.push(s); } return o.join('/'); };
+    const cands: string[] = [];
+    if (raw.startsWith('/')) { const parts = norm(raw).split('/'); for (let i = 0; i < Math.min(parts.length, 4); i++) cands.push(parts.slice(i).join('/')); }
+    else cands.push(norm(join(this.cwd, raw)), norm(raw));
+    for (const c of [...new Set(cands)]) {
+      try { const es = await api.list(dirname(c)); if (es.some((e) => !e.dir && e.name === basename(c))) { await openFile(c, line, col); return; } } catch { /* try next */ }
+    }
+    toast(tx('tm.fileMissing', { path: raw }), 'err');
+  }
   private connect(): void {
     if (this.disposed || this.done) return;
     const ws = this.ws = new WebSocket(wsUrl(`/_/ws/sessions/${this.sid}`)); ws.binaryType = 'arraybuffer';

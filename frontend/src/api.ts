@@ -1,16 +1,20 @@
 import { t } from './i18n';
 
 export interface FsEntry { name: string; path: string; dir: boolean; size: number; mtime: number }
+export interface LangVersion { version: string; label?: string; installed: boolean; building: boolean; running: boolean; imageSizeMB: number; memLimitMB: number;
+  memUsedBytes: number; toolVersion?: string; isDefault: boolean }
 export interface LangInfo { id: string; name: string; icon: string; description: string; descriptionFr?: string; installed: boolean; building: boolean; running: boolean;
-  imageSizeMB: number; memLimitMB: number; memUsedBytes: number; extensions: string[]; version: string }
+  imageSizeMB: number; memLimitMB: number; memUsedBytes: number; extensions: string[]; version: string;
+  pluginId?: string; defaultVersion?: string; versions?: LangVersion[]; codemirror?: string }
 export interface SessionInfo { id: string; kind: 'run' | 'term'; lang: string; cwd: string; command: string; title: string;
   state: 'running' | 'exited' | 'killed' | 'oom' | 'error'; exitCode: number; startedAt: number; endedAt: number;
-  rssBytes: number; peakRssBytes: number; cpuPct: number; memLimitMB: number; pids: number[] }
+  rssBytes: number; peakRssBytes: number; cpuPct: number; memLimitMB: number; pids: number[]; version?: string }
 export interface ProcInfo { pid: number; ppid: number; pgid: number; comm: string; cmdline: string; rss: number; cpuPct: number; session: string; lang: string }
 export interface PortInfo { port: number; pid: number; comm: string; session: string; url: string }
 export interface Stats { memUsedBytes: number; memLimitBytes: number; hostMemTotalBytes: number; cpuCount: number; load1: number; coreRssBytes: number;
   langs: { id: string; running: boolean; memUsedBytes: number; memLimitMB: number }[]; diskWorkspaceBytes: number }
-export interface Detect { lang: string; cwd: string; command: string; project: boolean }
+export interface Detect { lang: string; cwd: string; command: string; project: boolean; version?: string; versionSource?: string; versionInstalled?: boolean;
+  versions?: (string | { version: string; label?: string; installed?: boolean })[] }
 export interface GrepHit { path: string; line: number; text: string }
 export interface LiveMsg { type: 'live'; stats: Stats; sessions: SessionInfo[]; ports: PortInfo[]; langs: LangInfo[] }
 
@@ -30,9 +34,9 @@ async function req(method: string, url: string, body?: unknown, raw = false): Pr
   }
   return r;
 }
-const json = async <T>(m: string, u: string, b?: unknown) => { const r = await req(m, u, b); return (r.status === 204 ? undefined : await r.json()) as T; };
-const q = (o: Record<string, string | number>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-const A = '/_/api';
+export const json = async <T>(m: string, u: string, b?: unknown) => { const r = await req(m, u, b); return (r.status === 204 ? undefined : await r.json()) as T; };
+export const q = (o: Record<string, string | number>) => Object.entries(o).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+export const A = '/_/api';
 
 export const api = {
   list: (path: string) => json<FsEntry[]>('GET', `${A}/fs/list?${q({ path })}`),
@@ -48,14 +52,10 @@ export const api = {
   search: (qq: string, limit = 200) => json<string[]>('GET', `${A}/fs/search?${q({ q: qq, limit })}`),
   grep: (qq: string, limit = 500) => json<GrepHit[]>('GET', `${A}/fs/grep?${q({ q: qq, limit })}`),
   langs: () => json<LangInfo[]>('GET', `${A}/langs`),
-  install: (id: string) => json<{ jobId: string }>('POST', `${A}/langs/${id}/install`),
-  uninstall: (id: string) => json<void>('POST', `${A}/langs/${id}/uninstall`),
-  startLang: (id: string) => json<void>('POST', `${A}/langs/${id}/start`),
-  stopLang: (id: string) => json<void>('POST', `${A}/langs/${id}/stop`),
-  langConfig: (id: string, memLimitMB: number) => json<void>('PUT', `${A}/langs/${id}/config`, { memLimitMB }),
-  detect: (path: string, lang?: string) => json<Detect>('GET', `${A}/detect?${q(lang ? { path, lang } : { path })}`),
-  createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
+  detect: (path: string, lang?: string, version?: string) => json<Detect>('GET', `${A}/detect?${q({ path, ...(lang ? { lang } : {}), ...(version ? { version } : {}) })}`),
+  createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; version?: string; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
   sessions: () => json<SessionInfo[]>('GET', `${A}/sessions`),
+  renameSession: (id: string, title: string) => json<SessionInfo>('PATCH', `${A}/sessions/${id}`, { title }),
   kill: (id: string) => json<void>('POST', `${A}/sessions/${id}/kill`),
   forget: (id: string) => json<void>('DELETE', `${A}/sessions/${id}`),
   restart: (id: string) => json<SessionInfo>('POST', `${A}/sessions/${id}/restart`),

@@ -57,6 +57,11 @@ const en = {
   'sb.memTitle': 'Container memory', 'sb.sessions_one': '{n} session', 'sb.sessions_other': '{n} sessions',
   'sb.tabs_one': '{n} tab', 'sb.tabs_other': '{n} tabs', 'sb.pos': 'Ln {line}, Col {col}', 'sb.sel': '({n} sel.)',
   'sb.live': 'live', 'sb.connecting': 'connecting…', 'sb.offline': 'offline',
+  'panel.plugins': 'Extensions', 'cmd.projectVersion': 'Change version for this project',
+  'run.version': 'Version', 'run.verTitle': 'Language version (release line)', 'run.useProject': 'Use for this project',
+  'run.useProjectTitle': 'Save this version in .alllang.json for this project', 'run.projSaved': 'Version saved for this project',
+  'run.src.request': 'selected', 'run.src.default': 'default', 'run.src.alllang.json': 'project', 'run.noVersions': 'No version available',
+  'run.verMissing': '{name} is not installed.', 'run.installVersion': 'Install {name}', 'tab.rename': 'Double-click to rename', 'sb.verTitle': 'Language version (click to change)',
 } as const;
 
 export type Key = keyof typeof en;
@@ -121,6 +126,11 @@ const fr: Record<Key, string> = {
   'sb.memTitle': 'Mémoire du conteneur', 'sb.sessions_one': '{n} session', 'sb.sessions_other': '{n} sessions',
   'sb.tabs_one': '{n} onglet', 'sb.tabs_other': '{n} onglets', 'sb.pos': 'Ln {line}, Col {col}', 'sb.sel': '({n} sél.)',
   'sb.live': 'live', 'sb.connecting': 'connexion…', 'sb.offline': 'hors ligne',
+  'panel.plugins': 'Extensions', 'cmd.projectVersion': 'Changer de version pour ce projet',
+  'run.version': 'Version', 'run.verTitle': 'Version du langage (release line)', 'run.useProject': 'Utiliser pour ce projet',
+  'run.useProjectTitle': 'Enregistrer cette version dans .alllang.json pour ce projet', 'run.projSaved': 'Version enregistrée pour ce projet',
+  'run.src.request': 'choisie', 'run.src.default': 'défaut', 'run.src.alllang.json': 'projet', 'run.noVersions': 'Aucune version disponible',
+  'run.verMissing': "{name} n'est pas installé.", 'run.installVersion': 'Installer {name}', 'tab.rename': 'Double-clic pour renommer', 'sb.verTitle': 'Version du langage (cliquer pour changer)',
 };
 
 const dicts: Record<Lang, Record<Key, string>> = { en, fr };
@@ -135,7 +145,7 @@ function detect(): Lang {
 export const lang: Lang = detect();
 document.documentElement.lang = lang;
 
-const fill = (s: string, v?: Vars) => v ? s.replace(/\{(\w+)\}/g, (m, k: string) => k in v ? String(v[k]) : m) : s;
+export const fill = (s: string, v?: Vars) => v ? s.replace(/\{(\w+)\}/g, (m, k: string) => k in v ? String(v[k]) : m) : s;
 /** Translate a key, interpolating `{name}` placeholders. */
 export const t = (key: Key, vars?: Vars): string => fill(dicts[lang][key], vars);
 /** Plural form: looks up `<base>_one` / `<base>_other`; `{n}` is filled automatically. */

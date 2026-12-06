@@ -7,18 +7,17 @@ import { t, lang, setLang, LANGS, type Lang } from './i18n';
 import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor } from './editor';
 import { mountTree, refreshTree, newFileHere, pickFolder } from './tree';
 import { mountSearch, focusSearch } from './panels/search';
-import { mountLangs } from './panels/langs';
 import { mountProcs, setProcsActive } from './panels/procs';
 import { mountPorts } from './panels/ports';
 import { mountBottom, toggleBottom, newTerminal, setCollapsed, isCollapsed } from './panels/bottom';
-import { mountRunbar, run, stop, rerun } from './panels/runbar';
+import { mountRunbar, run, stop, rerun, changeProjectVersion } from './panels/runbar';
 import { mountStatusbar } from './statusbar';
 import { quickOpen, commandPalette, type Cmd } from './palette';
 import { setShowPanel, type PanelId } from './layout';
 
 const app = document.getElementById('app')!;
 const root = document.documentElement;
-const PANELS: [PanelId, string, string][] = [['explorer', 'files', t('panel.explorer')], ['search', 'search', t('panel.search')], ['langs', 'box', t('panel.langs')], ['procs', 'cpu', t('panel.procs')], ['ports', 'plug', t('panel.ports')]];
+const PANELS: [PanelId, string, string][] = [['explorer', 'files', t('panel.explorer')], ['search', 'search', t('panel.search')], ['langs', 'box', t('panel.langs')], ['plugins', 'puzzle', t('panel.plugins')], ['procs', 'cpu', t('panel.procs')], ['ports', 'plug', t('panel.ports')]];
 const panelEls = {} as Record<PanelId, HTMLElement>; const actBtns = {} as Record<PanelId, HTMLElement>;
 let current: PanelId = store.get<PanelId>('panel', 'explorer'); let sideOpen = store.get('side.open', true);
 
@@ -39,7 +38,10 @@ const bottomEl = h('div'); const status = h('footer', { class: 'statusbar' });
 main.append(runbarEl, editorEl, sashH, bottomEl);
 app.append(act, sidebar, sashV, main, status);
 
+// heavy panels are loaded on first display to keep the initial bundle small
+const lazyPanels: Partial<Record<PanelId, () => Promise<(el: HTMLElement) => void>>> = { langs: () => import('./panels/langs').then((m) => m.mountLangs), plugins: () => import('./panels/plugins').then((m) => m.mountPlugins) };
 function showPanel(id: PanelId): void {
+  const lz = lazyPanels[id]; if (lz) { delete lazyPanels[id]; void lz().then((m) => m(panelEls[id])); }
   current = id; sideOpen = true; store.set('panel', id); store.set('side.open', true);
   for (const [p] of PANELS) { panelEls[p].classList.toggle('hidden', p !== id); actBtns[p].classList.toggle('on', p === id); }
   app.classList.remove('side-closed'); setProcsActive(id === 'procs');
@@ -50,7 +52,7 @@ function setTheme(t: 'dark' | 'light'): void { root.dataset.theme = t; store.set
 try { const t = localStorage.getItem('pg.theme'); if (t && t.startsWith('"')) localStorage.setItem('pg.theme', JSON.parse(t)); } catch { /* */ }
 
 setShowPanel(showPanel);
-mountTree(panelEls.explorer); mountSearch(panelEls.search); mountLangs(panelEls.langs); mountProcs(panelEls.procs); mountPorts(panelEls.ports);
+mountTree(panelEls.explorer); mountSearch(panelEls.search); mountProcs(panelEls.procs); mountPorts(panelEls.ports);
 mountRunbar(runbarEl); mountEditor(editorEl);
 const fit = () => window.dispatchEvent(new Event('resize'));
 mountBottom(bottomEl, fit); mountStatusbar(status);
@@ -71,6 +73,7 @@ const cmds: Cmd[] = [
   { id: 'term', label: t('cmd.newTerm'), run: () => void newTerminal('core') }, { id: 'bottom', label: t('cmd.toggleBottom'), keys: 'Ctrl+`', run: toggleBottom },
   { id: 'side', label: t('cmd.toggleSide'), keys: 'Ctrl+B', run: () => setSide(!sideOpen) },
   ...PANELS.filter(([id]) => id !== 'explorer' && id !== 'search').map(([id, , l]) => ({ id: 'p' + id, label: t('cmd.showPanel', { name: l }), run: () => showPanel(id) })),
+  { id: 'projver', label: t('cmd.projectVersion'), run: changeProjectVersion },
   { id: 'preview', label: t('cmd.preview'), run: () => openPreview('/') }, { id: 'licenses', label: t('act.licenses'), run: openLicenses }, { id: 'theme', label: t('act.themeAria'), run: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') },
   ...(Object.keys(LANGS) as Lang[]).map((l) => ({ id: 'lang-' + l, label: t('cmd.language', { name: LANGS[l] }), run: () => setLang(l) })),
 ];
@@ -92,4 +95,4 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('dragover', (e) => e.preventDefault()); window.addEventListener('drop', (e) => e.preventDefault());
 
 showPanel(current); if (!sideOpen) setSide(false);
-startLive(); void restoreTabs().then(focusEditor);
+startLive(); void import('./panels/firstrun').then((m) => m.maybeFirstRun()); void restoreTabs().then(focusEditor);

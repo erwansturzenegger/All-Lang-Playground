@@ -1,4 +1,4 @@
-import { api, type LangInfo, type PortInfo, type ProcInfo, type SessionInfo, type Stats, type LiveMsg, wsUrl } from './api';
+import { api, type LangInfo, type LangVersion, type PortInfo, type ProcInfo, type SessionInfo, type Stats, type LiveMsg, wsUrl } from './api';
 import { visible } from './util';
 import { lang } from './i18n';
 
@@ -29,10 +29,11 @@ function connect(): void {
   s.onclose = () => { if (ws === s) ws = null; state.ws = 'off'; emit('ws'); if (wantLive) { retry = window.setTimeout(connect, delay); delay = Math.min(delay * 2, 8000); } };
   s.onerror = () => s.close();
 }
+const mv = (a?: LangVersion[], b?: LangVersion[]) => a?.map((v) => { const o = b?.find((x) => x.version === v.version); return o ? { ...o, ...v, imageSizeMB: v.imageSizeMB || o.imageSizeMB, toolVersion: v.toolVersion || o.toolVersion, label: v.label || o.label } : v; }) ?? b;
 /** live langs lack imageSizeMB/version : keep previous values. */
 function mergeLangs(n: LangInfo[]): LangInfo[] {
   const old = new Map(state.langs.map((l) => [l.id, l]));
-  return n.map((l) => { const o = old.get(l.id); return o ? { ...o, ...l, imageSizeMB: l.imageSizeMB || o.imageSizeMB, version: l.version || o.version, description: l.description || o.description, descriptionFr: l.descriptionFr || o.descriptionFr, icon: l.icon || o.icon, name: l.name || o.name, extensions: l.extensions ?? o.extensions } : l; });
+  return n.map((l) => { const o = old.get(l.id); return o ? { ...o, ...l, imageSizeMB: l.imageSizeMB || o.imageSizeMB, version: l.version || o.version, description: l.description || o.description, descriptionFr: l.descriptionFr || o.descriptionFr, icon: l.icon || o.icon, name: l.name || o.name, extensions: l.extensions ?? o.extensions, versions: mv(l.versions, o.versions) } : l; });
 }
 export async function refreshLangs(): Promise<void> { try { state.langs = await api.langs(); emit('langs'); } catch { /* toast elsewhere */ } }
 export async function refreshSessions(): Promise<void> { try { state.sessions = await api.sessions(); emit('sessions'); } catch { /* */ } }
