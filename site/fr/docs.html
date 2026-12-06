@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr" data-copy="Copier" data-copied="Copié">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs - allLang Playground</title>
+<meta name="description" content="Installer, configurer, déployer derrière Caddy ou nginx, gérer les dépendances par langage et le proxy de ports.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/docs.html">
+<link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/docs.html">
+<link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/docs.html">
+<link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/docs.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
+<meta property="og:title" content="Docs - allLang Playground"><meta property="og:description" content="Installer, configurer, déployer derrière Caddy ou nginx, gérer les dépendances par langage et le proxy de ports.">
+<meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/fr/docs.html"><meta property="og:locale" content="fr_FR"><meta property="og:locale:alternate" content="en_US">
+<meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><a class="skip" href="#main">Aller au contenu</a>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="./"><img src="../assets/favicon.svg" alt="" width="22" height="22">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="./">Accueil</a><a href="docs.html" aria-current="page">Docs</a><a href="roadmap.html">Feuille de route</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+<div class="tools"><div class="lang" role="group" aria-label="Langue"><a href="../docs.html" hreflang="en" lang="en" aria-label="English">EN</a><span aria-current="true">FR</span></div>
+<button class="icon" id="theme" type="button" aria-label="Basculer thème sombre/clair"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header><main id="main"><div class="wrap">
+<div class="doc"><aside class="toc" aria-label="Sur cette page"><ul><li><a href="#install">Installation</a></li><li><a href="#config">Configuration</a></li><li><a href="#deploy">Déploiement</a></li><li><a href="#deps">Dépendances par langage</a></li><li><a href="#ports">Proxy de ports</a></li><li><a href="#memory">Mémoire</a></li><li><a href="#architecture">Architecture</a></li><li><a href="#addlang">Ajouter un langage</a></li></ul></aside>
+<article><h1>Documentation</h1><p class="lead">Tout pour faire tourner votre propre instance.</p>
+<h2 id="install">Installation</h2><p>Prérequis : Docker (Engine 24+, cgroup v2) et Docker Compose.</p><pre data-copy><code>git clone https://github.com/erwansturzenegger/All-Lang-Playground.git
+cd All-Lang-Playground
+cp .env.example .env
+# éditer .env : PG_PASSWORD (8+ caractères) et PG_SECRET (openssl rand -hex 32)
+make up            # build + démarre le core sur http://127.0.0.1:7000</code></pre><p>Après <code>make up</code>, ouvrez <code>http://127.0.0.1:7000</code>, connectez-vous et installez les langages depuis le panneau <strong>Langages</strong>. Préconstruisez avec <code>make langs</code> ou <code>make lang L=java</code>.</p><p>Autres commandes : <code>make down</code>, <code>make logs</code>, <code>make build</code>, <code>make dev</code> (frontend en watch + <code>go run</code>).</p>
+<h2 id="config">Configuration</h2><p>Toute la configuration passe par des variables d'environnement du core, en général dans <code>.env</code>.</p><div class="tbl"><table><thead><tr><th>Variable</th><th>Défaut</th><th>Rôle</th></tr></thead><tbody><tr><td><code>PG_ADDR</code></td><td><code>:7000</code></td><td>Adresse d'écoute HTTP</td></tr><tr><td><code>PG_PASSWORD</code></td><td>(empty)</td><td>Mot de passe. Le core refuse de démarrer sous 8 caractères sauf avec <code>PG_INSECURE=1</code>.</td></tr><tr><td><code>PG_SECRET</code></td><td><code>random at boot</code></td><td>Clé HMAC des cookies de session. À fixer pour garder les sessions après un redémarrage.</td></tr><tr><td><code>PG_DOMAIN</code></td><td>(empty)</td><td>ex. <code>code.example.com</code>. Active le mode <code>8080.code.example.com</code> pour les ports.</td></tr><tr><td><code>PG_WORKSPACE</code></td><td><code>/workspace</code></td><td>Racine des fichiers</td></tr><tr><td><code>PG_LANGS_DIR</code></td><td><code>/app/langs</code></td><td>Catalogue et Dockerfiles</td></tr><tr><td><code>PG_CORE_CONTAINER</code></td><td><code>pg-core</code></td><td>Nom du conteneur core (pour <code>--network</code>/<code>--pid container:</code>)</td></tr><tr><td><code>PG_WORKSPACE_VOLUME</code></td><td><code>alllang-workspace</code></td><td>Volume Docker du workspace</td></tr><tr><td><code>PG_CACHE_VOLUME</code></td><td><code>alllang-cache</code></td><td>Volume Docker des caches</td></tr><tr><td><code>PG_IDLE_STOP_MIN</code></td><td><code>10</code></td><td>Minutes d'inactivité avant suppression du conteneur d'un langage</td></tr><tr><td><code>PG_INSECURE</code></td><td>(unset)</td><td>Dev local uniquement : autorise un mot de passe vide ou faible</td></tr><tr><td><code>PG_JVM_OPTS</code></td><td>(see docs)</td><td>Surcharge des options JVM de <code>jrun</code></td></tr><tr><td><code>PG_STATIC_DIR</code></td><td>(empty)</td><td>Sert l'UI depuis un dossier au lieu de la copie embarquée (dev)</td></tr></tbody></table></div>
+<h2 id="deploy">Déploiement</h2><p>Placez le core derrière un reverse proxy HTTPS. Des fichiers prêts à l'emploi sont dans le dépôt : <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/deploy/Caddyfile">deploy/Caddyfile</a> et <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/deploy/nginx.conf">deploy/nginx.conf</a>. Les WebSockets et le streaming ne doivent pas être bufferisés.</p><h3>Caddy</h3><pre data-copy><code>code.example.com, *.code.example.com {
+	reverse_proxy 127.0.0.1:7000 {
+		flush_interval -1          # no buffering: terminals, logs
+		transport http {
+			read_timeout 0           # long-lived WebSockets
+		}
+	}
+}</code></pre><h3>nginx</h3><pre data-copy><code>map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 443 ssl http2;
+    server_name code.example.com *.code.example.com;
+    ssl_certificate     /etc/ssl/code.example.com/fullchain.pem;
+    ssl_certificate_key /etc/ssl/code.example.com/privkey.pem;
+    client_max_body_size 200m;
+
+    location / {
+        proxy_pass http://127.0.0.1:7000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+}</code></pre><p>Mode sous-domaine : définissez <code>PG_DOMAIN</code> et prévoyez un DNS plus un certificat wildcard (challenge DNS) pour <code>*.code.example.com</code>. Sans wildcard, seul le mode chemin (<code>/8080/</code>) fonctionne.</p>
+<h2 id="deps">Dépendances par langage</h2><p>Règle : si un fichier marqueur (<code>pom.xml</code>, <code>package.json</code>, <code>Cargo.toml</code>...) existe en remontant les dossiers, la commande projet s'exécute dans le dossier du marqueur ; sinon, le fichier est exécuté seul. Un fichier <code>.alllang.json</code> (<code>{"lang":"java","command":"..."}</code>) dans un dossier force la commande. Les caches vivent sous <code>/cache</code> et persistent.</p><div class="tbl"><table><thead><tr><th>Langage</th><th>Fichier seul</th><th>Projet (marqueur → commande)</th><th>Caches</th></tr></thead><tbody><tr><td>Java / Kotlin</td><td><code>jrun F.java</code> (JBang) : <code>//DEPS group:artifact:version</code> en tête de fichier ; les jars d'un dossier <code>lib/</code> voisin sont ajoutés au classpath</td><td><code>pom.xml</code> → Maven, <code>build.gradle</code> → Gradle wrapper</td><td>jbang, m2</td></tr><tr><td>Python</td><td><code>uv run f.py</code>, dépendances inline PEP 723 (<code># /// script</code>)</td><td><code>pyproject.toml</code> → <code>uv run {file}</code></td><td>uv</td></tr><tr><td>Node</td><td><code>node</code> / <code>tsx</code></td><td><code>package.json</code> → <code>npm start</code></td><td>npm, pnpm</td></tr><tr><td>Bun / Deno</td><td><code>bun f</code> / <code>deno run -A f</code> (imports <code>npm:</code>, <code>jsr:</code>)</td><td><code>package.json</code> → <code>bun run start</code>; <code>deno.json</code> → <code>deno task start</code></td><td>bun, deno</td></tr><tr><td>Go</td><td><code>go run f.go</code></td><td><code>go.mod</code> → <code>go run .</code></td><td>go</td></tr><tr><td>Rust</td><td><code>rustc -O</code> puis exécution</td><td><code>Cargo.toml</code> → <code>cargo run</code></td><td>cargo, cargo-target</td></tr><tr><td>C / C++</td><td><code>gcc</code> / <code>g++ -std=c++20</code></td><td><code>CMakeLists.txt</code>, <code>Makefile</code></td><td>-</td></tr><tr><td>PHP</td><td><code>php f.php</code></td><td><code>composer.json</code> → <code>composer install &amp;&amp; php {file}</code></td><td>composer</td></tr><tr><td>Ruby</td><td><code>ruby f.rb</code></td><td><code>Gemfile</code> → <code>bundle exec ruby {file}</code></td><td>gem</td></tr><tr><td>.NET</td><td><code>csrun f.cs</code></td><td><code>*.csproj</code> → <code>dotnet run</code></td><td>nuget</td></tr><tr><td>Lua</td><td><code>lua f.lua</code></td><td>-</td><td>-</td></tr></tbody></table></div>
+<h2 id="ports">Proxy de ports</h2><p><strong>Par chemin</strong> : <code>https://code.example.com/8080/</code>. Le préfixe est retiré et l'en-tête <code>X-Forwarded-Prefix</code> ajouté. Les apps qui génèrent des chemins absolus (<code>/static/app.js</code>) peuvent casser ; un repli basé sur le <code>Referer</code> en rattrape une partie.</p><p><strong>Par sous-domaine</strong> (si <code>PG_DOMAIN</code> est défini) : <code>https://8080.code.example.com/</code>. Aucune réécriture, compatible avec toutes les apps.</p><p>Le proxy de ports est protégé par la même authentification que l'IDE.</p>
+<h2 id="memory">Mémoire</h2><div class="tbl"><table><thead><tr><th>Mécanisme</th><th>Effet</th></tr></thead><tbody><tr><td><code>mem_limit: 256m</code> sur le core</td><td>le core lui-même consomme ~10 Mo</td></tr><tr><td><code>--memory</code> par langage (réglable dans l'UI)</td><td>limite noyau ; un run qui la dépasse est tué, état <code>OOM</code>, le conteneur survit</td></tr><tr><td>Limite par run (champ « Mo » de la barre de run)</td><td>watchdog 1 s sur la RSS cumulée de la session</td></tr><tr><td>Arrêt après inactivité (<code>PG_IDLE_STOP_MIN</code>, 10 min)</td><td>le conteneur du langage est supprimé, les caches restent</td></tr><tr><td>JVM</td><td><code>jrun</code> lance avec <code>-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75</code> (surchargeable via <code>PG_JVM_OPTS</code>)</td></tr></tbody></table></div>
+<h2 id="architecture">Architecture</h2><p>Le core sert l'UI, l'API REST, les WebSockets et le proxy de ports, et pilote Docker via le socket. Chaque langage est un conteneur annexe lancé avec <code>--network container:pg-core</code>, <code>--pid container:pg-core</code> et <code>--memory N</code>.</p><div class="arch"><svg viewBox="0 0 760 400" role="img" aria-labelledby="archT archD">
+<title id="archT">Schéma d'architecture</title><desc id="archD">Le navigateur atteint pg-core via un reverse proxy. pg-core pilote Docker pour créer un conteneur annexe par langage, partageant ses espaces réseau et PID.</desc>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="b" x="10" y="20" width="130" height="54" rx="8"/><text class="t" x="75" y="52" text-anchor="middle">Navigateur</text>
+<rect class="b" x="215" y="20" width="150" height="54" rx="8"/><text class="t" x="290" y="45" text-anchor="middle">Reverse proxy</text><text class="s" x="290" y="62" text-anchor="middle">Caddy / nginx</text>
+<path class="ln" d="M140 47H213" marker-end="url(#ar)"/><text class="s" x="177" y="40" text-anchor="middle">HTTPS</text>
+<path class="ln" d="M365 47H438" marker-end="url(#ar)"/>
+<rect class="core" x="440" y="10" width="310" height="140" rx="10"/>
+<text class="t" x="460" y="36">pg-core :7000</text><text class="s" x="460" y="54">un binaire Go statique, ~10 Mo de RAM</text>
+<text class="s" x="460" y="78">UI embarquée + API REST + WebSockets</text><text class="s" x="460" y="96">proxy de ports  /8080/  ou  8080.domaine</text><text class="s" x="460" y="114">pilote Docker via docker.sock</text><text class="s" x="460" y="132">volumes : /workspace, /cache</text>
+<path class="ln dash" d="M595 150V196"/>
+<path class="ln" d="M120 196H700"/><path class="ln" d="M120 196V222M400 196V222M700 196V222" marker-end="url(#ar)"/>
+<text class="s" x="595" y="186" text-anchor="end">créés à la demande</text>
+<rect class="b" x="30" y="224" width="180" height="62" rx="8"/><text class="t" x="120" y="250" text-anchor="middle">alllang-sc-java</text><text class="s" x="120" y="269" text-anchor="middle">--memory 1024m</text>
+<rect class="b" x="310" y="224" width="180" height="62" rx="8"/><text class="t" x="400" y="250" text-anchor="middle">alllang-sc-python</text><text class="s" x="400" y="269" text-anchor="middle">--memory 256m</text>
+<rect class="b" x="590" y="224" width="180" height="62" rx="8"/><text class="t" x="680" y="250" text-anchor="middle">alllang-sc-node ...</text><text class="s" x="680" y="269" text-anchor="middle">--memory N</text>
+<text class="s" x="10" y="322">--network container:pg-core  même localhost : /8080/ marche direct</text>
+<text class="s" x="10" y="342">--pid container:pg-core      le core voit et tue tous les processus</text>
+<text class="s" x="10" y="362">--memory N                   vraie limite RAM noyau par langage</text>
+<text class="s" x="10" y="388">Arrêt auto après 10 min d'inactivité ; les caches restent.</text>
+</svg></div><p style="margin-top:1em">Le contrat REST/WebSocket complet et le format du catalogue sont dans <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/docs/ARCHITECTURE.md">docs/ARCHITECTURE.md</a>.</p>
+<h2 id="addlang">Ajouter un langage</h2><ol class="tight"><li><code>langs/&lt;id&gt;/Dockerfile</code> : base officielle Debian bookworm (slim), <code>bash git curl ca-certificates procps</code>, caches vers <code>/cache/&lt;outil&gt;</code>, <code>WORKDIR /workspace</code>, pas d'<code>ENTRYPOINT</code>/<code>CMD</code> bloquant.</li><li>Une entrée dans <code>langs/catalog.json</code> (<code>id, name, icon, description, defaultMemMB, extensions, versionCmd, env, fileRun, projectRun, shell</code> ; placeholders <code>{file} {name} {path} {dir}</code>).</li><li><code>make lang L=&lt;id&gt;</code>, puis testez depuis l'UI. Voir <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</li></ol>
+</article></div></div></main><footer><div class="wrap"><span>Licence MIT. Non affilié aux éditeurs des langages et outils cités ; noms et logos appartiennent à leurs propriétaires.</span><nav aria-label="Footer"><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Code source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Sécurité</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">Licence</a></nav></div></footer><script src="../assets/app.js" defer></script></body></html>
