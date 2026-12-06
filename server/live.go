@@ -57,7 +57,7 @@ func (h *liveHub) remove(c *liveClient) {
 	h.mu.Unlock()
 }
 
-// loop : un seul ticker ; se termine dès qu'il n'y a plus de client.
+// loop: a single ticker; exits as soon as there is no client left.
 func (h *liveHub) loop(a *App) {
 	t := time.NewTicker(liveInterval)
 	defer t.Stop()
@@ -78,7 +78,7 @@ func (h *liveHub) loop(a *App) {
 	}
 }
 
-// push dépose b ; si le client est en retard, on remplace l'ancien message.
+// push stores b; if the client is lagging, the old message is replaced.
 func push(c *liveClient, b []byte) {
 	for {
 		select {
@@ -112,7 +112,7 @@ func registerLive(mux *http.ServeMux, a *App) {
 			return nil
 		})
 		done := make(chan struct{})
-		go func() { // lecteur : détecte la fermeture
+		go func() { // reader: detects closure
 			defer close(done)
 			for {
 				if _, _, err := conn.ReadMessage(); err != nil {

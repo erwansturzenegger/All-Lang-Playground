@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-// Accès direct à l'API Docker Engine (socket unix) : évite un process client `docker exec` par session.
+// Direct access to the Docker Engine API (unix socket): avoids a `docker exec` client process per session.
 
 func dockerSockPath() (string, error) {
 	h := os.Getenv("DOCKER_HOST")
@@ -81,7 +81,7 @@ type hijacked struct {
 
 func (h *hijacked) Read(p []byte) (int, error) { return h.r.Read(p) }
 
-// engineExec crée un exec TTY dans le conteneur et renvoie le flux brut.
+// engineExec creates a TTY exec in the container and returns the raw stream.
 func engineExec(container string, cmd, env []string, wd string, cols, rows int) (string, io.ReadWriteCloser, error) {
 	var cr struct{ Id string }
 	err := apiDo("POST", "/containers/"+container+"/exec", map[string]any{

@@ -26,7 +26,7 @@ var portsCache struct {
 	list []PortInfo
 }
 
-// listPorts : sockets TCP en LISTEN (hors port du core), cache 1 s.
+// listPorts: TCP sockets in LISTEN state (excluding the core port), 1 s cache.
 func (a *App) listPorts() []PortInfo {
 	c := &portsCache
 	c.mu.Lock()
@@ -53,7 +53,7 @@ func (a *App) listPorts() []PortInfo {
 		idx[ino] = len(res)
 		res = append(res, PortInfo{Port: port, URL: "/" + strconv.Itoa(port) + "/"})
 	}
-	// un inode LISTEN dupliqué (tcp+tcp6 même port) : l'un des deux suffit mais on les cherche tous
+	// a duplicated LISTEN inode (tcp+tcp6, same port): either is enough but we look up all of them
 	if len(idx) > 0 {
 		remaining := len(idx)
 		procs := ScanProcs()

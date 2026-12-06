@@ -36,7 +36,8 @@
       "id": "bun",
       "name": "Bun",
       "icon": "🥟",
-      "description": "Bun (runtime, bundler, gestionnaire de paquets)",
+      "description": "Bun (runtime, bundler, package manager)",
+      "description_fr": "Bun (runtime, bundler, gestionnaire de paquets)",
       "defaultMemMB": 512,
       "extensions": [
         ".js",
@@ -64,7 +65,8 @@
       "id": "deno",
       "name": "Deno",
       "icon": "🦕",
-      "description": "Deno (TS natif, imports npm:/jsr:)",
+      "description": "Deno (native TS, npm:/jsr: imports)",
+      "description_fr": "Deno (TS natif, imports npm:/jsr:)",
       "defaultMemMB": 512,
       "extensions": [
         ".ts",
@@ -90,7 +92,8 @@
       "id": "python",
       "name": "Python 3.13",
       "icon": "🐍",
-      "description": "Python 3.13 + uv + pip (PEP 723 pour les dependances inline)",
+      "description": "Python 3.13 + uv + pip (PEP 723 for inline dependencies)",
+      "description_fr": "Python 3.13 + uv + pip (PEP 723 pour les dependances inline)",
       "defaultMemMB": 512,
       "extensions": [
         ".py"
@@ -142,7 +145,8 @@
       "id": "go",
       "name": "Go 1.23",
       "icon": "🐹",
-      "description": "Go 1.23 (GOPATH/cache dans /cache/go)",
+      "description": "Go 1.23 (GOPATH/cache in /cache/go)",
+      "description_fr": "Go 1.23 (GOPATH/cache dans /cache/go)",
       "defaultMemMB": 768,
       "extensions": [
         ".go"
@@ -166,7 +170,8 @@
       "id": "rust",
       "name": "Rust",
       "icon": "🦀",
-      "description": "rustc + cargo (stable), target partage dans /cache",
+      "description": "rustc + cargo (stable), shared target in /cache",
+      "description_fr": "rustc + cargo (stable), target partage dans /cache",
       "defaultMemMB": 1536,
       "extensions": [
         ".rs"
@@ -264,7 +269,8 @@
       "id": "dotnet",
       "name": ".NET 8",
       "icon": "🟣",
-      "description": "SDK .NET 8 (C#) ; .cs isole via csrun",
+      "description": ".NET 8 SDK (C#); single .cs files via csrun",
+      "description_fr": "SDK .NET 8 (C#) ; .cs isole via csrun",
       "defaultMemMB": 1024,
       "extensions": [
         ".cs"
@@ -289,7 +295,8 @@
       "id": "lua",
       "name": "Lua 5.4",
       "icon": "🌙",
-      "description": "Lua 5.4 (ultra leger)",
+      "description": "Lua 5.4 (ultra lightweight)",
+      "description_fr": "Lua 5.4 (ultra leger)",
       "defaultMemMB": 128,
       "extensions": [
         ".lua"

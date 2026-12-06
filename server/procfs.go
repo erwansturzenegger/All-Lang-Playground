@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// ProcInfo décrit un processus Linux lu depuis /proc.
+// ProcInfo describes a Linux process read from /proc.
 type ProcInfo struct {
 	Pid       int     `json:"pid"`
 	Ppid      int     `json:"ppid"`
@@ -27,7 +27,7 @@ type ProcInfo struct {
 const (
 	clkTck       = 100.0
 	scanCacheTTL = 500 * time.Millisecond
-	metaRetries  = 4 // relectures de environ/cmdline (exec tardif de docker exec)
+	metaRetries  = 4 // re-reads of environ/cmdline (late exec of docker exec)
 )
 
 var pageSize = uint64(os.Getpagesize())
@@ -55,8 +55,8 @@ type scanner struct {
 
 var scanState scanner
 
-// ScanProcs retourne la liste des processus (cache 500 ms). Le slice retourné
-// est partagé : ne pas le modifier.
+// ScanProcs returns the process list (500 ms cache). The returned slice
+// is shared: do not modify it.
 func ScanProcs() []ProcInfo {
 	s := &scanState
 	s.mu.Lock()
@@ -208,7 +208,7 @@ func (s *scanner) loadMeta(m *procMeta, base string) {
 	}
 }
 
-// readFile lit au plus max octets dans buf (réutilisé).
+// readFile reads at most max bytes into buf (reused).
 func readFile(buf []byte, path string, max int) ([]byte, bool) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -246,7 +246,7 @@ func atoU(b []byte) uint64 {
 	return v
 }
 
-// KillPids envoie sig à chaque pid.
+// KillPids sends sig to each pid.
 func KillPids(pids []int, sig syscall.Signal) {
 	for _, p := range pids {
 		if p > 1 {

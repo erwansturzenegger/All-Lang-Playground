@@ -5,7 +5,8 @@ import { indentOnInput, bracketMatching, foldGutter, foldKeymap, syntaxHighlight
 import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, completeAnyWord } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
 import { tags as t } from '@lezer/highlight';
-import { api, ApiError } from './api';
+import { api, ApiError, errText } from './api';
+import { t as tr } from './i18n';
 import { h, icon, basename, debounce, store, toast, contextMenu, fileBadge } from './util';
 import { loadLanguage, langLabel } from './languages';
 import { createPreview, type Preview } from './panels/preview';
@@ -78,8 +79,8 @@ function extensions(lang: Compartment): Extension[] {
 export function mountEditor(root: HTMLElement): void {
   tabBar = h('div', { class: 'tabs', role: 'tablist' });
   holder = h('div', { class: 'cm-holder' });
-  empty = h('div', { class: 'empty-editor' }, h('div', { class: 'logo' }, icon('term', 40)), h('div', null, 'Ouvrez un fichier depuis l\'explorateur'),
-    h('div', { class: 'hint' }, 'Ctrl+P ouvrir · Ctrl+Shift+P commandes · Ctrl+Entrée exécuter · Ctrl+` terminal'));
+  empty = h('div', { class: 'empty-editor' }, h('div', { class: 'logo' }, icon('term', 40)), h('div', null, tr('editor.empty')),
+    h('div', { class: 'hint' }, tr('editor.hint')));
   host = h('div', { class: 'editor-host' }, holder, empty);
   root.append(tabBar, host);
   view = new EditorView({ parent: holder, state: EditorState.create({ doc: '', extensions: [] }) });
@@ -116,8 +117,8 @@ export async function openFile(path: string, line?: number): Promise<void> {
   let tab = tabs.find((x) => x.kind === 'file' && x.path === path);
   if (!tab) {
     let text: string;
-    try { text = await api.read(path); } catch (e) { toast(e instanceof ApiError && e.status === 413 ? 'Fichier trop volumineux (> 5 Mo)' : `Ouverture impossible : ${(e as Error).message}`, 'err'); return; }
-    if (text.includes('\0')) { toast('Fichier binaire : ouverture refusée', 'err'); return; }
+    try { text = await api.read(path); } catch (e) { toast(e instanceof ApiError && e.status === 413 ? tr('err.tooBig') : tr('err.openFailed', { err: errText(e) }), 'err'); return; }
+    if (text.includes('\0')) { toast(tr('err.binary'), 'err'); return; }
     const lang = new Compartment(); const state = EditorState.create({ doc: text, extensions: extensions(lang) });
     tab = { id: 'f:' + path, kind: 'file', path, title: basename(path), dirty: false, state, saved: state.doc, lang };
     tabs.push(tab); fire('tabs');
@@ -134,7 +135,7 @@ export function openPreview(url: string): void {
   let tab = tabs.find((x) => x.kind === 'preview');
   if (!tab) {
     const preview = createPreview(); host.append(preview.el);
-    tab = { id: 'preview', kind: 'preview', path: '', title: 'Preview', dirty: false, preview, lang: new Compartment() };
+    tab = { id: 'preview', kind: 'preview', path: '', title: tr('preview.title'), dirty: false, preview, lang: new Compartment() };
     tabs.push(tab); fire('tabs');
   }
   tab.preview!.load(url); activate(tab);
@@ -142,7 +143,7 @@ export function openPreview(url: string): void {
 export async function save(tab: Tab | null = active): Promise<boolean> {
   if (!tab || tab.kind !== 'file') return true;
   const doc = tab === active ? view.state.doc : tab.state!.doc;
-  try { await api.write(tab.path, doc.toString()); } catch (e) { toast(`Échec sauvegarde ${tab.title} : ${(e as Error).message}`, 'err'); return false; }
+  try { await api.write(tab.path, doc.toString()); } catch (e) { toast(tr('err.saveFailed', { name: tab.title, err: errText(e) }), 'err'); return false; }
   tab.saved = doc; tab.dirty = tab === active ? !view.state.doc.eq(doc) : false; renderTabs(); fire('saved'); return true;
 }
 export async function saveAll(): Promise<void> { for (const x of tabs) if (x.dirty) await save(x); }
@@ -150,7 +151,7 @@ export async function saveAll(): Promise<void> { for (const x of tabs) if (x.dir
 export async function closeTab(tab: Tab, force = false): Promise<void> {
   if (tab.dirty && !force) {
     const { confirmDlg } = await import('./util');
-    if (!await confirmDlg(`${tab.title} a des modifications non enregistrées. Fermer sans sauvegarder ?`, 'Fermer', true)) return;
+    if (!await confirmDlg(tr('confirm.unsaved', { name: tab.title }), tr('common.close'), true)) return;
   }
   const i = tabs.indexOf(tab); if (i < 0) return;
   tabs.splice(i, 1); tab.preview?.dispose(); tab.preview?.el.remove();
@@ -177,22 +178,22 @@ export async function restoreTabs(): Promise<void> {
 let dragId = '';
 function renderTabs(): void {
   tabBar.replaceChildren(...tabs.map((tb) => {
-    const el = h('div', { class: 'tab' + (tb === active ? ' active' : '') + (tb.dirty ? ' dirty' : ''), role: 'tab', 'aria-selected': tb === active ? 'true' : 'false', draggable: 'true', tabindex: '0', title: tb.path || 'Preview',
+    const el = h('div', { class: 'tab' + (tb === active ? ' active' : '') + (tb.dirty ? ' dirty' : ''), role: 'tab', 'aria-selected': tb === active ? 'true' : 'false', draggable: 'true', tabindex: '0', title: tb.path || tr('preview.title'),
       onClick: () => activate(tb),
       onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') activate(tb); },
       onAuxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); void closeTab(tb); } },
       onMousedown: (e: MouseEvent) => { if (e.button === 1) e.preventDefault(); },
       onContextmenu: (e: MouseEvent) => { e.preventDefault(); contextMenu(e.clientX, e.clientY, [
-        { label: 'Fermer', run: () => void closeTab(tb) },
-        { label: 'Fermer les autres', run: () => { for (const o of tabs.filter((x) => x !== tb)) void closeTab(o); } },
-        { label: 'Tout fermer', run: () => { for (const o of [...tabs]) void closeTab(o); } }]); },
+        { label: tr('common.close'), run: () => void closeTab(tb) },
+        { label: tr('tab.closeOthers'), run: () => { for (const o of tabs.filter((x) => x !== tb)) void closeTab(o); } },
+        { label: tr('tab.closeAll'), run: () => { for (const o of [...tabs]) void closeTab(o); } }]); },
       onDragstart: (e: DragEvent) => { dragId = tb.id; e.dataTransfer?.setData('text/x-tab', tb.id); },
       onDragover: (e: DragEvent) => { if (dragId) e.preventDefault(); },
       onDrop: (e: DragEvent) => { if (!dragId || dragId === tb.id) return; e.preventDefault(); const from = tabs.findIndex((x) => x.id === dragId), to = tabs.indexOf(tb);
         const [m] = tabs.splice(from, 1); tabs.splice(to, 0, m); dragId = ''; renderTabs(); persist(); },
       onDragend: () => { dragId = ''; },
     }, tb.kind === 'file' ? fileBadge(tb.title) : icon('globe', 13), h('span', { class: 'tt' }, tb.title),
-      h('button', { class: 'tx', 'aria-label': 'Fermer', tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); void closeTab(tb); } }, h('span', { class: 'dot' }), icon('x', 12)));
+      h('button', { class: 'tx', 'aria-label': tr('common.close'), tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); void closeTab(tb); } }, h('span', { class: 'dot' }), icon('x', 12)));
     return el;
   }));
   tabBar.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -1,16 +1,20 @@
-import { api, type FsEntry } from './api';
+import { api, errText, type FsEntry } from './api';
+import { t } from './i18n';
 import { h, icon, iconBtn, fileBadge, toast, confirmDlg, promptDlg, contextMenu, basename, dirname, join, store, progressToast } from './util';
 import { openFile, closePath, renamePath } from './editor';
 import { newTerminal } from './panels/bottom';
 
-const EXAMPLES: Record<string, string> = {
-  'examples/hello.js': 'const name = process.argv[2] ?? "monde";\nconsole.log(`Bonjour, ${name} !`);\n',
-  'examples/hello.py': 'import sys\n\nname = sys.argv[1] if len(sys.argv) > 1 else "monde"\nprint(f"Bonjour, {name} !")\n',
-  'examples/Hello.java': 'public class Hello {\n    public static void main(String[] args) {\n        System.out.println("Bonjour, monde !");\n    }\n}\n',
-  'examples/hello.go': 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Bonjour, monde !")\n}\n',
-  'examples/hello.rs': 'fn main() {\n    println!("Bonjour, monde !");\n}\n',
-  'examples/hello.c': '#include <stdio.h>\n\nint main(void) {\n    printf("Bonjour, monde !\\n");\n    return 0;\n}\n',
-};
+function examples(): Record<string, string> {
+  const G = t('example.greeting'), W = t('example.world'), B = t('example.bang'); const hi = `${G}, ${W}${B}`;
+  return {
+    'examples/hello.js': `const name = process.argv[2] ?? "${W}";\nconsole.log(\`${G}, \${name}${B}\`);\n`,
+    'examples/hello.py': `import sys\n\nname = sys.argv[1] if len(sys.argv) > 1 else "${W}"\nprint(f"${G}, {name}${B}")\n`,
+    'examples/Hello.java': `public class Hello {\n    public static void main(String[] args) {\n        System.out.println("${hi}");\n    }\n}\n`,
+    'examples/hello.go': `package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("${hi}")\n}\n`,
+    'examples/hello.rs': `fn main() {\n    println!("${hi}");\n}\n`,
+    'examples/hello.c': `#include <stdio.h>\n\nint main(void) {\n    printf("${hi}\\n");\n    return 0;\n}\n`,
+  };
+}
 const cache = new Map<string, FsEntry[]>();
 const expanded = new Set<string>(store.get<string[]>('tree.open', ['']));
 let selected = ''; let treeEl: HTMLElement; let rootEl: HTMLElement; let welcome: HTMLElement;
@@ -18,7 +22,7 @@ const loading = new Set<string>();
 
 async function load(dir: string): Promise<void> {
   if (loading.has(dir)) return; loading.add(dir);
-  try { cache.set(dir, await api.list(dir)); } catch (e) { toast(`Lecture de "${dir || '/'}" : ${(e as Error).message}`, 'err'); expanded.delete(dir); }
+  try { cache.set(dir, await api.list(dir)); } catch (e) { toast(t('err.readDir', { dir: dir || '/', err: errText(e) }), 'err'); expanded.delete(dir); }
   finally { loading.delete(dir); }
 }
 export async function refreshTree(dir?: string): Promise<void> {
@@ -57,22 +61,22 @@ async function toggle(p: string): Promise<void> {
   store.set('tree.open', [...expanded]); render();
 }
 async function newEntry(dir: string, isDir: boolean): Promise<void> {
-  const n = await promptDlg(isDir ? 'Nom du nouveau dossier' : 'Nom du nouveau fichier'); if (!n?.trim()) return;
+  const n = await promptDlg(t(isDir ? 'tree.newFolderName' : 'tree.newFileName')); if (!n?.trim()) return;
   const p = join(dir, n.trim());
-  try { if (isDir) await api.mkdir(p); else await api.write(p, ''); } catch (e) { toast((e as Error).message, 'err'); return; }
+  try { if (isDir) await api.mkdir(p); else await api.write(p, ''); } catch (e) { toast(errText(e), 'err'); return; }
   expanded.add(dir); await load(dir); if (!isDir) { for (let d = dirname(p); d; d = dirname(d)) expanded.add(d); await refreshTree(); await openFile(p); } else { await load(dir); expanded.add(p); await load(p); }
   selected = p; render();
 }
 async function rename(e: FsEntry): Promise<void> {
-  const n = await promptDlg('Renommer', e.name); if (!n?.trim() || n === e.name) return;
+  const n = await promptDlg(t('tree.rename'), e.name); if (!n?.trim() || n === e.name) return;
   const to = join(dirname(e.path), n.trim());
-  try { await api.rename(e.path, to); } catch (x) { toast((x as Error).message, 'err'); return; }
+  try { await api.rename(e.path, to); } catch (x) { toast(errText(x), 'err'); return; }
   renamePath(e.path, to); selected = to; cache.delete(e.path); await refreshTree(dirname(e.path));
 }
 async function del(e: FsEntry): Promise<void> {
-  if (!await confirmDlg(`Supprimer ${e.dir ? 'le dossier' : 'le fichier'} "${e.name}" ?`, 'Supprimer', true)) return;
-  try { await api.remove(e.path); } catch (x) { toast((x as Error).message, 'err'); return; }
-  closePath(e.path); cache.delete(e.path); await refreshTree(dirname(e.path)); toast('Supprimé', 'ok');
+  if (!await confirmDlg(t(e.dir ? 'confirm.deleteFolder' : 'confirm.deleteFile', { name: e.name }), t('common.delete'), true)) return;
+  try { await api.remove(e.path); } catch (x) { toast(errText(x), 'err'); return; }
+  closePath(e.path); cache.delete(e.path); await refreshTree(dirname(e.path)); toast(t('toast.deleted'), 'ok');
 }
 function download(p: string): void { const a = h('a', { href: api.downloadUrl(p), download: basename(p) || 'workspace' }); document.body.append(a); a.click(); a.remove(); }
 interface UItem { file: File; rel: string }
@@ -83,18 +87,18 @@ async function upload(dir: string, items: UItem[]): Promise<void> {
   const skipped = items.filter((i) => i.rel.split('/').slice(0, -1).some((s) => SKIP.has(s)));
   if (skipped.length) {
     const names = [...new Set(skipped.flatMap((i) => i.rel.split('/').slice(0, -1).filter((s) => SKIP.has(s))))].join(', ');
-    if (await confirmDlg(`${skipped.length} fichier(s) dans ${names}. Les ignorer ? (Annuler = les envoyer quand même)`, 'Ignorer')) { const set = new Set(skipped); items = items.filter((i) => !set.has(i)); }
+    if (await confirmDlg(t('confirm.skipIgnored', { n: skipped.length, names }), t('common.ignore'))) { const set = new Set(skipped); items = items.filter((i) => !set.has(i)); }
   }
   if (!items.length) return;
-  const total = items.reduce((a, i) => a + i.file.size, 0) || 1; let done = 0, sent = 0; const pt = progressToast(`Envoi de ${items.length} fichier(s)…`);
+  const total = items.reduce((a, i) => a + i.file.size, 0) || 1; let done = 0, sent = 0; const pt = progressToast(t('upload.sending', { n: items.length }));
   try {
     for (let i = 0; i < items.length;) {
       const batch: UItem[] = []; let sz = 0;
       while (i < items.length && batch.length < BATCH_N && (batch.length === 0 || sz + items[i].file.size <= BATCH_B)) { sz += items[i].file.size; batch.push(items[i++]); }
-      await api.upload(dir, batch); done += sz; sent += batch.length; pt.set(`Envoi… ${sent}/${items.length}`, done / total);
+      await api.upload(dir, batch); done += sz; sent += batch.length; pt.set(t('upload.progress', { sent, total: items.length }), done / total);
     }
-    pt.set(`${items.length} fichier(s) envoyé(s)`, 1); pt.close();
-  } catch (e) { pt.close(0); toast((e as Error).message, 'err'); }
+    pt.set(t('upload.done', { n: items.length }), 1); pt.close();
+  } catch (e) { pt.close(0); toast(errText(e), 'err'); }
   expanded.add(dir); await refreshTree(); await refreshTree(dir);
 }
 const filesToItems = (fs: File[]): UItem[] => fs.map((f) => ({ file: f, rel: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name }));
@@ -115,23 +119,23 @@ async function collectDrop(dt: DataTransfer): Promise<UItem[]> {
 async function dropOn(ev: DragEvent, dir: string): Promise<void> {
   const mv = ev.dataTransfer?.getData('text/x-path');
   if (mv) { if (mv === dir || dirname(mv) === dir || dir.startsWith(mv + '/')) return; const to = join(dir, basename(mv));
-    try { await api.rename(mv, to); renamePath(mv, to); await refreshTree(); await refreshTree(dir); } catch (e) { toast((e as Error).message, 'err'); } return; }
+    try { await api.rename(mv, to); renamePath(mv, to); await refreshTree(); await refreshTree(dir); } catch (e) { toast(errText(e), 'err'); } return; }
   if (!ev.dataTransfer) return;
-  try { await upload(dir, await collectDrop(ev.dataTransfer)); } catch (e) { toast((e as Error).message, 'err'); }
+  try { await upload(dir, await collectDrop(ev.dataTransfer)); } catch (e) { toast(errText(e), 'err'); }
 }
 function menu(x: number, y: number, e: FsEntry | null): void {
   const dir = e ? (e.dir ? e.path : dirname(e.path)) : '';
   contextMenu(x, y, [
-    { label: 'Nouveau fichier…', run: () => void newEntry(dir, false) }, { label: 'Nouveau dossier…', run: () => void newEntry(dir, true) },
-    { label: 'Importer des fichiers…', run: () => pickUpload(dir) }, { label: 'Importer un dossier…', run: () => pickFolder(dir) },
-    ...(e ? [{ label: '', sep: true, run: () => undefined }, { label: 'Renommer (F2)', run: () => void rename(e) }, { label: 'Télécharger', run: () => download(e.path) },
-      { label: 'Copier le chemin', run: () => void navigator.clipboard?.writeText(e.path) }, { label: 'Terminal ici', run: () => void newTerminal('core', dir) },
-      { label: '', sep: true, run: () => undefined }, { label: 'Supprimer', danger: true, run: () => void del(e) }] : []),
-    { label: '', sep: true, run: () => undefined }, { label: 'Rafraîchir', run: () => void refreshTree() }]);
+    { label: t('menu.newFile'), run: () => void newEntry(dir, false) }, { label: t('menu.newFolder'), run: () => void newEntry(dir, true) },
+    { label: t('menu.importFiles'), run: () => pickUpload(dir) }, { label: t('menu.importFolder'), run: () => pickFolder(dir) },
+    ...(e ? [{ label: '', sep: true, run: () => undefined }, { label: t('menu.rename'), run: () => void rename(e) }, { label: t('menu.download'), run: () => download(e.path) },
+      { label: t('menu.copyPath'), run: () => void navigator.clipboard?.writeText(e.path) }, { label: t('menu.terminalHere'), run: () => void newTerminal('core', dir) },
+      { label: '', sep: true, run: () => undefined }, { label: t('common.delete'), danger: true, run: () => void del(e) }] : []),
+    { label: '', sep: true, run: () => undefined }, { label: t('common.refresh'), run: () => void refreshTree() }]);
 }
 async function createExamples(): Promise<void> {
-  try { for (const [p, c] of Object.entries(EXAMPLES)) await api.write(p, c); } catch (e) { toast((e as Error).message, 'err'); return; }
-  expanded.add('examples'); await refreshTree(''); await load('examples'); render(); await openFile('examples/hello.py'); toast('Exemples créés dans examples/', 'ok');
+  try { for (const [p, c] of Object.entries(examples())) await api.write(p, c); } catch (e) { toast(errText(e), 'err'); return; }
+  expanded.add('examples'); await refreshTree(''); await load('examples'); render(); await openFile('examples/hello.py'); toast(t('toast.examplesCreated'), 'ok');
 }
 function key(ev: KeyboardEvent): void {
   const rows = [...treeEl.querySelectorAll<HTMLElement>('.trow')]; const i = rows.findIndex((r) => r.dataset.path === selected);
@@ -152,12 +156,12 @@ export function revealPath(p: string): void {
 }
 export function newFileHere(): void { void newEntry(target(), false); }
 export function mountTree(el: HTMLElement): void {
-  treeEl = h('div', { class: 'tree', role: 'tree', 'aria-label': 'Fichiers', onKeydown: key });
-  welcome = h('div', { class: 'welcome hidden' }, h('p', null, 'Workspace vide.'), h('p', { class: 'dim' }, 'Créer des exemples (JS, Python, Java, Go, Rust, C) ?'), h('button', { class: 'primary', onClick: () => void createExamples() }, 'Créer les exemples'));
+  treeEl = h('div', { class: 'tree', role: 'tree', 'aria-label': t('aria.files'), onKeydown: key });
+  welcome = h('div', { class: 'welcome hidden' }, h('p', null, t('welcome.empty')), h('p', { class: 'dim' }, t('welcome.offer')), h('button', { class: 'primary', onClick: () => void createExamples() }, t('welcome.create')));
   rootEl = h('div', { class: 'explorer-body', onContextmenu: (e: MouseEvent) => { if (e.target === rootEl || e.target === treeEl) { e.preventDefault(); menu(e.clientX, e.clientY, null); } },
     onDragover: (e: DragEvent) => { e.preventDefault(); }, onDrop: (e: DragEvent) => { e.preventDefault(); void dropOn(e, ''); } }, treeEl, welcome);
-  el.append(h('div', { class: 'ph' }, h('span', null, 'EXPLORATEUR'), h('span', { class: 'grow' }),
-    iconBtn('newfile', 'Nouveau fichier', () => void newEntry(target(), false)), iconBtn('newfolder', 'Nouveau dossier', () => void newEntry(target(), true)),
-    iconBtn('upload', 'Importer des fichiers', () => pickUpload(target())), iconBtn('uploadfolder', 'Importer un dossier', () => pickFolder(target())), iconBtn('refresh', 'Rafraîchir', () => void refreshTree())), rootEl);
+  el.append(h('div', { class: 'ph' }, h('span', null, t('panel.explorer').toUpperCase()), h('span', { class: 'grow' }),
+    iconBtn('newfile', t('tip.newFile'), () => void newEntry(target(), false)), iconBtn('newfolder', t('tip.newFolder'), () => void newEntry(target(), true)),
+    iconBtn('upload', t('tip.importFiles'), () => pickUpload(target())), iconBtn('uploadfolder', t('tip.importFolder'), () => pickFolder(target())), iconBtn('refresh', t('common.refresh'), () => void refreshTree())), rootEl);
   void refreshTree().then(async () => { await Promise.all([...expanded].filter((d) => d && !cache.has(d)).map(load)); render(); });
 }

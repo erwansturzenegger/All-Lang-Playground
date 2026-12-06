@@ -1,4 +1,5 @@
-import { api, ApiError, type SessionInfo } from '../api';
+import { api, ApiError, errText, type SessionInfo } from '../api';
+import { t } from '../i18n';
 import { state, on, refreshSessions, langName } from '../state';
 import type { SessionTerm } from '../terminal';
 import { h, icon, iconBtn, fmtMB, toast, store, contextMenu, confirmDlg } from '../util';
@@ -13,7 +14,7 @@ let first = true;
 let onLayout: () => void = () => undefined;
 
 const glyph = (s: SessionInfo) => s.state === 'running' ? ['●', 'run'] : s.state === 'exited' ? (s.exitCode === 0 ? ['✓', 'ok'] : ['✗', 'bad']) : s.state === 'oom' ? ['OOM', 'bad'] : s.state === 'killed' ? ['✗', 'bad'] : ['!', 'bad'];
-const stateText = (s: SessionInfo) => s.state === 'running' ? 'en cours' : s.state === 'exited' ? `terminé (code ${s.exitCode})` : s.state === 'killed' ? 'tué' : s.state === 'oom' ? 'OOM : mémoire dépassée' : 'erreur';
+const stateText = (s: SessionInfo) => s.state === 'running' ? t('sess.running') : s.state === 'exited' ? t('sess.exited', { code: s.exitCode }) : s.state === 'killed' ? t('sess.killed') : s.state === 'oom' ? t('sess.oom') : t('sess.error');
 
 export const isCollapsed = () => collapsed;
 export function setCollapsed(c: boolean): void {
@@ -58,41 +59,41 @@ export async function newTerminal(lang = 'core', cwd = ''): Promise<void> {
   catch (e) { handleSessionErr(e, lang); }
 }
 export function handleSessionErr(e: unknown, lang: string): void {
-  if (e instanceof ApiError && e.status === 409) { toast(`${langName(lang)} n'est pas installé`, 'err'); void import('./langs').then((m) => m.offerInstall(lang)); }
-  else toast((e as Error).message, 'err');
+  if (e instanceof ApiError && e.status === 409) { toast(t('toast.notInstalled', { name: langName(lang) }), 'err'); void import('./langs').then((m) => m.offerInstall(lang)); }
+  else toast(errText(e), 'err');
 }
 function termMenu(ev: MouseEvent): void {
   const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
   const ls = state.langs.length ? state.langs : [{ id: 'core', name: 'Core (bash)', installed: true } as never];
-  contextMenu(r.left, r.bottom + 2, ls.map((l: { id: string; name: string; installed: boolean }) => ({ label: `${l.name}${l.installed ? '' : ' (non installé)'}`, run: () => void newTerminal(l.id) })));
+  contextMenu(r.left, r.bottom + 2, ls.map((l: { id: string; name: string; installed: boolean }) => ({ label: `${l.name}${l.installed ? '' : ' (' + t('lang.notInstalled') + ')'}`, run: () => void newTerminal(l.id) })));
 }
 
 function renderTabs(): void {
   tabsEl.replaceChildren(...[...views.values()].map((v) => {
     const [g, c] = glyph(v.info);
-    return h('div', { class: 'btab' + (v.info.id === activeId ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(v.info.id === activeId), title: `${v.info.command || 'shell'} (${v.info.id})`,
+    return h('div', { class: 'btab' + (v.info.id === activeId ? ' active' : ''), role: 'tab', tabindex: '0', 'aria-selected': String(v.info.id === activeId), title: `${v.info.command || t('sess.shell')} (${v.info.id})`,
       onClick: () => { select(v.info.id); if (collapsed) setCollapsed(false); },
       onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') select(v.info.id); },
       onAuxclick: (e: MouseEvent) => { if (e.button === 1) closeSessionView(v.info.id); } },
     h('span', { class: 'sg ' + c }, g), h('span', null, v.info.title || v.info.command || v.info.id),
-    h('button', { class: 'tx', 'aria-label': 'Fermer', tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); closeSessionView(v.info.id); } }, icon('x', 12)));
+    h('button', { class: 'tx', 'aria-label': t('common.close'), tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); closeSessionView(v.info.id); } }, icon('x', 12)));
   }));
 }
 function renderInfo(): void {
   const v = views.get(activeId ?? '');
-  if (!v) { infoEl.textContent = 'Aucune session'; actions.replaceChildren(); return; }
-  const s = v.info; const lim = s.memLimitMB ? ` / ${s.memLimitMB} Mo` : '';
-  infoEl.textContent = `${langName(s.lang)} · ${stateText(s)}${s.state === 'running' ? ` · ${fmtMB(s.rssBytes)}${lim} · ${s.cpuPct.toFixed(0)}%` : s.peakRssBytes ? ` · pic ${fmtMB(s.peakRssBytes)}` : ''}${v.conn || s.state !== 'running' ? '' : ' · WS déconnecté'}`;
+  if (!v) { infoEl.textContent = t('sess.none'); actions.replaceChildren(); return; }
+  const s = v.info; const lim = s.memLimitMB ? ` / ${s.memLimitMB} ${t('unit.mb')}` : '';
+  infoEl.textContent = `${langName(s.lang)} · ${stateText(s)}${s.state === 'running' ? ` · ${fmtMB(s.rssBytes)}${lim} · ${s.cpuPct.toFixed(0)}%` : s.peakRssBytes ? ` · ${t('sess.peak')} ${fmtMB(s.peakRssBytes)}` : ''}${v.conn || s.state !== 'running' ? '' : ` · ${t('sess.wsDown')}`}`;
   actions.replaceChildren(
-    ...(s.state === 'running' ? [iconBtn('stop', 'Kill', () => void api.kill(s.id).then(refreshSessions).catch((e: Error) => toast(e.message, 'err')), 'danger')] : []),
-    iconBtn('restart', 'Restart', () => void restart(s)), iconBtn('x', 'Fermer la session', () => void closeSess(s)));
+    ...(s.state === 'running' ? [iconBtn('stop', t('sess.kill'), () => void api.kill(s.id).then(refreshSessions).catch((e: unknown) => toast(errText(e), 'err')), 'danger')] : []),
+    iconBtn('restart', t('sess.restart'), () => void restart(s)), iconBtn('x', t('sess.close'), () => void closeSess(s)));
 }
 async function closeSess(s: SessionInfo): Promise<void> {
-  if (s.state === 'running' && !await confirmDlg('Cette session tourne encore. La tuer et la fermer ?', 'Tuer et fermer', true)) return;
+  if (s.state === 'running' && !await confirmDlg(t('confirm.killSession'), t('sess.killClose'), true)) return;
   closeSessionView(s.id);
 }
 export async function restart(s: SessionInfo): Promise<SessionInfo | null> {
-  try { const n = await api.restart(s.id); closeSessionView(s.id, false); openSession(n); await refreshSessions(); return n; } catch (e) { toast((e as Error).message, 'err'); return null; }
+  try { const n = await api.restart(s.id); closeSessionView(s.id, false); openSession(n); await refreshSessions(); return n; } catch (e) { toast(errText(e), 'err'); return null; }
 }
 const runMap = new Map<string, string>();
 export const setRun = (p: string, id: string) => { runMap.set(p, id); };
@@ -102,8 +103,8 @@ export function mountBottom(el: HTMLElement, layout: () => void): void {
   onLayout = layout; root = el; root.classList.add('bottom');
   tabsEl = h('div', { class: 'btabs', role: 'tablist' }); infoEl = h('div', { class: 'binfo' }); actions = h('div', { class: 'bact' });
   body = h('div', { class: 'bbody' });
-  root.append(h('div', { class: 'bhead' }, tabsEl, h('button', { class: 'newterm', onClick: termMenu, title: 'Nouveau terminal (choix du langage)' }, icon('plus', 13), ' Terminal'),
-    h('div', { class: 'grow' }), infoEl, actions, iconBtn('down', 'Replier (Ctrl+`)', () => toggleBottom())), body);
+  root.append(h('div', { class: 'bhead' }, tabsEl, h('button', { class: 'newterm', onClick: termMenu, title: t('term.new') }, icon('plus', 13), ' ' + t('term.label')),
+    h('div', { class: 'grow' }), infoEl, actions, iconBtn('down', t('bottom.collapse'), () => toggleBottom())), body);
   document.getElementById('app')?.classList.toggle('bottom-collapsed', collapsed);
   root.querySelector('.bhead')?.addEventListener('dblclick', (e) => { if (e.target === e.currentTarget) toggleBottom(); });
   on('sessions', sync); on('langs', renderInfo); renderTabs(); renderInfo();

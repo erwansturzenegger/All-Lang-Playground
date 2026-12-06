@@ -16,7 +16,7 @@ import (
 	"time"
 )
 
-// httpErr : erreur portant un code HTTP.
+// httpErr: error carrying an HTTP status code.
 type httpErr struct {
 	code int
 	msg  string
@@ -52,7 +52,7 @@ func dockerAvailable() bool {
 func scName(id string) string  { return "alllang-sc-" + id }
 func imgName(id string) string { return "alllang-" + id + ":latest" }
 
-// dockerOut exécute le CLI docker avec timeout et renvoie stdout (trim).
+// dockerOut runs the docker CLI with a timeout and returns stdout (trimmed).
 func dockerOut(timeout time.Duration, args ...string) (string, error) {
 	if !dockerAvailable() {
 		return "", errNoDocker
@@ -80,7 +80,7 @@ func dockerOut(timeout time.Duration, args ...string) (string, error) {
 	return out, nil
 }
 
-// parseDockerSize : "420MB", "1.2GB", "512kB" -> MB décimaux.
+// parseDockerSize : "420MB", "1.2GB", "512kB" -> decimal MB.
 func parseDockerSize(s string) int {
 	s = strings.TrimSpace(s)
 	i := 0
@@ -104,7 +104,7 @@ func parseDockerSize(s string) int {
 	return int(f + 0.5)
 }
 
-// refreshDocker met à jour le cache images/sidecars. wait=false : ignore si déjà en cours.
+// refreshDocker updates the images/sidecars cache. wait=false: skipped if already running.
 func (a *App) refreshDocker(wait bool) {
 	rt := a.runtime()
 	if wait {
@@ -175,7 +175,7 @@ func (a *App) scLock(id string) *sync.Mutex {
 	return m
 }
 
-// ensureSidecar : idempotent, un verrou par langage.
+// ensureSidecar: idempotent, one lock per language.
 func (a *App) ensureSidecar(id string) error {
 	rt := a.runtime()
 	if id == "core" {
@@ -304,7 +304,7 @@ func (a *App) readVersion(id string) {
 	rt.mu.Unlock()
 }
 
-// cleanupSidecars supprime les sidecars orphelins (leurs namespaces pointent vers l'ancien core).
+// cleanupSidecars removes orphan sidecars (their namespaces point to the old core).
 func (a *App) cleanupSidecars() {
 	if !dockerAvailable() {
 		return
@@ -316,7 +316,7 @@ func (a *App) cleanupSidecars() {
 	dockerOut(60*time.Second, append([]string{"rm", "-f"}, strings.Fields(out)...)...)
 }
 
-// runStreaming lance une commande en écrivant stdout+stderr dans w.
+// runStreaming runs a command, writing stdout+stderr to w.
 func runStreaming(timeout time.Duration, w io.Writer, name string, args ...string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

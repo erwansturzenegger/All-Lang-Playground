@@ -1,4 +1,5 @@
 import { api } from './api';
+import { t } from './i18n';
 import { h, debounce, basename, dirname, fileBadge } from './util';
 import { openFile, tabs } from './editor';
 
@@ -9,14 +10,14 @@ let back: HTMLElement | null = null;
 function open(mode: 'files' | 'cmds', cmds: Cmd[]): void {
   if (back) { back.remove(); back = null; }
   const prev = document.activeElement as HTMLElement | null;
-  const inp = h('input', { placeholder: mode === 'files' ? 'Ouvrir un fichier…' : 'Commande…', spellcheck: 'false', 'aria-label': mode === 'files' ? 'Ouvrir un fichier' : 'Palette de commandes', role: 'combobox' });
+  const inp = h('input', { placeholder: t(mode === 'files' ? 'cmd.openFile' : 'palette.placeholder'), spellcheck: 'false', 'aria-label': t(mode === 'files' ? 'palette.fileAria' : 'palette.cmdAria'), role: 'combobox' });
   const list = h('div', { class: 'pl', role: 'listbox' }); let items: Item[] = []; let sel = 0; let seq = 0;
   const close = () => { back?.remove(); back = null; prev?.focus?.(); };
   const paint = () => {
     list.replaceChildren(...items.slice(0, 100).map((it, i) => h('div', { class: 'pi' + (i === sel ? ' sel' : ''), role: 'option', onMousedown: (e: Event) => { e.preventDefault(); close(); it.run(); },
       onMousemove: () => { if (sel !== i) { sel = i; list.querySelector('.sel')?.classList.remove('sel'); list.children[i]?.classList.add('sel'); } } },
       it.badge ? fileBadge(it.badge) : null, h('span', null, it.label), it.sub ? h('span', { class: 'dim' }, ' ' + it.sub) : null)));
-    if (!items.length) list.append(h('div', { class: 'empty' }, 'Aucun résultat'));
+    if (!items.length) list.append(h('div', { class: 'empty' }, t('common.noResults')));
     (list.children[sel] as HTMLElement | undefined)?.scrollIntoView({ block: 'nearest' });
   };
   const fuzzy = (q: string, s: string) => { let i = 0; const l = s.toLowerCase(); for (const c of q.toLowerCase()) { i = l.indexOf(c, i); if (i < 0) return false; i++; } return true; };

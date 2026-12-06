@@ -3,6 +3,7 @@ import './styles.css';
 import { api } from './api';
 import { startLive, emit } from './state';
 import { h, icon, store, dragger, toast } from './util';
+import { t, lang, setLang, LANGS, type Lang } from './i18n';
 import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor } from './editor';
 import { mountTree, refreshTree, newFileHere, pickFolder } from './tree';
 import { mountSearch, focusSearch } from './panels/search';
@@ -17,21 +18,23 @@ import { setShowPanel, type PanelId } from './layout';
 
 const app = document.getElementById('app')!;
 const root = document.documentElement;
-const PANELS: [PanelId, string, string][] = [['explorer', 'files', 'Explorateur'], ['search', 'search', 'Recherche'], ['langs', 'box', 'Langages'], ['procs', 'cpu', 'Processus'], ['ports', 'plug', 'Ports']];
+const PANELS: [PanelId, string, string][] = [['explorer', 'files', t('panel.explorer')], ['search', 'search', t('panel.search')], ['langs', 'box', t('panel.langs')], ['procs', 'cpu', t('panel.procs')], ['ports', 'plug', t('panel.ports')]];
 const panelEls = {} as Record<PanelId, HTMLElement>; const actBtns = {} as Record<PanelId, HTMLElement>;
 let current: PanelId = store.get<PanelId>('panel', 'explorer'); let sideOpen = store.get('side.open', true);
 
-const sidebar = h('aside', { class: 'sidebar', 'aria-label': 'Panneau latéral' });
+const sidebar = h('aside', { class: 'sidebar', 'aria-label': t('aria.sidebar') });
 for (const [id] of PANELS) { panelEls[id] = h('section', { class: 'panel hidden', 'data-panel': id }); sidebar.append(panelEls[id]); }
 const openLicenses = () => { window.open('/_/assets/THIRD_PARTY_LICENSES.txt', '_blank', 'noopener'); };
-const act = h('nav', { class: 'activity', 'aria-label': 'Activités' });
+const act = h('nav', { class: 'activity', 'aria-label': t('aria.activities') });
 for (const [id, ic, label] of PANELS) { const b = h('button', { class: 'ab', title: label, 'aria-label': label, onClick: () => { if (id === current && sideOpen) setSide(false); else showPanel(id); } }, icon(ic, 22)); actBtns[id] = b; act.append(b); }
-const themeBtn = h('button', { class: 'ab', title: 'Thème clair/sombre', 'aria-label': 'Changer de thème', onClick: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') }, icon('sun', 20));
-act.append(h('div', { class: 'grow' }), themeBtn, h('button', { class: 'ab', title: 'Licences tierces', 'aria-label': 'Licences tierces', onClick: openLicenses }, 'ⓘ'), h('button', { class: 'ab', title: 'Déconnexion', 'aria-label': 'Déconnexion', onClick: () => void api.logout().finally(() => { location.href = '/_/login'; }) }, 'Ⓧ'));
+const themeBtn = h('button', { class: 'ab', title: t('act.theme'), 'aria-label': t('act.themeAria'), onClick: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') }, icon('sun', 20));
+const otherLang = (): Lang => lang === 'en' ? 'fr' : 'en';
+const langBtn = h('button', { class: 'ab', title: t('act.language', { name: LANGS[otherLang()] }), 'aria-label': t('act.language', { name: LANGS[otherLang()] }), onClick: () => setLang(otherLang()) }, lang.toUpperCase());
+act.append(h('div', { class: 'grow' }), themeBtn, langBtn, h('button', { class: 'ab', title: t('act.licenses'), 'aria-label': t('act.licenses'), onClick: openLicenses }, 'ⓘ'), h('button', { class: 'ab', title: t('act.logout'), 'aria-label': t('act.logout'), onClick: () => void api.logout().finally(() => { location.href = '/_/login'; }) }, 'Ⓧ'));
 
-const sashV = h('div', { class: 'sash v', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': 'Redimensionner le panneau latéral' });
+const sashV = h('div', { class: 'sash v', role: 'separator', 'aria-orientation': 'vertical', 'aria-label': t('sash.side') });
 const main = h('main', { class: 'main' }); const runbarEl = h('div'); const editorEl = h('div', { class: 'editor' });
-const sashH = h('div', { class: 'sash h', role: 'separator', 'aria-orientation': 'horizontal', 'aria-label': 'Redimensionner le panneau bas' });
+const sashH = h('div', { class: 'sash h', role: 'separator', 'aria-orientation': 'horizontal', 'aria-label': t('sash.bottom') });
 const bottomEl = h('div'); const status = h('footer', { class: 'statusbar' });
 main.append(runbarEl, editorEl, sashH, bottomEl);
 app.append(act, sidebar, sashV, main, status);
@@ -59,16 +62,17 @@ dragger(sashV, () => parseInt(getComputedStyle(root).getPropertyValue('--side-w'
 dragger(sashH, () => parseInt(getComputedStyle(root).getPropertyValue('--bottom-h')), (s, _dx, dy) => { setVar('--bottom-h', Math.max(80, Math.min(innerHeight - 160, s - dy))); if (isCollapsed()) setCollapsed(false); }, () => store.set('bottom.h', parseInt(root.style.getPropertyValue('--bottom-h'))));
 
 const cmds: Cmd[] = [
-  { id: 'run', label: 'Exécuter le fichier', keys: 'Ctrl+Entrée', run: () => void run() }, { id: 'stop', label: 'Arrêter l\'exécution', run: () => void stop() }, { id: 'restart', label: 'Relancer', run: () => void rerun() },
-  { id: 'save', label: 'Enregistrer', keys: 'Ctrl+S', run: () => void save() }, { id: 'saveall', label: 'Tout enregistrer', run: () => void saveAll() },
-  { id: 'autosave', label: 'Basculer l\'enregistrement automatique', run: () => { setAutosave(!autosave.on); toast(`Autosave ${autosave.on ? 'activé' : 'désactivé'}`); } },
-  { id: 'close', label: 'Fermer l\'onglet', keys: 'Alt+W', run: closeActive }, { id: 'open', label: 'Ouvrir un fichier…', keys: 'Ctrl+P', run: quickOpen },
-  { id: 'grep', label: 'Rechercher dans les fichiers', keys: 'Ctrl+Shift+F', run: () => { showPanel('search'); focusSearch('grep'); } },
-  { id: 'newfile', label: 'Nouveau fichier', run: () => { showPanel('explorer'); newFileHere(); } }, { id: 'upfolder', label: 'Importer un dossier…', run: () => { showPanel('explorer'); pickFolder(); } }, { id: 'refresh', label: 'Rafraîchir l\'explorateur', run: () => void refreshTree() },
-  { id: 'term', label: 'Nouveau terminal (core)', run: () => void newTerminal('core') }, { id: 'bottom', label: 'Afficher/masquer le panneau bas', keys: 'Ctrl+`', run: toggleBottom },
-  { id: 'side', label: 'Afficher/masquer le panneau latéral', keys: 'Ctrl+B', run: () => setSide(!sideOpen) },
-  ...PANELS.filter(([id]) => id !== 'explorer' && id !== 'search').map(([id, , l]) => ({ id: 'p' + id, label: `Afficher : ${l}`, run: () => showPanel(id) })),
-  { id: 'preview', label: 'Ouvrir un aperçu', run: () => openPreview('/') }, { id: 'licenses', label: 'Licences tierces', run: openLicenses }, { id: 'theme', label: 'Changer de thème', run: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') },
+  { id: 'run', label: t('cmd.run'), keys: t('key.ctrlEnter'), run: () => void run() }, { id: 'stop', label: t('cmd.stop'), run: () => void stop() }, { id: 'restart', label: t('cmd.restart'), run: () => void rerun() },
+  { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'saveall', label: t('cmd.saveAll'), run: () => void saveAll() },
+  { id: 'autosave', label: t('cmd.autosave'), run: () => { setAutosave(!autosave.on); toast(t(autosave.on ? 'toast.autosaveOn' : 'toast.autosaveOff')); } },
+  { id: 'close', label: t('cmd.closeTab'), keys: 'Alt+W', run: closeActive }, { id: 'open', label: t('cmd.openFile'), keys: 'Ctrl+P', run: quickOpen },
+  { id: 'grep', label: t('cmd.grep'), keys: 'Ctrl+Shift+F', run: () => { showPanel('search'); focusSearch('grep'); } },
+  { id: 'newfile', label: t('cmd.newFile'), run: () => { showPanel('explorer'); newFileHere(); } }, { id: 'upfolder', label: t('cmd.importFolder'), run: () => { showPanel('explorer'); pickFolder(); } }, { id: 'refresh', label: t('cmd.refreshTree'), run: () => void refreshTree() },
+  { id: 'term', label: t('cmd.newTerm'), run: () => void newTerminal('core') }, { id: 'bottom', label: t('cmd.toggleBottom'), keys: 'Ctrl+`', run: toggleBottom },
+  { id: 'side', label: t('cmd.toggleSide'), keys: 'Ctrl+B', run: () => setSide(!sideOpen) },
+  ...PANELS.filter(([id]) => id !== 'explorer' && id !== 'search').map(([id, , l]) => ({ id: 'p' + id, label: t('cmd.showPanel', { name: l }), run: () => showPanel(id) })),
+  { id: 'preview', label: t('cmd.preview'), run: () => openPreview('/') }, { id: 'licenses', label: t('act.licenses'), run: openLicenses }, { id: 'theme', label: t('act.themeAria'), run: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') },
+  ...(Object.keys(LANGS) as Lang[]).map((l) => ({ id: 'lang-' + l, label: t('cmd.language', { name: LANGS[l] }), run: () => setLang(l) })),
 ];
 window.addEventListener('keydown', (e) => {
   const mod = e.ctrlKey || e.metaKey; const k = e.key.toLowerCase();

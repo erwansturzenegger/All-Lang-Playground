@@ -74,7 +74,7 @@ var disk struct {
 	busy bool
 }
 
-// diskBytes retourne la dernière valeur connue ; recalcule en arrière-plan au plus toutes les 60 s.
+// diskBytes returns the last known value; recomputes in the background at most every 60 s.
 func (a *App) diskBytes() int64 {
 	disk.mu.Lock()
 	defer disk.mu.Unlock()

@@ -22,7 +22,7 @@ type runtimeState struct {
 
 	refMu    sync.Mutex
 	refAt    time.Time
-	images   map[string]int // id -> taille MB (présent => installé)
+	images   map[string]int // id -> size in MB (present => installed)
 	running  map[string]bool
 	verified map[string]time.Time
 	versions map[string]string
@@ -38,7 +38,7 @@ type runtimeState struct {
 	seq      int
 	wdOn     bool
 
-	ready chan struct{} // fermé après le nettoyage des orphelins
+	ready chan struct{} // closed after orphan cleanup
 }
 
 func newRuntimeState() *runtimeState {
