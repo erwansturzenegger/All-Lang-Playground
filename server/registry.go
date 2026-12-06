@@ -388,7 +388,7 @@ func extractTarGz(data []byte, dest string, maxTotal int64) error {
 		if name == "." {
 			continue
 		}
-		if filepath.IsAbs(h.Name) || name == ".." || strings.HasPrefix(name, "../") {
+		if filepath.IsAbs(h.Name) || strings.Contains(name, "..") {
 			return fmt.Errorf("unsafe path in archive: %q", h.Name)
 		}
 		target := filepath.Join(dest, filepath.FromSlash(name))

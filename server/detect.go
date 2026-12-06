@@ -44,7 +44,9 @@ func (a *App) withVersion(res *detectResult, ll *catalogLang, request string) *d
 
 // cleanRel cleans a workspace-relative path (never outside the root).
 func cleanRel(p string) string {
-	return strings.TrimPrefix(path.Clean("/"+filepath.ToSlash(p)), "/")
+	p = filepath.ToSlash(p)
+	// filepath.Clean("/" + p) cannot climb above the root.
+	return strings.TrimPrefix(filepath.ToSlash(filepath.Clean("/"+p)), "/")
 }
 
 func shQuote(s string) string {
