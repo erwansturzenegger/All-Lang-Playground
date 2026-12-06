@@ -2,7 +2,7 @@
 # Image "alllang-core" : UI + API Go + docker CLI (pilote les sidecars de langages)
 
 # --- 1. Frontend (TS + esbuild) -> /src/server/web
-FROM node:24-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm npm ci
@@ -12,7 +12,7 @@ COPY server/licenses /src/server/licenses
 RUN mkdir -p /src/server && npm run build
 
 # --- 2. Backend Go statique avec web embarque
-FROM golang:1.23-bookworm AS gobuild
+FROM golang:1.27-bookworm AS gobuild
 WORKDIR /src/server
 COPY server/go.mod server/go.sum* ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/alllang .
 
 # --- 3. Docker CLI + buildx
-FROM docker:28-cli AS dockercli
+FROM docker:29-cli AS dockercli
 
 # --- 4. Image finale
 FROM debian:bookworm-slim
