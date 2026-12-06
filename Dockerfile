@@ -13,27 +13,29 @@ RUN mkdir -p /src/server && npm run build
 
 # --- 2. Static Go backend with embedded web UI
 FROM golang:1.27-bookworm AS gobuild
+ARG VERSION=dev
 WORKDIR /src/server
 COPY server/go.mod server/go.sum* ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
 COPY server/ ./
 COPY --from=web /src/server/web ./web
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/alllang .
+    CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/alllang .
 
 # --- 3. Docker CLI + buildx
 FROM docker:29-cli AS dockercli
 
 # --- 4. Final image
-FROM debian:bookworm-slim
+FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
       bash git curl ca-certificates procps less nano ripgrep tini \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=dockercli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=dockercli /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
 COPY --from=gobuild /out/alllang /app/alllang
-COPY langs/ /app/langs/
-ENV PG_ADDR=:7000 PG_WORKSPACE=/workspace PG_LANGS_DIR=/app/langs PG_CORE_CONTAINER=pg-core \
+COPY plugins/ /app/plugins/
+ENV PG_ADDR=:7000 PG_WORKSPACE=/workspace PG_CORE_CONTAINER=pg-core \
+    PG_PLUGINS_DIR=/app/plugins PG_STATE_DIR=/cache/.alllang \
     BUILDX_BUILDER=default DOCKER_BUILDKIT=1
 WORKDIR /workspace
 EXPOSE 7000

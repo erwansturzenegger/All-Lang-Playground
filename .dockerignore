@@ -1,9 +1,14 @@
 .git
+.github
 .env
+.dev
 node_modules
 **/node_modules
 server/web
 tmp-test
 *.md
-!langs/**/*.md
+!plugins/**/*.md
 deploy
+site
+docs
+tools
