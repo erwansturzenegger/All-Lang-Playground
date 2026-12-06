@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-copy="Copy" data-copied="Copied">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Roadmap - allLang Playground</title>
+<meta name="description" content="Where allLang Playground is heading: plugin system, more languages including Prolog.">
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/roadmap.html">
+<link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/roadmap.html">
+<link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/roadmap.html">
+<link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/roadmap.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
+<meta property="og:title" content="Roadmap - allLang Playground"><meta property="og:description" content="Where allLang Playground is heading: plugin system, more languages including Prolog.">
+<meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/roadmap.html"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><a class="skip" href="#main">Skip to content</a><div class="banner" id="fr-banner" hidden lang="fr"><div class="wrap"><span>Cette page est aussi disponible en français. <a href="fr/roadmap.html">Voir en français</a></span><button type="button" aria-label="Fermer">&times;</button></div></div>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="22" height="22">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="./">Home</a><a href="docs.html">Docs</a><a href="roadmap.html" aria-current="page">Roadmap</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+<div class="tools"><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="fr/roadmap.html" hreflang="fr" lang="fr" aria-label="Français">FR</a></div>
+<button class="icon" id="theme" type="button" aria-label="Toggle dark/light theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header><main id="main"><div class="wrap narrow" style="padding-top:48px;padding-bottom:64px">
+<h1>Roadmap</h1><p class="lead">A short summary of where the project is heading. Plans can change; the full, up-to-date roadmap lives in the repository.</p>
+<p><a class="btn primary" href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/ROADMAP.md">Read the full roadmap</a> <a class="btn" href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/ROADMAP.fr.md">Version française</a></p>
+<div class="feature" style="margin-top:2.4rem"><h2 id="plugins">Plugin system <span class="pill">Planned</span></h2><p>Today, adding a language means editing the repository: a Dockerfile and a catalog entry. The plan is to let anyone package and share extensions without forking.</p><ul class="tight"><li>Plugins that add languages (image + catalog entry), and later other extension points.</li><li>A static registry served from this site: <code>plugins/index.json</code>. It is empty for now and nothing reads it yet.</li><li>Install and remove from the UI, in the same one-click spirit as languages.</li><li>Same constraints as the core: light, no external dependencies, memory-aware.</li></ul>
+<p><strong>Registry file</strong>: <a href="plugins/index.json">plugins/index.json</a></p><pre><code>{"version":1,"plugins":[]}</code></pre><p class="muted" style="margin:0">The design is not final. Feedback and ideas are welcome in the issues.</p></div>
+<h2 style="margin-top:2.4em">Languages under consideration</h2><p class="muted">Prolog is the next candidate. Others are being weighed against the cost of maintaining one more image.</p><div class="langs"><div><b>Prolog</b><span>next candidate</span></div><div><b>Zig</b><span>under consideration</span></div><div><b>Haskell</b><span>under consideration</span></div><div><b>Elixir</b><span>under consideration</span></div><div><b>OCaml</b><span>under consideration</span></div></div>
+<h2 style="margin-top:2.4em">Today</h2><p>Shipped: 12 languages plus Bash, per-language memory limits, port proxy, dependency management, quick open, command palette, global search, file upload and download.</p>
+</div></main><footer><div class="wrap"><span>MIT licensed. Not affiliated with the language and tool vendors mentioned; names and logos belong to their owners.</span><nav aria-label="Footer"><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Security</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">License</a></nav></div></footer><script src="assets/app.js" defer></script></body></html>
