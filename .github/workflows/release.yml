@@ -1,36 +1,377 @@
 name: Release
+
+# Manual only. Builds every image, signs and attests it, publishes the registry and the GitHub Release,
+# then deploys the site. Nothing is published unless every step before it is green.
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (auto = from Conventional Commits)"
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+      version:
+        description: "Explicit version, e.g. 1.0.0 (overrides bump)"
+        type: string
+        required: false
+      force_rebuild:
+        description: "Rebuild every image even when its fingerprint already exists"
+        type: boolean
+        default: false
+
 permissions:
   contents: read
-  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  GO_VERSION: "1.27"
+  NODE_VERSION: "26"
+  REGISTRY: ghcr.io
+
 jobs:
-  image:
-    runs-on: ubuntu-latest
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      previous: ${{ steps.v.outputs.previous }}
+      sha: ${{ steps.v.outputs.sha }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
+      - name: Release only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::releases are cut from main (this run is on $GITHUB_REF)"
+          exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          registry: ghcr.io
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/plugintool
+      - name: Compute the version
+        id: v
+        env:
+          BUMP: ${{ inputs.bump }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          previous=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -1)
+          plugintool commits --from "$previous" --out "$RUNNER_TEMP/commits.json"
+          version=$(plugintool next-version --last "$previous" --bump "$BUMP" --version "${VERSION#v}" --commits "$RUNNER_TEMP/commits.json")
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "::error::tag $tag already exists"; exit 1
+          fi
+          echo "previous release: ${previous:-none}, next: $tag, commit: $sha"
+          { echo "version=$version"; echo "tag=$tag"; echo "previous=$previous"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: commits
+          path: ${{ runner.temp }}/commits.json
+          retention-days: 7
+
+  ci:
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      images: none
+
+  ci-gate:
+    needs: [prepare, ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: CI must be green
+        run: echo "CI passed for ${{ needs.prepare.outputs.sha }}"
+
+  plan:
+    needs: [prepare, ci-gate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      build: ${{ steps.m.outputs.build }}
+      build_count: ${{ steps.m.outputs.build_count }}
+      finalize: ${{ steps.m.outputs.finalize }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/plugintool
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v6
+      - name: Fingerprints, then reuse or build
+        id: m
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          FORCE: ${{ inputs.force_rebuild }}
+        run: |
+          salt=()
+          [ "$FORCE" = true ] && salt=(--salt "$TAG")
+          plugintool fingerprint --out fingerprints.json "${salt[@]}"
+          .github/scripts/plan-reuse.sh fingerprints.json plan.json
+          plugintool matrix --platforms linux/amd64,linux/arm64 --core --plan plan.json \
+            --release "$TAG" --source "https://github.com/$GITHUB_REPOSITORY" --revision "$SHA" > build.json
+          {
+            echo "build=$(jq -c . build.json)"
+            echo "build_count=$(jq '.include | length' build.json)"
+            echo "finalize=$(jq -c '{include: [.[] | {name, reuse}]}' plan.json)"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          images: ghcr.io/${{ github.repository_owner }}/alllang-core
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
-      - uses: docker/build-push-action@v7
+          name: plan
+          path: plan.json
+          retention-days: 7
+
+  build:
+    needs: [prepare, plan]
+    if: needs.plan.outputs.build_count != '0'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.build) }}
+    name: build ${{ matrix.name }} (${{ matrix.arch }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build for the smoke test
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          build-args: ${{ matrix.buildArgs }}
+          labels: ${{ matrix.labels }}
+          load: true
+          tags: release/${{ matrix.name }}:test
+          cache-from: type=gha,scope=rel-${{ matrix.artifact }}
+          cache-to: type=gha,mode=max,scope=rel-${{ matrix.artifact }}
+      - name: Smoke test
+        env:
+          KIND: ${{ matrix.kind }}
+          PLUGIN: ${{ matrix.plugin }}
+          TEST_COMMAND: ${{ matrix.testCommand }}
+          SHELL_BIN: ${{ matrix.shell }}
+          MEM_MB: ${{ matrix.memMB }}
+          ENV_LINES: ${{ matrix.env }}
+          VERSION_CMD: ${{ matrix.versionCmd }}
+          PLATFORM: ${{ matrix.platform }}
+          IMAGE: release/${{ matrix.name }}:test
+        run: |
+          if [ "$KIND" = core ]; then
+            .github/scripts/smoke.sh core "$IMAGE"
+          else
+            .github/scripts/smoke.sh language "$IMAGE" "plugins/$PLUGIN"
+          fi
+      - name: Push by digest
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          build-args: ${{ matrix.buildArgs }}
+          labels: ${{ matrix.labels }}
+          outputs: type=image,name=${{ matrix.repo }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=rel-${{ matrix.artifact }}
+      - name: Keep the digest
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          mkdir -p digests
+          printf '%s' "$DIGEST" > "digests/$ARCH"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.name }}-${{ matrix.arch }}
+          path: digests/${{ matrix.arch }}
+          retention-days: 7
+          if-no-files-found: error
+
+  finalize:
+    needs: [prepare, plan, build]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.finalize) }}
+    name: publish ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: plan
+          path: ${{ runner.temp }}/plan
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !matrix.reuse }}
+        with:
+          pattern: digest-${{ matrix.name }}-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+      - name: Multi-arch manifest and tags
+        id: fin
+        env:
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests" "$RUNNER_TEMP/out"
+          .github/scripts/finalize-image.sh "$RUNNER_TEMP/plan/plan.json" "$NAME" "$VERSION" "$RUNNER_TEMP/digests" "$RUNNER_TEMP/out"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: ${{ !matrix.reuse }}
+      - name: Sign (keyless)
+        if: ${{ !matrix.reuse }}
+        env:
+          REF: ${{ steps.fin.outputs.repo }}@${{ steps.fin.outputs.digest }}
+        run: cosign sign --yes "$REF"
+      - name: Build provenance attestation
+        if: ${{ !matrix.reuse }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.fin.outputs.repo }}
+          subject-digest: ${{ steps.fin.outputs.digest }}
+          push-to-registry: true
+      - name: SBOM (SPDX)
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.fin.outputs.repo }}@${{ steps.fin.outputs.digest }}
+          format: spdx-json
+          output-file: ${{ runner.temp }}/out/sbom-${{ matrix.name }}.spdx.json
+          upload-artifact: false
+          upload-release-assets: false
+      - name: Vulnerability scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ steps.fin.outputs.repo }}@${{ steps.fin.outputs.digest }}
+          format: json
+          output: ${{ runner.temp }}/out/trivy-${{ matrix.name }}.json
+          ignore-unfixed: true
+          exit-code: "0"
+      - name: Trivy summary (CRITICAL in the core blocks the release)
+        run: .github/scripts/trivy-summary.sh "$RUNNER_TEMP/out/trivy-${{ matrix.name }}.json" "$RUNNER_TEMP/out/final-${{ matrix.name }}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: final-${{ matrix.name }}
+          path: |
+            ${{ runner.temp }}/out/final-${{ matrix.name }}.json
+            ${{ runner.temp }}/out/sbom-${{ matrix.name }}.spdx.json
+          retention-days: 7
+          if-no-files-found: error
+
+  collect:
+    needs: [prepare, finalize]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      signed: ${{ steps.c.outputs.signed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/plugintool
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build the frontend (source of the bundled dependency list)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: final-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/finals
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: commits
+          path: ${{ runner.temp }}/commits
+      - name: Registry, signature, notes, assets
+        id: c
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+          PREVIOUS: ${{ needs.prepare.outputs.previous }}
+          REGISTRY_SIGNING_KEY: ${{ secrets.REGISTRY_SIGNING_KEY }}
+        run: |
+          .github/scripts/collect.sh "$TAG" "$SHA" "$PREVIOUS" "$RUNNER_TEMP/finals" "$RUNNER_TEMP/commits/commits.json" "$RUNNER_TEMP/release"
+          if [ -f "$RUNNER_TEMP/release/assets/index.json.sig" ]; then echo "signed=true" >> "$GITHUB_OUTPUT"; else echo "signed=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            ${{ runner.temp }}/release/assets
+            ${{ runner.temp }}/release/notes.md
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: [prepare, collect]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release
+      - name: Annotated tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SHA: ${{ needs.prepare.outputs.sha }}
+        run: .github/scripts/publish-release.sh "$TAG" "$SHA" "$RUNNER_TEMP/release/notes.md" "$RUNNER_TEMP/release/assets"
+
+  pages:
+    needs: [prepare, publish]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      tag: ${{ needs.prepare.outputs.tag }}

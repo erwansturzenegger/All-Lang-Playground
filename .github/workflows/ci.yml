@@ -1,66 +1,268 @@
 name: CI
+
+# Pull requests and pushes to main: nothing is published. Also called by the release workflow.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
+    inputs:
+      images:
+        description: "Image smoke tests: changed (only what the diff touches) or none"
+        type: string
+        default: changed
+
 permissions:
   contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_call' }}
+
+env:
+  GO_VERSION: "1.27"
+  NODE_VERSION: "26"
+
 jobs:
+  actionlint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint (includes shellcheck on run blocks)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+
+  shellcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: shellcheck
+        run: |
+          mapfile -t files < <(git ls-files '*.sh')
+          docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149 -x "${files[@]}"
+
+  hadolint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: hadolint (root Dockerfile and every plugin)
+        run: |
+          mapfile -t files < <(git ls-files 'Dockerfile' 'plugins/*/Dockerfile')
+          docker run --rm -v "$PWD:/mnt" -w /mnt hadolint/hadolint:v2.15.1-debian@sha256:9a3944b7fddcb947d1ffd90829ac1a6e5c30479223358f249d8b96c7d0019e27 \
+            hadolint --config .hadolint.yaml "${files[@]}"
+
+  plugintool:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: tools/plugintool/go.mod
+      - name: gofmt, vet, tests
+        working-directory: tools/plugintool
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+          go vet ./...
+          go test -race ./...
+          go build -o "$RUNNER_TEMP/plugintool" .
+      - name: Validate every plugin
+        run: |
+          "$RUNNER_TEMP/plugintool" validate
+          "$RUNNER_TEMP/plugintool" matrix --platforms linux/amd64,linux/arm64 --core > /dev/null
+      - name: Actions are pinned to commit SHAs
+        run: |
+          "$RUNNER_TEMP/plugintool" actions --check
+
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [server, tools/plugintool]
+    defaults:
+      run:
+        working-directory: ${{ matrix.module }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: ${{ matrix.module }}/go.sum
+      - name: Placeholder for the embedded frontend
+        if: matrix.module == 'server'
+        run: |
+          mkdir -p web
+          [ -f web/index.html ] || echo '<!doctype html>' > web/index.html
+      - name: gofmt
+        run: test -z "$(gofmt -l .)" || { gofmt -d .; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: govulncheck
+        run: |
+          go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+          "$(go env GOPATH)/bin/govulncheck" ./...
+
   frontend:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 26
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run build
-  go:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server
+      - name: Build
+        run: npm run build 2>&1 | tee "$RUNNER_TEMP/build.log"
+      - name: Initial bundle stays under 500 KiB
+        working-directory: .
+        run: .github/scripts/bundle-size.sh "$RUNNER_TEMP/build.log" 500
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
+  plan-images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          go-version: "1.27"
-          cache-dependency-path: server/go.sum
-      - name: Placeholder frontend embarque
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: tools/plugintool/go.mod
+      - name: Select the images touched by this change
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          IMAGES: ${{ inputs.images }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          mkdir -p web
-          [ -f web/index.html ] || echo '<!doctype html>' > web/index.html
-      - run: go vet ./...
-      - run: go test -race ./...
-  docker:
-    runs-on: ubuntu-latest
+          (cd tools/plugintool && go build -o "$RUNNER_TEMP/plugintool" .)
+          pt="$RUNNER_TEMP/plugintool"
+          if [ "${IMAGES:-changed}" = none ]; then
+            matrix='{"include":[]}'
+          else
+            base=""
+            if [ "$EVENT" = pull_request ]; then base=$BASE_SHA
+            elif [ "$EVENT" = push ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then base=$BEFORE; fi
+            if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+              git diff --name-only "$base" HEAD > "$RUNNER_TEMP/changed.txt"
+              echo "Changed files:"; cat "$RUNNER_TEMP/changed.txt"
+              matrix=$("$pt" matrix --default-only --core --platforms linux/amd64 --changed-file "$RUNNER_TEMP/changed.txt")
+            else
+              matrix=$("$pt" matrix --default-only --core --platforms linux/amd64)
+            fi
+          fi
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "count=$(jq '.include | length' <<<"$matrix")" >> "$GITHUB_OUTPUT"
+          jq -r '.include[] | "image: " + .name' <<<"$matrix"
+
+  images:
+    needs: plan-images
+    if: needs.plan-images.outputs.count != '0'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - name: core
-            context: .
-          - name: lua
-            context: langs/lua
-          - name: python
-            context: langs/python
-          - name: node
-            context: langs/node
+      matrix: ${{ fromJSON(needs.plan-images.outputs.matrix) }}
+    name: image ${{ matrix.name }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build (not pushed)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: ${{ matrix.platform }}
+          build-args: ${{ matrix.buildArgs }}
+          labels: ${{ matrix.labels }}
+          load: true
           push: false
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+          tags: ci/${{ matrix.name }}:test
+          cache-from: type=gha,scope=ci-${{ matrix.artifact }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.artifact }}
+      - name: Smoke test
+        env:
+          KIND: ${{ matrix.kind }}
+          PLUGIN: ${{ matrix.plugin }}
+          TEST_COMMAND: ${{ matrix.testCommand }}
+          SHELL_BIN: ${{ matrix.shell }}
+          MEM_MB: ${{ matrix.memMB }}
+          ENV_LINES: ${{ matrix.env }}
+          VERSION_CMD: ${{ matrix.versionCmd }}
+          PLATFORM: ${{ matrix.platform }}
+          IMAGE: ci/${{ matrix.name }}:test
+        run: |
+          if [ "$KIND" = core ]; then
+            .github/scripts/smoke.sh core "$IMAGE"
+          else
+            .github/scripts/smoke.sh language "$IMAGE" "plugins/$PLUGIN"
+          fi
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install the websocket client used by the test
+        working-directory: frontend
+        run: npm ci
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Core + lang-lua installed by local build, hello over WebSocket
+        run: .github/scripts/e2e.sh lang-lua
+
+  ci-ok:
+    if: always()
+    needs: [actionlint, shellcheck, hadolint, plugintool, go, frontend, plan-images, images, e2e]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          if echo "$NEEDS" | jq -e '[.[] | .result] | all(. == "success" or . == "skipped")' >/dev/null; then
+            # only the image smoke tests may be skipped (nothing to build)
+            echo "$NEEDS" | jq -e '[to_entries[] | select(.key != "images" and .value.result == "skipped")] | length == 0' >/dev/null
+          else
+            echo "::error::a required job failed or was cancelled"; exit 1
+          fi

@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "id": "lang-alpha",
+  "type": "language",
+  "version": "1.0.0",
+  "name": "Alpha",
+  "icon": "A",
+  "description": { "en": "Alpha language", "fr": "Langage Alpha" },
+  "homepage": "https://example.org/alpha",
+  "license": "MIT",
+  "toolLicenses": [ { "name": "Alpha", "license": "Apache-2.0" } ],
+  "tags": ["compiled"],
+  "bundles": ["systems"],
+  "tiobe": 7,
+  "compat": { "core": ">=1.0.0" },
+  "permissions": ["docker.image", "network"],
+  "language": {
+    "id": "alpha",
+    "defaultVersion": "2",
+    "versions": [
+      { "version": "2", "label": "Alpha 2", "buildArgs": { "VERSION": "2" }, "lts": true },
+      { "version": "1", "label": "Alpha 1", "buildArgs": { "VERSION": "1" } }
+    ],
+    "versionFiles": [ { "file": ".alpha-version" }, { "file": "alpha.toml", "regex": "^version = \"(\\d+)\"" } ],
+    "toolVersions": { "asdf": "alpha" },
+    "defaultMemMB": 256,
+    "extensions": [".al"],
+    "codemirror": null,
+    "versionCmd": "alpha --version | head -1",
+    "env": { "ALPHA_HOME": "/opt/alpha" },
+    "fileRun": { ".al": "alpha {file}" },
+    "projectRun": [ { "marker": "alpha.toml", "command": "alpha run" } ],
+    "shell": "bash",
+    "test": { "file": "test/hello.al", "command": "alpha test/hello.al" }
+  }
+}

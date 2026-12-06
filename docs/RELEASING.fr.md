@@ -1,0 +1,59 @@
+# Publier une version
+
+Les versions sont publiées à la main depuis le workflow **Release** (`.github/workflows/release.yml`). Rien n'est publié sur un simple push.
+
+## Lancer une release
+
+1. Vérifier que `main` contient ce qu'on veut livrer et que la CI est verte.
+2. Actions, **Release**, **Run workflow** sur `main` :
+   - `bump` : `auto` (défaut) lit les Conventional Commits depuis le dernier tag (`feat` = mineure, `fix` et autres = correctif, `!` ou `BREAKING CHANGE` = majeure). La première version est `1.0.0`.
+   - `version` : version explicite facultative (`1.2.0`), supérieure au dernier tag.
+   - `force_rebuild` : reconstruit toutes les images même si leur empreinte existe déjà.
+3. Attendre. La release n'est publiée que si toutes les étapes sont vertes. Un échec ne laisse ni tag ni release ; on peut relancer (idempotent).
+
+Le workflow refuse de démarrer si le tag existe, si on n'est pas sur `main` ou si la CI est rouge.
+
+## Ce qu'il fait
+
+1. **prepare** : calcule la version.
+2. **ci** : exécute `ci.yml` (lint, tests, build, e2e).
+3. **plan** : calcule une empreinte par image (`plugintool fingerprint` : Dockerfile, fichiers du plugin, build args et digests des images de base). Une image dont le tag d'empreinte existe déjà sur le registre est réutilisée, pas reconstruite.
+4. **build** : builds natifs par architecture (`amd64` sur `ubuntu-24.04`, `arm64` sur `ubuntu-24.04-arm`), test de fumée de chaque image (exécute le fichier `test/` du plugin), puis push par digest.
+5. **publication des images** : manifeste multi-arch et tags, signature cosign sans clé, attestation de provenance, SBOM SPDX, scan Trivy. Une vulnérabilité CRITICAL corrigeable dans l'image core bloque la release.
+6. **collect** : registre (`index.json`, manifestes, archives de plugins, signature facultative), `SHA256SUMS`, notes de version.
+7. **publish** : tag annoté `vX.Y.Z` et GitHub Release avec ses fichiers.
+8. **pages** : déploie le site avec le nouveau registre (`/plugins/index.json`).
+
+Tags d'images : core `X.Y.Z`, `X.Y`, `latest`, `fp-<12 hex>` ; langages `<version>`, `<version>-vX.Y.Z`, `<version>-fp-<12 hex>`.
+
+## Fichiers de la release
+
+`index.json`, `index.json.sig` (si la signature est configurée), `registry.tar.gz`, une archive par plugin, un `sbom-<image>.spdx.json` par image, `images.json`, `trivy-summary.json`, `SHA256SUMS`. Les notes listent tout ce que la release utilise (images, dépendances, actions).
+
+## Vérifier
+
+```sh
+# signature d'image (sans clé)
+cosign verify ghcr.io/erwansturzenegger/alllang-core:1.0.0 \
+  --certificate-identity-regexp 'https://github.com/erwansturzenegger/All-Lang-Playground/.github/workflows/release.yml@.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+# provenance
+gh attestation verify oci://ghcr.io/erwansturzenegger/alllang-core:1.0.0 --repo erwansturzenegger/All-Lang-Playground
+
+# fichiers
+sha256sum -c SHA256SUMS
+```
+
+## Secrets facultatifs
+
+- `REGISTRY_SIGNING_KEY` : clé ed25519 qui signe `index.json`. Sans elle, l'index est publié non signé.
+  ```sh
+  openssl genpkey -algorithm ed25519 -outform DER | tail -c 32 | base64   # secret : la graine de 32 octets
+  ```
+  La clé publique s'obtient avec `plugintool sign --print-pubkey` (secret dans l'environnement).
+- `PG_REGISTRY_PUBKEY` : ce n'est pas un secret de dépôt, mais la variable d'environnement d'un serveur qui doit refuser un index non signé ou mal signé (valeur : la clé publique en base64).
+
+## Autres workflows
+
+`ci.yml` (PR et main), `codeql.yml`, `pages.yml` (redéploiement manuel du site de la dernière release), Dependabot (`.github/dependabot.yml`, à régénérer avec `.github/scripts/gen-dependabot.sh` quand un plugin est ajouté). Toutes les actions sont épinglées par SHA avec le tag en commentaire ; `plugintool actions --check` le vérifie.
