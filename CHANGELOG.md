@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes are listed here. The detailed release notes (images, dependencies, assets and checksums) are attached to each [GitHub Release](https://github.com/erwansturzenegger/All-Lang-Playground/releases).
+
+## 1.0.0
+
+- Plugin system: core only by default, first-run wizard, Extensions panel, static registry on GitHub Pages (sha256, optional ed25519 signature, custom or offline registry).
+- 27 language plugins (TIOBE top 30 plus Prolog) with pre-built multi-arch images on GHCR, pulled by digest, local build as fallback.
+- Language version manager: release lines, `.alllang.json`, detected version files, run bar picker, per-version sub-rows in the Languages panel.
+- Terminals: terminal here for every language, reattach after reload, search, rename, copy/paste, `file:line` links.
+- Release pipeline: signed, attested and scanned images with SPDX SBOMs. See [`docs/RELEASING.md`](docs/RELEASING.md).
+
+Full notes: https://github.com/erwansturzenegger/All-Lang-Playground/releases/tag/v1.0.0
