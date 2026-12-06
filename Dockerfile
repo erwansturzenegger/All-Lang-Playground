@@ -12,7 +12,7 @@ COPY server/licenses /src/server/licenses
 RUN mkdir -p /src/server && npm run build
 
 # --- 2. Backend Go statique avec web embarque
-FROM golang:1.23-bookworm AS gobuild
+FROM golang:1.27-bookworm AS gobuild
 WORKDIR /src/server
 COPY server/go.mod server/go.sum* ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
