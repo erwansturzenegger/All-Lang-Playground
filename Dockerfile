@@ -2,7 +2,7 @@
 # Image "alllang-core" : UI + API Go + docker CLI (pilote les sidecars de langages)
 
 # --- 1. Frontend (TS + esbuild) -> /src/server/web
-FROM node:24-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json* ./
 RUN --mount=type=cache,target=/root/.npm npm ci
