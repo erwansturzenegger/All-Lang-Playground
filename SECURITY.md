@@ -1,26 +1,28 @@
-# Politique de sécurité
+**English** | [Français](SECURITY.fr.md)
 
-## Modèle de menace
+# Security policy
 
-allLang Playground est un **IDE personnel, mono-utilisateur**. Par conception :
+## Threat model
 
-- le conteneur core monte le **socket Docker** de l'hôte, ce qui équivaut à un accès root sur la machine ;
-- tout utilisateur authentifié peut exécuter du code arbitraire.
+allLang Playground is a **personal, single-user IDE**. By design:
 
-Ce n'est **pas** un bac à sable multi-tenant. Ne donnez l'accès qu'à des personnes à qui vous confieriez un accès root à l'hôte.
+- the core container mounts the host's **Docker socket**, which is equivalent to root access on the machine;
+- any authenticated user can run arbitrary code.
 
-## Recommandations de déploiement
+It is **not** a multi-tenant sandbox. Only grant access to people you would trust with root access to the host.
 
-- Un mot de passe fort dans `PG_PASSWORD` : le core refuse de démarrer avec moins de 8 caractères ou avec `change-me`.
-- Un `PG_SECRET` fixe et aléatoire (`openssl rand -hex 32`).
-- Toujours derrière un reverse proxy HTTPS (`deploy/`).
-- Le port 7000 lié à `127.0.0.1` seulement (c'est la valeur par défaut).
-- Idéalement une machine ou une VM dédiée.
+## Deployment recommendations
 
-## Signaler une vulnérabilité
+- A strong password in `PG_PASSWORD`: the core refuses to start with fewer than 8 characters or with `change-me`.
+- A fixed, random `PG_SECRET` (`openssl rand -hex 32`).
+- Always behind an HTTPS reverse proxy (`deploy/`).
+- Port 7000 bound to `127.0.0.1` only (this is the default).
+- Ideally a dedicated machine or VM.
 
-Ne publiez **pas** d'issue publique. Utilisez la fonction **« Report a vulnerability »** (GitHub Security Advisories) de l'onglet *Security* du dépôt. Indiquez la version ou le commit, les étapes de reproduction et l'impact.
+## Reporting a vulnerability
 
-Sont en périmètre : contournement de l'authentification, sortie du workspace (path traversal), accès au proxy de ports sans être authentifié, CSRF/XSS dans l'UI, fixation ou falsification de session.
+Do **not** open a public issue. Use the **"Report a vulnerability"** feature (GitHub Security Advisories) in the repository's *Security* tab. Include the version or commit, reproduction steps and the impact.
 
-Est hors périmètre : un utilisateur **authentifié** qui exécute du code ou contrôle Docker. C'est la fonction même de l'outil.
+In scope: authentication bypass, workspace escape (path traversal), unauthenticated access to the port proxy, CSRF/XSS in the UI, session fixation or forgery.
+
+Out of scope: an **authenticated** user running code or controlling Docker. That is the very purpose of the tool.

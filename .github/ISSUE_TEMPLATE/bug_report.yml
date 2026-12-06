@@ -1,21 +1,21 @@
-name: Rapport de bug
-description: Signaler un comportement incorrect
+name: Bug report / Rapport de bug
+description: Report incorrect behavior (Signaler un comportement incorrect)
 labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Failles de sécurité ? Voir SECURITY.md, ne pas ouvrir d'issue publique.
+      value: Security issue? See SECURITY.md, do not open a public issue. (Faille de sécurité ? Voir SECURITY.md, ne pas ouvrir d'issue publique.)
   - type: textarea
     id: description
-    attributes: { label: Description, description: "Que se passe-t-il ? Qu'attendiez-vous ?" }
+    attributes: { label: Description, description: "What happens? What did you expect? (Que se passe-t-il ? Qu'attendiez-vous ?)" }
     validations: { required: true }
   - type: textarea
     id: repro
-    attributes: { label: Étapes de reproduction }
+    attributes: { label: Steps to reproduce / Étapes de reproduction }
     validations: { required: true }
   - type: input
     id: env
-    attributes: { label: Environnement, description: "OS, version Docker, navigateur, commit/tag" }
+    attributes: { label: Environment / Environnement, description: "OS, Docker version, browser, commit/tag (OS, version Docker, navigateur, commit/tag)" }
   - type: textarea
     id: logs
-    attributes: { label: Logs, description: "docker logs pg-core (sans secrets)", render: shell }
+    attributes: { label: Logs, description: "docker logs pg-core (no secrets / sans secrets)", render: shell }

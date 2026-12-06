@@ -1,165 +1,167 @@
-# Architecture & contrat d'API
+**English** | [Français](ARCHITECTURE.fr.md)
 
-## Objectif
-IDE web léger (code.example.com) : éditer, compiler, exécuter, tester dans plusieurs langages.
-Priorités : **RAM minimale**, démarrage rapide (< 1 s pour lancer un run quand le langage est installé), kill fiable.
+# Architecture & API contract
+
+## Goal
+Lightweight web IDE (code.example.com): edit, build, run and test in several languages.
+Priorities: **minimal RAM**, fast startup (< 1 s to start a run once the language is installed), reliable kill.
 
 ## Architecture
 ```
-navigateur ──HTTPS──> reverse proxy (Caddy, hors scope) ──> pg-core:7000
+browser ──HTTPS──> reverse proxy (Caddy, out of scope) ──> pg-core:7000
                                                                │
- pg-core (image "alllang-core", Debian slim + binaire Go ~15 Mo RAM)
-   - sert l'UI (embarquée via go:embed), API REST, WebSockets
-   - proxy de ports : /8080/... -> 127.0.0.1:8080
-   - pilote Docker via /var/run/docker.sock (docker CLI statique dans l'image)
-   - volumes : /workspace (code), /cache (caches m2/npm/uv/cargo/go...)
+ pg-core (image "alllang-core", Debian slim + Go binary ~15 MB RAM)
+   - serves the UI (embedded via go:embed), REST API, WebSockets
+   - port proxy: /8080/... -> 127.0.0.1:8080
+   - drives Docker via /var/run/docker.sock (static docker CLI in the image)
+   - volumes: /workspace (code), /cache (m2/npm/uv/cargo/go... caches)
    │
-   └── sidecars "langages" (créés à la demande, stoppés après inactivité) :
+   └── language "sidecars" (created on demand, stopped after inactivity):
        docker run -d --name alllang-sc-<id> \
-         --network container:pg-core   (=> même localhost : proxy de ports trivial)
-         --pid container:pg-core       (=> le core voit/kill tous les processus via /proc)
-         --memory <M>m --memory-swap <M>m  (limite RAM noyau réelle par langage)
+         --network container:pg-core   (=> same localhost: trivial port proxy)
+         --pid container:pg-core       (=> the core sees/kills every process via /proc)
+         --memory <M>m --memory-swap <M>m  (real kernel RAM limit per language)
          --cap-add SYS_PTRACE
          -v <PG_WORKSPACE_VOLUME>:/workspace -v <PG_CACHE_VOLUME>:/cache
-         -e PG_LANG=<id> -e <env du catalogue>
+         -e PG_LANG=<id> -e <catalog env>
          --label alllang.sidecar=<id>
          alllang-<id>:latest sleep infinity
 ```
-- Une image par langage (`alllang-node`, `alllang-java`, ...), buildée **à la demande** depuis l'UI
-  (`docker build -t alllang-<id>:latest /app/langs/<id>`). Désinstaller = `docker rmi`.
-- Le langage pseudo "core" = shell bash dans le conteneur core (toujours disponible, rien à installer).
-- Au démarrage du core : supprimer les sidecars existants (label `alllang.sidecar`) car leurs namespaces
-  pointent vers l'ancien core.
-- Idle-stop : un sidecar sans session vivante depuis `PG_IDLE_STOP_MIN` (défaut 10) minutes est stoppé (`docker rm -f`).
+- One image per language (`alllang-node`, `alllang-java`, ...), built **on demand** from the UI
+  (`docker build -t alllang-<id>:latest /app/langs/<id>`). Uninstalling = `docker rmi`.
+- The pseudo-language "core" = a bash shell in the core container (always available, nothing to install).
+- When the core starts: remove existing sidecars (label `alllang.sidecar`), because their namespaces
+  point to the previous core.
+- Idle-stop: a sidecar with no live session for `PG_IDLE_STOP_MIN` (default 10) minutes is stopped (`docker rm -f`).
 
-## Variables d'environnement du core
-| var | défaut | rôle |
+## Core environment variables
+| var | default | purpose |
 |---|---|---|
-| PG_ADDR | `:7000` | écoute HTTP |
-| PG_PASSWORD | "" | mot de passe ; vide => pas d'auth (log WARN) |
-| PG_SECRET | aléatoire au boot | clé HMAC des cookies |
-| PG_DOMAIN | "" | ex `code.example.com` ; active le mode sous-domaine `8080.code.example.com` + cookie Domain |
-| PG_WORKSPACE | `/workspace` | racine fichiers |
-| PG_LANGS_DIR | `/app/langs` | catalogue + Dockerfiles |
-| PG_CORE_CONTAINER | `pg-core` | nom du conteneur core (pour --network/--pid container:) |
-| PG_WORKSPACE_VOLUME | `alllang-workspace` | nom du volume docker workspace |
-| PG_CACHE_VOLUME | `alllang-cache` | nom du volume docker cache |
+| PG_ADDR | `:7000` | HTTP listen address |
+| PG_PASSWORD | "" | password; empty => no auth (WARN log) |
+| PG_SECRET | random at boot | HMAC key for cookies |
+| PG_DOMAIN | "" | e.g. `code.example.com`; enables subdomain mode `8080.code.example.com` + cookie Domain |
+| PG_WORKSPACE | `/workspace` | files root |
+| PG_LANGS_DIR | `/app/langs` | catalog + Dockerfiles |
+| PG_CORE_CONTAINER | `pg-core` | core container name (for --network/--pid container:) |
+| PG_WORKSPACE_VOLUME | `alllang-workspace` | name of the workspace docker volume |
+| PG_CACHE_VOLUME | `alllang-cache` | name of the cache docker volume |
 | PG_IDLE_STOP_MIN | `10` | |
-| PG_STATIC_DIR | "" | si défini, sert l'UI depuis ce dossier au lieu de l'embed (dev) |
+| PG_STATIC_DIR | "" | if set, serves the UI from this folder instead of the embed (dev) |
 
-## Marquage des processus (clé du kill + compta mémoire)
-- Chaque session (run ou terminal) est lancée avec `PG_SESSION=<sessionId>` dans l'env (via l'API Docker Engine (exec + hijack, pas de process client)
-  ou env direct pour core). Les enfants héritent.
-- Les sidecars ont `PG_LANG=<id>` dans leur env.
-- `procfs.go` lit `/proc/<pid>/environ` pour extraire PG_SESSION / PG_LANG.
-- Kill d'une session : SIGTERM à tous les pids avec PG_SESSION=id (+ leurs groupes), puis SIGKILL après 2 s.
+## Process tagging (key to kill + memory accounting)
+- Each session (run or terminal) is started with `PG_SESSION=<sessionId>` in its env (via the Docker Engine API (exec + hijack, no client process)
+  or direct env for core). Children inherit it.
+- Sidecars have `PG_LANG=<id>` in their env.
+- `procfs.go` reads `/proc/<pid>/environ` to extract PG_SESSION / PG_LANG.
+- Killing a session: SIGTERM to every pid with PG_SESSION=id (+ their groups), then SIGKILL after 2 s.
 
-## Code Go (package unique `main`, module `alllang`, dossier `server/`)
-Dépendances autorisées : `github.com/creack/pty`, `github.com/gorilla/websocket`. Rien d'autre.
-Go 1.23. Fichiers et propriétaires :
+## Go code (single `main` package, module `alllang`, `server/` folder)
+Allowed dependencies: `github.com/creack/pty`, `github.com/gorilla/websocket`. Nothing else.
+Go 1.23. Files and owners:
 
-### Fournis (déjà écrits) : `server/app.go`
-Contient `Config`, `App`, `loadConfig()`, `writeJSON`, `readJSON`, `httpError`, `upgrader`.
+### Provided (already written): `server/app.go`
+Contains `Config`, `App`, `loadConfig()`, `writeJSON`, `readJSON`, `httpError`, `upgrader`.
 
-### Agent BACKEND-CORE possède :
-`main.go` (router, middleware auth, static embed `//go:embed all:web` dossier `server/web/`, graceful shutdown),
+### Agent BACKEND-CORE owns:
+`main.go` (router, auth middleware, static embed `//go:embed all:web` from the `server/web/` folder, graceful shutdown),
 `auth.go`, `fs.go`, `proxy.go`, `ports.go`, `procfs.go`, `procs.go`, `stats.go`, `live.go`.
-- Doit exporter (utilisé par RUNTIME) :
+- Must export (used by RUNTIME):
 ```go
 type ProcInfo struct {
     Pid, Ppid, Pgid int
     Comm, Cmdline string
-    RSS uint64        // octets
-    CPUPct float64    // % d'un cœur, calculé entre deux scans (0 au premier)
+    RSS uint64        // bytes
+    CPUPct float64    // % of one core, computed between two scans (0 on the first)
     Session string    // env PG_SESSION
     Lang string       // env PG_LANG ("" => core)
     StartTime uint64  // ticks
 }
-func ScanProcs() []ProcInfo           // thread-safe, cache 500 ms
+func ScanProcs() []ProcInfo           // thread-safe, 500 ms cache
 func KillPids(pids []int, sig syscall.Signal)
 ```
-- `main.go` appelle `registerRuntime(mux *http.ServeMux, a *App)` et `a.startRuntime(ctx)` fournis par RUNTIME.
-- `live.go` appelle `a.listSessions() []SessionInfo` et `a.listLangs() []LangInfo` fournis par RUNTIME.
+- `main.go` calls `registerRuntime(mux *http.ServeMux, a *App)` and `a.startRuntime(ctx)` provided by RUNTIME.
+- `live.go` calls `a.listSessions() []SessionInfo` and `a.listLangs() []LangInfo` provided by RUNTIME.
 
-### Agent BACKEND-RUNTIME possède :
+### Agent BACKEND-RUNTIME owns:
 `runtime.go` (registerRuntime, startRuntime), `docker.go`, `langs.go`, `sessions.go`, `detect.go`.
-- Doit exporter : `type SessionInfo`, `type LangInfo`, `(a *App) listSessions()`, `(a *App) listLangs()`.
+- Must export: `type SessionInfo`, `type LangInfo`, `(a *App) listSessions()`, `(a *App) listLangs()`.
 
-## API HTTP (tout sous `/_/`, JSON, auth requise sauf login)
-Auth : cookie `pg_session` = `<expiry>.<hmac>` signé HMAC-SHA256 (PG_SECRET), 30 jours, HttpOnly, SameSite=Lax.
-Non authentifié : API => 401 JSON ; GET de page => redirect `/_/login`.
-- `GET /_/login` page HTML minimale embarquée (form POST json).
-- `POST /_/api/login` `{password}` → 204 + cookie | 401. Comparaison constant-time + délai 500 ms sur échec.
+## HTTP API (everything under `/_/`, JSON, auth required except login)
+Auth: cookie `pg_session` = `<expiry>.<hmac>` signed with HMAC-SHA256 (PG_SECRET), 30 days, HttpOnly, SameSite=Lax.
+Unauthenticated: API => 401 JSON; page GET => redirect `/_/login`.
+- `GET /_/login` minimal embedded HTML page (form POSTing JSON).
+- `POST /_/api/login` `{password}` → 204 + cookie | 401. Constant-time comparison + 500 ms delay on failure.
 - `POST /_/api/logout` → 204.
 
-### Fichiers (chemins relatifs au workspace, toujours nettoyés, refus de sortir de la racine, symlinks résolus)
-- `GET /_/api/fs/list?path=` → `[{name,path,dir,size,mtime}]` (1 niveau, dossiers d'abord, tri alpha)
-- `GET /_/api/fs/file?path=` → contenu brut (`application/octet-stream`), 413 si > 5 Mo
-- `PUT /_/api/fs/file?path=` body brut → 204 (crée les dossiers parents)
+### Files (paths relative to the workspace, always cleaned, escaping the root is refused, symlinks resolved)
+- `GET /_/api/fs/list?path=` → `[{name,path,dir,size,mtime}]` (1 level, folders first, alphabetical)
+- `GET /_/api/fs/file?path=` → raw content (`application/octet-stream`), 413 if > 5 MB
+- `PUT /_/api/fs/file?path=` raw body → 204 (creates parent folders)
 - `POST /_/api/fs/mkdir` `{path}` · `POST /_/api/fs/rename` `{from,to}` · `DELETE /_/api/fs?path=`
-- `POST /_/api/fs/upload?dir=` multipart (champ `files`, multiples)
-- `GET /_/api/fs/download?path=` (fichier brut ou dossier en .tar.gz)
-- `GET /_/api/fs/search?q=&limit=200` → `[path...]` recherche floue sur les noms (ignore `.git node_modules target build dist .venv __pycache__ .gradle bin obj`), max 20000 fichiers parcourus
-- `GET /_/api/fs/grep?q=&limit=500` → `[{path,line,text}]` (rg si présent, sinon walk Go)
+- `POST /_/api/fs/upload?dir=` multipart (`files` field, multiple)
+- `GET /_/api/fs/download?path=` (raw file or folder as .tar.gz)
+- `GET /_/api/fs/search?q=&limit=200` → `[path...]` fuzzy search on names (ignores `.git node_modules target build dist .venv __pycache__ .gradle bin obj`), max 20000 files walked
+- `GET /_/api/fs/grep?q=&limit=500` → `[{path,line,text}]` (rg if present, otherwise a Go walk)
 
-### Langages
+### Languages
 - `GET /_/api/langs` → `[LangInfo]`
 ```json
 {"id":"java","name":"Java 21","icon":"☕","description":"JDK 21, JBang, Maven",
  "installed":true,"building":false,"running":true,"imageSizeMB":420,
  "memLimitMB":1024,"memUsedBytes":123,"extensions":[".java"],"version":"21.0.5"}
 ```
-  (`core` est toujours présent, installed=true, running=true)
-- `POST /_/api/langs/{id}/install` → `{"jobId":"..."}` ; logs du build via WS `/_/ws/jobs/{jobId}` (texte brut, puis frame texte JSON `{"type":"done","ok":true}`)
+  (`core` is always present, installed=true, running=true)
+- `POST /_/api/langs/{id}/install` → `{"jobId":"..."}`; build logs via WS `/_/ws/jobs/{jobId}` (plain text, then a JSON text frame `{"type":"done","ok":true}`)
 - `POST /_/api/langs/{id}/uninstall` → 204 (stop sidecar + rmi)
 - `POST /_/api/langs/{id}/start` · `POST /_/api/langs/{id}/stop` → 204
-- `PUT /_/api/langs/{id}/config` `{memLimitMB}` → 204 (persisté dans `/workspace/.alllang/config.json`, `docker update` si running)
+- `PUT /_/api/langs/{id}/config` `{memLimitMB}` → 204 (persisted in `/workspace/.alllang/config.json`, `docker update` if running)
 - `GET /_/api/detect?path=rel/file.java` → `{"lang":"java","cwd":"rel","command":"jbang Main.java","project":false}`
 
-### Sessions (runs et terminaux)
+### Sessions (runs and terminals)
 - `POST /_/api/sessions` `{"kind":"run"|"term","lang":"java","cwd":"rel/dir","command":"...","memLimitMB":0,"cols":120,"rows":30}`
-  → `SessionInfo`. Si le langage n'est pas installé → 409 `{error:"lang not installed"}`. Démarre le sidecar si besoin.
-  term sans command → shell `bash` (non-login : un login shell Debian écraserait le PATH des images).
+  → `SessionInfo`. If the language is not installed → 409 `{error:"lang not installed"}`. Starts the sidecar if needed.
+  term without command → `bash` shell (non-login: a Debian login shell would overwrite the images' PATH).
 - `GET /_/api/sessions` → `[SessionInfo]`
 ```json
 {"id":"s7","kind":"run","lang":"java","cwd":"demo","command":"jbang Main.java","title":"Main.java",
  "state":"running|exited|killed|oom|error","exitCode":0,"startedAt":1733500000000,"endedAt":0,
  "rssBytes":0,"peakRssBytes":0,"cpuPct":0,"memLimitMB":0,"pids":[123]}
 ```
-- `POST /_/api/sessions/{id}/kill` → 204 · `DELETE /_/api/sessions/{id}` → kill si vivant + oubli
-- `POST /_/api/sessions/{id}/restart` → nouvelle SessionInfo (mêmes params)
-- WS `/_/ws/sessions/{id}` :
-  - serveur → client : frames **binaires** = sortie PTY ; à la connexion, rejoue le buffer circulaire (1 Mo max).
-    Frame texte JSON `{"type":"exit","state":"exited","exitCode":0}` quand fini.
-  - client → serveur : frames binaires = stdin ; frame texte JSON `{"type":"resize","cols":120,"rows":30}`.
-- Garde-fous : `memLimitMB>0` => watchdog (scan 1 s) tue la session si RSS cumulée > limite (state "oom").
-  Sessions terminées gardées 30 min (max 50), puis purgées.
+- `POST /_/api/sessions/{id}/kill` → 204 · `DELETE /_/api/sessions/{id}` → kill if alive + forget
+- `POST /_/api/sessions/{id}/restart` → new SessionInfo (same params)
+- WS `/_/ws/sessions/{id}`:
+  - server → client: **binary** frames = PTY output; on connect, replays the circular buffer (1 MB max).
+    JSON text frame `{"type":"exit","state":"exited","exitCode":0}` when finished.
+  - client → server: binary frames = stdin; JSON text frame `{"type":"resize","cols":120,"rows":30}`.
+- Safeguards: `memLimitMB>0` => watchdog (1 s scan) kills the session if cumulative RSS > limit (state "oom").
+  Finished sessions are kept for 30 min (max 50), then purged.
 
-### Processus / système
-- `GET /_/api/procs` → `[ProcInfo]` (JSON : pid, ppid, pgid, comm, cmdline, rss, cpuPct, session, lang)
-- `POST /_/api/procs/{pid}/kill` `{"signal":"TERM"|"KILL"}` → 204 (refus pid 1, soi-même, process `sleep infinity` racine d'un sidecar => utiliser stop du lang)
+### Processes / system
+- `GET /_/api/procs` → `[ProcInfo]` (JSON: pid, ppid, pgid, comm, cmdline, rss, cpuPct, session, lang)
+- `POST /_/api/procs/{pid}/kill` `{"signal":"TERM"|"KILL"}` → 204 (refuses pid 1, itself, and the root `sleep infinity` process of a sidecar => use the language's stop)
 - `GET /_/api/stats` →
 ```json
 {"memUsedBytes":1,"memLimitBytes":1,"hostMemTotalBytes":1,"cpuCount":8,"load1":0.3,
  "coreRssBytes":1,"langs":[{"id":"java","running":true,"memUsedBytes":1,"memLimitMB":1024}],
  "diskWorkspaceBytes":0}
 ```
-  memUsed/Limit : cgroup v2 du core (`/sys/fs/cgroup/memory.current|memory.max`) ; langs = somme RSS par PG_LANG.
+  memUsed/Limit: the core's cgroup v2 (`/sys/fs/cgroup/memory.current|memory.max`); langs = sum of RSS per PG_LANG.
 - `GET /_/api/ports` → `[{"port":8080,"pid":123,"comm":"node","session":"s7","url":"/8080/"}]`
-  depuis `/proc/net/tcp{,6}` état LISTEN (0A), exclut le port du core. Lien inode socket → pid via `/proc/*/fd`.
-- WS `/_/ws/live` : le serveur pousse toutes les 1,5 s `{"type":"live","stats":{...},"sessions":[...],"ports":[...],"langs":[...]}`
-  (langs = version légère sans imageSize recalculée). Le scan ne tourne **que** si au moins un client est connecté.
+  from `/proc/net/tcp{,6}` in LISTEN state (0A), excludes the core's port. Socket inode → pid link via `/proc/*/fd`.
+- WS `/_/ws/live`: the server pushes every 1.5 s `{"type":"live","stats":{...},"sessions":[...],"ports":[...],"langs":[...]}`
+  (langs = light version without recomputed imageSize). The scan runs **only** while at least one client is connected.
 
-### Proxy de ports
-- `/{port}/...` avec port numérique 1–65535 ≠ port core → reverse proxy vers `http://127.0.0.1:{port}/...` (préfixe retiré),
-  WebSocket supporté, headers `X-Forwarded-Prefix: /{port}`, `X-Forwarded-Host/Proto`. `/{port}` sans slash → redirect `/{port}/`.
-- Fallback Referer : requête sur un chemin inconnu (hors `/_/` et hors `/`) dont le Referer contient `/{port}/` → proxifiée vers ce port
-  (pour les apps qui utilisent des chemins absolus `/static/...`).
-- Si `PG_DOMAIN` : Host `{port}.{PG_DOMAIN}` → proxy complet sans réécriture de chemin.
-- Erreur de connexion → page 502 lisible "Rien n'écoute sur le port X".
-- Auth requise aussi pour le proxy.
+### Port proxy
+- `/{port}/...` with a numeric port 1–65535 ≠ core port → reverse proxy to `http://127.0.0.1:{port}/...` (prefix stripped),
+  WebSocket supported, headers `X-Forwarded-Prefix: /{port}`, `X-Forwarded-Host/Proto`. `/{port}` without a slash → redirect to `/{port}/`.
+- Referer fallback: a request for an unknown path (outside `/_/` and not `/`) whose Referer contains `/{port}/` → proxied to that port
+  (for apps that use absolute paths `/static/...`).
+- If `PG_DOMAIN` is set: Host `{port}.{PG_DOMAIN}` → full proxy with no path rewriting.
+- Connection error → readable 502 page "Nothing is listening on port X".
+- Auth is required for the proxy too.
 
-## Catalogue des langages : `langs/catalog.json` (Agent INFRA écrit, RUNTIME parse)
+## Language catalog: `langs/catalog.json` (INFRA agent writes, RUNTIME parses)
 ```json
 { "langs": [
   { "id": "java", "name": "Java 21", "icon": "☕", "description": "Temurin JDK 21 + JBang + Maven",
@@ -176,15 +178,15 @@ Non authentifié : API => 401 JSON ; GET de page => redirect `/_/login`.
   }
 ]}
 ```
-Placeholders : `{file}` (nom de fichier), `{name}` (sans extension), `{path}` (relatif au workspace), `{dir}` (dossier relatif).
-Détection (`detect.go`) : en remontant depuis le dossier du fichier jusqu'à la racine, si un `marker` d'un projectRun
-du langage dont l'extension correspond est trouvé → command projet, cwd = dossier du marker ; sinon fileRun, cwd = dossier du fichier.
-Override utilisateur possible : fichier `.alllang.json` dans un dossier `{"lang":"java","command":"..."}` (priorité max).
-Langage `core` : extensions `.sh` → `bash {file}`, pas d'image.
+Placeholders: `{file}` (file name), `{name}` (without extension), `{path}` (relative to the workspace), `{dir}` (relative folder).
+Detection (`detect.go`): walking up from the file's folder to the root, if a `marker` of a projectRun
+of the language whose extension matches is found → project command, cwd = the marker's folder; otherwise fileRun, cwd = the file's folder.
+User override: a `.alllang.json` file in a folder `{"lang":"java","command":"..."}` (highest priority).
+`core` language: `.sh` extensions → `bash {file}`, no image.
 
-Les Dockerfiles `langs/<id>/Dockerfile` : basés sur des images officielles slim, contiennent bash, git, curl, procps,
-configurent les caches dans `/cache/<outil>` (MAVEN, npm, uv, cargo, GOPATH/GOMODCACHE, pip...), WORKDIR /workspace.
+The `langs/<id>/Dockerfile` files: based on official slim images, include bash, git, curl, procps,
+set up caches in `/cache/<tool>` (MAVEN, npm, uv, cargo, GOPATH/GOMODCACHE, pip...), WORKDIR /workspace.
 
-## Frontend (`frontend/`, Agent FRONTEND)
-TypeScript vanilla + esbuild (splitting ESM), CodeMirror 6, xterm.js (+ addon-fit, addon-web-links). Pas de framework.
-Build → `server/web/` (index.html, assets). Langages CodeMirror chargés en lazy (import dynamique).
+## Frontend (`frontend/`, FRONTEND agent)
+Vanilla TypeScript + esbuild (ESM splitting), CodeMirror 6, xterm.js (+ addon-fit, addon-web-links). No framework.
+Build → `server/web/` (index.html, assets). CodeMirror languages are lazy-loaded (dynamic import).

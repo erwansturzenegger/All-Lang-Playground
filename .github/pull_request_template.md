@@ -1,10 +1,10 @@
-## Résumé
+## Summary / Résumé
 
-<!-- Quoi et pourquoi -->
+<!-- What and why / Quoi et pourquoi -->
 
-## Vérifications
+## Checklist / Vérifications
 
 - [ ] `npm run typecheck && npm run build` (frontend)
 - [ ] `go vet ./... && go test -race ./...` (server)
-- [ ] Docs mises à jour si nécessaire
-- [ ] Aucun secret ni donnée personnelle ajouté
+- [ ] Docs updated if needed, EN and FR / Docs mises à jour si nécessaire (EN et FR)
+- [ ] No secrets or personal data added / Aucun secret ni donnée personnelle ajouté

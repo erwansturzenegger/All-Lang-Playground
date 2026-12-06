@@ -3,10 +3,10 @@ services:
     build: .
     image: alllang-core
     container_name: pg-core
-    init: false              # tini est deja l'ENTRYPOINT
+    init: false              # tini is already the ENTRYPOINT
     restart: unless-stopped
     ports:
-      - "127.0.0.1:7000:7000"   # local seulement. Pour exposer : "7000:7000" (JAMAIS sans PG_PASSWORD + HTTPS)
+      - "127.0.0.1:7000:7000"   # local only. To expose: "7000:7000" (NEVER without PG_PASSWORD + HTTPS)
     environment:
       PG_PASSWORD: ${PG_PASSWORD:?definir PG_PASSWORD dans .env}
       PG_INSECURE: ${PG_INSECURE:-}
@@ -18,11 +18,11 @@ services:
     volumes:
       - alllang-workspace:/workspace
       - alllang-cache:/cache
-      - /var/run/docker.sock:/var/run/docker.sock   # = root sur l'hote !
+      - /var/run/docker.sock:/var/run/docker.sock   # = root on the host!
     cap_add: [SYS_PTRACE]
-    mem_limit: 256m          # core seul ; les langages ont leur limite via sidecars
+    mem_limit: 256m          # core only; languages get their own limit via sidecars
 
-  # Pre-build optionnel des images de langage :
+  # Optional pre-build of the language images:
   #   docker compose --profile prebuild build
   lang-node:   { profiles: [prebuild], image: alllang-node:latest,   build: ./langs/node }
   lang-bun:    { profiles: [prebuild], image: alllang-bun:latest,    build: ./langs/bun }
