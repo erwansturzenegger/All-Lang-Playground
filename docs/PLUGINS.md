@@ -141,7 +141,7 @@ State lives in `PG_STATE_DIR` (default `/cache/.alllang`): `state.json` = `{ "fi
 | Variable | Default | Meaning |
 |---|---|---|
 | `PG_PLUGIN_REGISTRY` | `https://erwansturzenegger.github.io/All-Lang-Playground/plugins/` | registry base URL; `file:///path/` for air-gapped mirrors; `off` disables it |
-| `PG_REGISTRY_PUBKEY` | empty | base64 ed25519 public key; when set, `index.json.sig` is mandatory |
+| `PG_REGISTRY_PUBKEY` | built-in key (release images) | base64 ed25519 public key of the registry; `index.json.sig` is mandatory whenever a key is known. Release images embed the official key; set another key for a custom registry, or `none` to disable the check |
 | `PG_PLUGINS_DIR` | `/app/plugins` | bundled plugins |
 | `PG_STATE_DIR` | `/cache/.alllang` | state and downloads |
 | `PG_PREFER_BUILD` | `0` | `1` = always build locally instead of pulling |

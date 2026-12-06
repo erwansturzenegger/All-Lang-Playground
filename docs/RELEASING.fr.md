@@ -45,9 +45,9 @@ gh attestation verify oci://ghcr.io/erwansturzenegger/alllang-core:1.0.0 --repo 
 sha256sum -c SHA256SUMS
 ```
 
-## Secrets facultatifs
+## Secrets
 
-- `REGISTRY_SIGNING_KEY` : clé ed25519 qui signe `index.json`. Sans elle, l'index est publié non signé.
+- `REGISTRY_SIGNING_KEY` (**obligatoire**) : clé ed25519 qui signe `index.json`. La release en déduit la clé publique et l'intègre à l'image du core, qui vérifie alors l'index par défaut. Sans elle, la release échoue.
   ```sh
   head -c 32 /dev/urandom | base64 > /tmp/seed   # 32 octets aléatoires = une graine ed25519 valide
   gh secret set REGISTRY_SIGNING_KEY < /tmp/seed
@@ -58,7 +58,7 @@ sha256sum -c SHA256SUMS
     golang:1.27-bookworm go run . sign --print-pubkey
   rm /tmp/seed
   ```
-- `PG_REGISTRY_PUBKEY` : ce n'est pas un secret de dépôt, mais la variable d'environnement d'un serveur qui doit refuser un index non signé ou mal signé (valeur : la clé publique en base64).
+- `PG_REGISTRY_PUBKEY` : pas un secret de dépôt. Variable d'environnement du serveur qui remplace la clé intégrée (registre personnalisé) ou désactive la vérification (`none`).
 
 ## Autres workflows
 

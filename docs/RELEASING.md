@@ -45,9 +45,9 @@ gh attestation verify oci://ghcr.io/erwansturzenegger/alllang-core:1.0.0 --repo 
 sha256sum -c SHA256SUMS
 ```
 
-## Optional secrets
+## Secrets
 
-- `REGISTRY_SIGNING_KEY`: ed25519 key that signs `index.json`. Without it the index is published unsigned.
+- `REGISTRY_SIGNING_KEY` (**required**): ed25519 key that signs `index.json`. The release derives its public key and builds it into the core image, which then verifies the index by default. The release fails without it.
   ```sh
   head -c 32 /dev/urandom | base64 > /tmp/seed   # any 32 random bytes are a valid ed25519 seed
   gh secret set REGISTRY_SIGNING_KEY < /tmp/seed
@@ -58,7 +58,7 @@ sha256sum -c SHA256SUMS
     golang:1.27-bookworm go run . sign --print-pubkey
   rm /tmp/seed
   ```
-- `PG_REGISTRY_PUBKEY`: this is not a repository secret. It is the environment variable of a server that must refuse an unsigned or wrongly signed index (value: the base64 public key).
+- `PG_REGISTRY_PUBKEY`: not a repository secret. Server environment variable that overrides the built-in key (custom registry) or disables the check (`none`).
 
 ## Other workflows
 

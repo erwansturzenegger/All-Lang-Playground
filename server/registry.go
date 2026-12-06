@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -107,7 +108,12 @@ func newRegistry(base, pubKeyB64, cacheDir string) *registry {
 		r.base = base
 	}
 	r.status.URL = r.base
-	if k := strings.TrimSpace(pubKeyB64); k != "" {
+	switch k := strings.TrimSpace(pubKeyB64); {
+	case k == "none" || k == "off":
+		log.Printf("WARN: registry signature check disabled (PG_REGISTRY_PUBKEY=%s)", k)
+	case k == "":
+		log.Printf("WARN: no registry public key in this build; the plugin index is accepted unsigned")
+	default:
 		b, err := base64.StdEncoding.DecodeString(k)
 		if err != nil || len(b) != ed25519.PublicKeySize {
 			r.keyErr = errors.New("PG_REGISTRY_PUBKEY must be a base64 raw 32-byte ed25519 key")
