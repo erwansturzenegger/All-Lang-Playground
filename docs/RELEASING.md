@@ -49,9 +49,15 @@ sha256sum -c SHA256SUMS
 
 - `REGISTRY_SIGNING_KEY`: ed25519 key that signs `index.json`. Without it the index is published unsigned.
   ```sh
-  openssl genpkey -algorithm ed25519 -outform DER | tail -c 32 | base64   # secret: the 32-byte seed
+  head -c 32 /dev/urandom | base64 > /tmp/seed   # any 32 random bytes are a valid ed25519 seed
+  gh secret set REGISTRY_SIGNING_KEY < /tmp/seed
   ```
-  Derive the public key with `plugintool sign --print-pubkey` (with the secret in the environment).
+  Derive the public key (no local Go needed), then delete the seed:
+  ```sh
+  docker run --rm -e REGISTRY_SIGNING_KEY="$(cat /tmp/seed)" -v "$PWD/tools/plugintool":/s -w /s \
+    golang:1.27-bookworm go run . sign --print-pubkey
+  rm /tmp/seed
+  ```
 - `PG_REGISTRY_PUBKEY`: this is not a repository secret. It is the environment variable of a server that must refuse an unsigned or wrongly signed index (value: the base64 public key).
 
 ## Other workflows
