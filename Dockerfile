@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/alllang .
 
 # --- 3. Docker CLI + buildx
-FROM docker:28-cli AS dockercli
+FROM docker:29-cli AS dockercli
 
 # --- 4. Image finale
 FROM debian:bookworm-slim
