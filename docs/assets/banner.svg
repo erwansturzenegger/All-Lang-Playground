@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="200" viewBox="0 0 880 200" role="img" aria-label="allLang Playground: a lightweight self-hosted web IDE for 27 languages">
+  <rect width="880" height="200" rx="14" fill="#14191a"/>
+  <g transform="translate(48 56)">
+    <rect width="88" height="88" rx="18" fill="#1f2a2b" stroke="#2e9e6a" stroke-width="2"/>
+    <path d="M30 30L16 44l14 14M58 30l14 14-14 14M49 24L39 64" fill="none" stroke="#4fd197" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="168" y="96" fill="#e8efec" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="40" font-weight="700">allLang Playground</text>
+  <text x="168" y="130" fill="#9fb0ab" font-family="ui-sans-serif,-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="18">Self-hosted web IDE · 27 languages on demand · ~10 MB core</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" fill="#9fb0ab">
+    <rect x="168" y="148" width="58" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="182" y="164">java</text>
+    <rect x="234" y="148" width="72" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="248" y="164">python</text>
+    <rect x="314" y="148" width="50" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="328" y="164">go</text>
+    <rect x="372" y="148" width="58" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="386" y="164">rust</text>
+    <rect x="438" y="148" width="72" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="452" y="164">prolog</text>
+    <rect x="518" y="148" width="66" height="24" rx="12" fill="none" stroke="#2f3b3c"/><text x="530" y="164">+ 22</text>
+  </g>
+</svg>

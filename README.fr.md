@@ -1,10 +1,16 @@
 [English](README.md) | **Français**
 
-# allLang Playground
+<p align="center"><img src="docs/assets/banner.svg" alt="allLang Playground" width="880"></p>
+
+<p align="center">
+
+[![Release](https://img.shields.io/github/v/release/erwansturzenegger/All-Lang-Playground?style=flat-square&color=2e9e6a)](https://github.com/erwansturzenegger/All-Lang-Playground/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/erwansturzenegger/All-Lang-Playground/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/erwansturzenegger/All-Lang-Playground/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-2e9e6a?style=flat-square)](LICENSE) ![Languages](https://img.shields.io/badge/languages-27-2e9e6a?style=flat-square) ![Platforms](https://img.shields.io/badge/platform-amd64%20%7C%20arm64-6b7c80?style=flat-square)
+
+</p>
 
 > Un IDE web auto-hébergé, léger et rapide pour **coder, compiler, exécuter et tester dans 27 langages** — chaque langage dans son propre conteneur, créé à la demande, avec une vraie limite mémoire et un bouton kill qui marche.
 
-[🌐 Site web](https://erwansturzenegger.github.io/All-Lang-Playground/fr/) · [🗺️ Roadmap](ROADMAP.fr.md)
+[Site web](https://erwansturzenegger.github.io/All-Lang-Playground/fr/) · [Releases](https://github.com/erwansturzenegger/All-Lang-Playground/releases) · [Roadmap](ROADMAP.fr.md) · [Spécification des plugins](docs/PLUGINS.fr.md)
 
 ![Exécution d'un fichier Java](docs/screenshot-run.png)
 
@@ -38,33 +44,33 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 
 | Langage | Versions disponibles | Défaut | Rang TIOBE |
 |---|---|---|---|
-| 🐍 Python | 3.15, 3.14, 3.13, 3.12 | 3.14 | 1 |
-| ⚙️ C / C++ | 15, 14, 13 | 15 | 2 |
-| ☕ Java | 25, 21, 17, 11 | 25 | 3 |
-| 🟣 .NET (C#) | 11, 10 | 10 | 5 |
-| 🥟 Bun | 1 | 1 | 6 |
-| 🦕 Deno | 2 | 2 | 6 |
-| 🟩 Node.js | 26, 24, 22 | 24 | 6 |
-| 📊 R | 4.5, 4.4 | 4.5 | 7 |
-| 🗃️ SQL | latest | latest | 8 |
-| 🦀 Rust | stable, beta, nightly | stable | 9 |
-| 🐘 PHP | 8.5, 8.4, 8.3 | 8.5 | 10 |
-| 🔷 Visual Basic .NET | 10, 8 | 10 | 11 |
-| 🐹 Go | 1.27, 1.26 | 1.27 | 13 |
-| 🧮 MATLAB (GNU Octave) | 9, 7 | 9 | 14 |
-| 🐪 Perl | 5.42, 5.40 | 5.42 | 15 |
-| 🐦 Swift | 6.2, 6.1 | 6.2 | 16 |
-| 🧪 Fortran | 14, 12 | 14 | 17 |
-| 🎯 Dart | 3 | 3 | 18 |
-| ⚙️ Assembly | latest | latest | 19 |
-| 🦅 Object Pascal (Free Pascal) | 3.2 | 3.2 | 20 |
-| 🌙 Lua | 5.4, 5.1, luajit | 5.4 | 23 |
-| 🛫 Ada | 14, 12 | 14 | 24 |
-| 🔮 Julia | 1.12, 1.11 | 1.12 | 26 |
-| 🍏 Objective-C | 14 | 14 | 29 |
-| 🏛️ COBOL | 3.2 | 3.2 | 30 |
-| 🔎 Prolog | 11, 10 | 11 | — |
-| 💎 Ruby | 4.0, 3.4, 3.3 | 4.0 | — |
+| Python | 3.15, 3.14, 3.13, 3.12 | 3.14 | 1 |
+| C / C++ | 15, 14, 13 | 15 | 2 |
+| Java | 25, 21, 17, 11 | 25 | 3 |
+| .NET (C#) | 11, 10 | 10 | 5 |
+| Bun | 1 | 1 | 6 |
+| Deno | 2 | 2 | 6 |
+| Node.js | 26, 24, 22 | 24 | 6 |
+| R | 4.5, 4.4 | 4.5 | 7 |
+| SQL | latest | latest | 8 |
+| Rust | stable, beta, nightly | stable | 9 |
+| PHP | 8.5, 8.4, 8.3 | 8.5 | 10 |
+| Visual Basic .NET | 10, 8 | 10 | 11 |
+| Go | 1.27, 1.26 | 1.27 | 13 |
+| MATLAB (GNU Octave) | 9, 7 | 9 | 14 |
+| Perl | 5.42, 5.40 | 5.42 | 15 |
+| Swift | 6.2, 6.1 | 6.2 | 16 |
+| Fortran | 14, 12 | 14 | 17 |
+| Dart | 3 | 3 | 18 |
+| Assembly | latest | latest | 19 |
+| Object Pascal (Free Pascal) | 3.2 | 3.2 | 20 |
+| Lua | 5.4, 5.1, luajit | 5.4 | 23 |
+| Ada | 14, 12 | 14 | 24 |
+| Julia | 1.12, 1.11 | 1.12 | 26 |
+| Objective-C | 14 | 14 | 29 |
+| COBOL | 3.2 | 3.2 | 30 |
+| Prolog | 11, 10 | 11 | — |
+| Ruby | 4.0, 3.4, 3.3 | 4.0 | — |
 
 Six langages du top 30 ne sont pas proposés faute de runtime Linux libre et auto-hébergeable (Scratch, SAS, VB6, ABAP, VBScript, PL/SQL) : voir [`plugins/EXCLUDED.md`](plugins/EXCLUDED.md).
 
