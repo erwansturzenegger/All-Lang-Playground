@@ -60,6 +60,7 @@ type langSpec struct {
 	VersionCmd     string            `json:"versionCmd"`
 	Env            map[string]string `json:"env"`
 	FileRun        map[string]string `json:"fileRun"`
+	Format         map[string]string `json:"format"`
 	ProjectRun     []projectRun      `json:"projectRun"`
 	Shell          string            `json:"shell"`
 	Test           *langTest         `json:"test"`
@@ -182,6 +183,14 @@ func (l *langSpec) validate() error {
 	for e := range l.FileRun {
 		if len(e) < 2 || e[0] != '.' {
 			return fmt.Errorf("invalid fileRun key %q", e)
+		}
+	}
+	for e, cmd := range l.Format {
+		if len(e) < 2 || e[0] != '.' {
+			return fmt.Errorf("invalid format key %q", e)
+		}
+		if !strings.Contains(cmd, "{files}") {
+			return fmt.Errorf("format[%q] must contain {files}", e)
 		}
 	}
 	if l.DefaultMemMB < 0 {

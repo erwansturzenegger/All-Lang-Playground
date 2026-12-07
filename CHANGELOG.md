@@ -4,6 +4,9 @@ All notable changes are listed here. The detailed release notes (images, depende
 
 ## Unreleased
 
+- Explorer: natural sort (`#2` before `#10`), multi-selection, cut/copy/paste/duplicate, multi-item drag and drop and download, a full context menu with shortcuts, collapse all, and automatic refresh when files change on disk (open files reload unless they have unsaved edits).
+- **Format** (`Shift+Alt+F`) for files and folders, with the formatter declared by each language plugin (new optional manifest field `format`): Go, Rust, Python (Ruff), Node.js (Prettier), Deno, C/C++, Dart, Swift and C#.
+
 - The registry index signature is verified by default: release builds of the core embed the registry public key (`PG_REGISTRY_PUBKEY` overrides it, `none` disables the check). Releases fail without a signing key.
 - The core image now reports its release version.
 - Removed the R and Julia plugins.

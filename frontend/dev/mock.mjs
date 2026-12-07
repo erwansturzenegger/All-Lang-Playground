@@ -44,7 +44,9 @@ const langVersions = (p) => p.versions.filter((v) => p.inst.has(v.version) || p.
   imageSizeMB: Math.round(p.sizeMB * (0.9 + (+v.version.replace(/\D/g, '') % 7) / 40)), memLimitMB: p.mem[v.version]?.limit ?? 512, memUsedBytes: p.mem[v.version]?.running ? 60e6 : 0, toolVersion: v.label, isDefault: v.version === p.idef }));
 const core = { id: 'core', name: 'Core (bash)', icon: '🐚', description: 'Bash shell and tools', installed: true, building: false, running: true, imageSizeMB: 60, memLimitMB: 512, memUsedBytes: 20e6, extensions: ['.sh'], version: '1.0.0' };
 const langsList = () => [core, ...[...plug.values()].filter((p) => p.inst.size || p.building.size).map((p) => ({ id: p.id, pluginId: 'lang-' + p.id, name: p.name, icon: p.icon, description: `${p.name} runtime, compiler and tools.`, descriptionFr: `Runtime, compilateur et outils ${p.name}.`,
-  installed: p.inst.size > 0, building: p.building.size > 0, running: Object.values(p.mem).some((m) => m.running), imageSizeMB: p.sizeMB, memLimitMB: 512, memUsedBytes: 0, extensions: p.exts, version: p.ver, defaultVersion: p.idef, codemirror: p.id, versions: langVersions(p) }))];
+  installed: p.inst.size > 0, building: p.building.size > 0, running: Object.values(p.mem).some((m) => m.running), imageSizeMB: p.sizeMB, memLimitMB: 512, memUsedBytes: 0, extensions: p.exts, version: p.ver, defaultVersion: p.idef, codemirror: p.id, formats: FMTS[p.id] ?? [], versions: langVersions(p) }))];
+// formatter extensions per language (manifest `format`); the mock formatter pretty-prints JSON and trims trailing spaces
+const FMTS = { js: ['.js', '.mjs', '.ts', '.json'], python: ['.py'], go: ['.go'] };
 const langs = { get length() { return langsList().length; } };
 // sample detection: [versionFile source, version] per language
 const VSRC = { js: ['.nvmrc', '22'], java: ['alllang.json', '17'], python: ['default', null], go: ['default', null] };
@@ -70,6 +72,15 @@ const server = http.createServer(async (req, res) => {
       if (a === 'fs/rename') { const j = JSON.parse(await body(req)); fs.renameSync(safe(j.from), safe(j.to)); return send(res, 204); }
       if (a === 'fs' && m === 'DELETE') { fs.rmSync(safe(q('path')), { recursive: true }); return send(res, 204); }
       if (a === 'fs/upload') return send(res, 204);
+      if (a === 'fs/stat') { const j = JSON.parse(await body(req)); return send(res, 200, j.paths.map((x) => { try { const st = fs.statSync(safe(x)); return { path: x, exists: true, dir: st.isDirectory(), size: st.size, mtime: Math.floor(st.mtimeMs) }; } catch { return { path: x, exists: false, dir: false, size: 0, mtime: 0 }; } })); }
+      if (a === 'fs/copy') { const j = JSON.parse(await body(req)); if (fs.existsSync(safe(j.to))) return send(res, 409, { error: 'destination exists' }); fs.cpSync(safe(j.from), safe(j.to), { recursive: true }); return send(res, 204); }
+      if (a === 'fs/format') { const j = JSON.parse(await body(req)); const files = []; const walk = (r) => { const f = safe(r); if (fs.statSync(f).isDirectory()) { for (const e of fs.readdirSync(f)) if (e !== 'node_modules' && !e.startsWith('.')) walk(path.posix.join(r, e)); } else files.push(r); };
+        j.paths.forEach(walk); const ok = new Set(Object.values(FMTS).flat()); const res2 = { formatted: [], failed: [], unsupported: [] };
+        for (const f of new Set(files)) { const e = path.extname(f).toLowerCase(); if (!ok.has(e)) { if (!res2.unsupported.includes(e || f)) res2.unsupported.push(e || f); continue; }
+          const src = fs.readFileSync(safe(f), 'utf8'); let out = src.replace(/[ 	]+$/gm, '');
+          if (e === '.json') { try { out = JSON.stringify(JSON.parse(src), null, 2) + '\n'; } catch (x) { res2.failed.push({ lang: 'js', files: [f], error: f + ': ' + x.message }); continue; } }
+          if (out !== src) fs.writeFileSync(safe(f), out); res2.formatted.push(f); }
+        return send(res, 200, res2); }
       if (a === 'fs/search') { const out = []; const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = path.posix.join(rel, e.name); e.isDirectory() ? walk(path.join(d, e.name), r) : r.toLowerCase().includes(q('q').toLowerCase()) && out.push(r); } }; walk(WS, ''); return send(res, 200, out.slice(0, 200)); }
       if (a === 'fs/grep') { const out = []; const walk = (d, rel) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const r = path.posix.join(rel, e.name); if (e.isDirectory()) walk(path.join(d, e.name), r); else fs.readFileSync(path.join(d, e.name), 'utf8').split('\n').forEach((t, i) => t.includes(q('q')) && out.push({ path: r, line: i + 1, text: t })); } }; walk(WS, ''); return send(res, 200, out.slice(0, 500)); }
       if (a === 'langs') return send(res, 200, langsList());

@@ -71,6 +71,7 @@ L'image du core embarque tout l'arbre `plugins/` dans `/app/plugins` (`PG_PLUGIN
     "versionCmd": "java -version 2>&1 | head -1",
     "env": { },
     "fileRun": { ".java": "jrun {file}" },
+    "format": { ".java": "google-java-format -i {files}" }, // optional
     "projectRun": [ { "marker": "pom.xml", "command": "mvn -q compile exec:java" } ],
     "shell": "bash",
     "test": { "file": "test/hello.java", "command": "jrun test/hello.java" }
@@ -79,6 +80,8 @@ L'image du core embarque tout l'arbre `plugins/` dans `/app/plugins` (`PG_PLUGIN
 ```
 
 Les chaînes de version respectent `^[a-z0-9][a-z0-9.+-]{0,30}$`. Le tag d'image et le suffixe du sidecar reprennent la version telle quelle (`alllang-rust:nightly`, `alllang-sc-rust-nightly`). Placeholders dans les commandes : `{file} {name} {path} {dir}` (inchangés).
+
+`format` (facultatif, core 2.1+) associe une extension de `extensions` à la commande du formateur lancée par **Formater** dans l'explorateur et l'éditeur (`Maj+Alt+F`). Elle tourne dans le conteneur du langage depuis `/workspace`, `{files}` étant remplacé par les chemins des fichiers entre quotes (relatifs à `/workspace`, 100 au plus par appel). L'outil doit être présent dans l'image : la commande doit fonctionner hors ligne et modifier les fichiers sur place. Les cores plus anciens ignorent le champ.
 
 ## 4. Images
 

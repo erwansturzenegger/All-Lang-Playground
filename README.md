@@ -26,6 +26,7 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 ## Features
 
 - **CodeMirror 6** editor: tabs, lazy-loaded syntax highlighting, search, multi-cursor, autosave.
+- **Explorer**: natural sort (`#2` before `#10`), multi-selection (`Ctrl/Cmd+click`, `Shift+click`, `Ctrl+A`), cut/copy/paste/duplicate, drag and drop (hold `Ctrl` to copy), download a selection as `.tar.gz`, **Format** (`Shift+Alt+F`) with the formatter of each language, automatic refresh when files change on disk (open files reload too).
 - **Run with one shortcut** (`Ctrl/Cmd+Enter`): the command is detected (single file or project with `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) and stays editable.
 - **Language version manager**: pick a version in the run bar, per project. See [Language versions](#language-versions).
 - **Terminals** (xterm.js): one per run plus free terminals in any language container, **Terminal here** per language from the explorer, reattach after a page reload, search (`Ctrl/Cmd+F`, regex and case toggles), rename a tab (double-click), copy/paste (`Ctrl+Shift+C/V`, context menu), clickable `file:line:col` and URL links.

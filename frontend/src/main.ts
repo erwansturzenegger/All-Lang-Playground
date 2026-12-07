@@ -4,7 +4,8 @@ import { api } from './api';
 import { startLive, emit } from './state';
 import { h, icon, store, dragger, toast } from './util';
 import { t, lang, setLang, LANGS, type Lang } from './i18n';
-import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor } from './editor';
+import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor, activePath } from './editor';
+import { formatPaths } from './format';
 import { mountTree, refreshTree, newFileHere, pickFolder } from './tree';
 import { mountSearch, focusSearch } from './panels/search';
 import { mountProcs, setProcsActive } from './panels/procs';
@@ -63,9 +64,10 @@ setVar('--side-w', store.get('side.w', 260)); setVar('--bottom-h', store.get('bo
 dragger(sashV, () => parseInt(getComputedStyle(root).getPropertyValue('--side-w')), (s, dx) => setVar('--side-w', Math.max(160, Math.min(600, s + dx))), () => store.set('side.w', parseInt(root.style.getPropertyValue('--side-w'))));
 dragger(sashH, () => parseInt(getComputedStyle(root).getPropertyValue('--bottom-h')), (s, _dx, dy) => { setVar('--bottom-h', Math.max(80, Math.min(innerHeight - 160, s - dy))); if (isCollapsed()) setCollapsed(false); }, () => store.set('bottom.h', parseInt(root.style.getPropertyValue('--bottom-h'))));
 
+function formatActive(): void { const p = activePath(); if (p) void formatPaths([p]); }
 const cmds: Cmd[] = [
   { id: 'run', label: t('cmd.run'), keys: t('key.ctrlEnter'), run: () => void run() }, { id: 'stop', label: t('cmd.stop'), run: () => void stop() }, { id: 'restart', label: t('cmd.restart'), run: () => void rerun() },
-  { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'saveall', label: t('cmd.saveAll'), run: () => void saveAll() },
+  { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'format', label: t('cmd.format'), keys: 'Shift+Alt+F', run: formatActive }, { id: 'saveall', label: t('cmd.saveAll'), run: () => void saveAll() },
   { id: 'autosave', label: t('cmd.autosave'), run: () => { setAutosave(!autosave.on); toast(t(autosave.on ? 'toast.autosaveOn' : 'toast.autosaveOff')); } },
   { id: 'close', label: t('cmd.closeTab'), keys: 'Alt+W', run: closeActive }, { id: 'open', label: t('cmd.openFile'), keys: 'Ctrl+P', run: quickOpen },
   { id: 'grep', label: t('cmd.grep'), keys: 'Ctrl+Shift+F', run: () => { showPanel('search'); focusSearch('grep'); } },
@@ -87,6 +89,7 @@ window.addEventListener('keydown', (e) => {
   else if (mod && k === '`') go(toggleBottom);
   else if (mod && !e.shiftKey && k === 'b') go(() => setSide(!sideOpen));
   else if (mod && k === 's') go(() => void save());
+  else if (e.shiftKey && e.altKey && e.code === 'KeyF' && !(e.target as Element | null)?.closest?.('.tree')) go(formatActive);
   else if (e.altKey && k === 'w') go(closeActive);
   else if (e.ctrlKey && e.key === 'Tab') go(() => nextTab(e.shiftKey ? -1 : 1));
   else if (e.key === 'F5' && e.shiftKey) go(() => void rerun());

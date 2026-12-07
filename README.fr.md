@@ -26,6 +26,7 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 ## Fonctionnalités
 
 - Éditeur **CodeMirror 6** : onglets, coloration syntaxique chargée à la demande, recherche, multi-curseur, sauvegarde automatique.
+- **Explorateur** : tri naturel (`#2` avant `#10`), sélection multiple (`Ctrl/Cmd+clic`, `Maj+clic`, `Ctrl+A`), couper/copier/coller/dupliquer, glisser-déposer (`Ctrl` enfoncé pour copier), téléchargement d'une sélection en `.tar.gz`, **Formater** (`Maj+Alt+F`) avec le formateur de chaque langage, rafraîchissement automatique quand les fichiers changent sur le disque (les fichiers ouverts sont rechargés aussi).
 - **Run en un raccourci** (`Ctrl/Cmd+Entrée`) : la commande est détectée (fichier seul ou projet avec `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) et reste modifiable.
 - **Gestionnaire de versions de langages** : choix de la version dans la barre de run, par projet. Voir [Versions de langages](#versions-de-langages).
 - **Terminaux** (xterm.js) : un par run plus des terminaux libres dans le conteneur de n'importe quel langage, **Terminal ici** par langage depuis l'explorateur, rattachement après rechargement de la page, recherche (`Ctrl/Cmd+F`, bascules regex et casse), renommage d'un onglet (double-clic), copier/coller (`Ctrl+Maj+C/V`, menu contextuel), liens `fichier:ligne:col` et URL cliquables.
