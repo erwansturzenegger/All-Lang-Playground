@@ -8,7 +8,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends bash git curl c
 # the base image ships the stable channel; other channels replace it through rustup
 RUN if [ "$VERSION" != stable ]; then \
       rustup toolchain install "$VERSION" --profile minimal && rustup default "$VERSION" && rustup toolchain uninstall stable; \
-    fi
+    fi \
+    && rustup component add rustfmt
 # binaries (cargo, rustc) stay in the image (/usr/local/cargo/bin); registry/git/install go to /cache/cargo
 ENV CARGO_HOME=/cache/cargo \
     CARGO_TARGET_DIR=/cache/cargo-target \

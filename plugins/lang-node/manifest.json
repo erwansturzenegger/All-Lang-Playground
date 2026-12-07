@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-node",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Node.js",
   "icon": "🟩",
   "description": {
@@ -31,6 +31,10 @@
     {
       "name": "TypeScript",
       "license": "Apache-2.0"
+    },
+    {
+      "name": "Prettier",
+      "license": "MIT"
     }
   ],
   "tags": [
@@ -114,6 +118,13 @@
       ".cjs": "node {file}",
       ".ts": "tsx {file}",
       ".mts": "tsx {file}"
+    },
+    "format": {
+      ".js": "prettier --write --log-level warn {files}",
+      ".mjs": "prettier --write --log-level warn {files}",
+      ".cjs": "prettier --write --log-level warn {files}",
+      ".ts": "prettier --write --log-level warn {files}",
+      ".mts": "prettier --write --log-level warn {files}"
     },
     "projectRun": [
       {

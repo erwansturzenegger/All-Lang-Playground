@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-dart",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Dart",
   "icon": "🎯",
   "description": {
@@ -65,6 +65,9 @@
     },
     "fileRun": {
       ".dart": "dart run {file}"
+    },
+    "format": {
+      ".dart": "dart format -o write {files}"
     },
     "projectRun": [
       {

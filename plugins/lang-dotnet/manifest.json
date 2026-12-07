@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-dotnet",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": ".NET (C#)",
   "icon": "🟣",
   "description": {
@@ -79,6 +79,9 @@
     },
     "fileRun": {
       ".cs": "csrun {file}"
+    },
+    "format": {
+      ".cs": "dotnet format whitespace . --folder --include {files}"
     },
     "projectRun": [
       {

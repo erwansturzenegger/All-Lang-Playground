@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-python",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Python",
   "icon": "🐍",
   "description": {
@@ -23,6 +23,10 @@
     {
       "name": "uv",
       "license": "MIT OR Apache-2.0"
+    },
+    {
+      "name": "Ruff",
+      "license": "MIT"
     }
   ],
   "tags": [
@@ -111,6 +115,9 @@
     },
     "fileRun": {
       ".py": "uv run {file}"
+    },
+    "format": {
+      ".py": "ruff format -q {files}"
     },
     "projectRun": [
       {

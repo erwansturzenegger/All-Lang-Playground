@@ -1,4 +1,4 @@
-import { EditorState, Compartment, type Extension, type Text } from '@codemirror/state';
+import { EditorState, Compartment, Text, type Extension } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { indentOnInput, bracketMatching, foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
@@ -147,6 +147,33 @@ export async function save(tab: Tab | null = active): Promise<boolean> {
   tab.saved = doc; tab.dirty = tab === active ? !view.state.doc.eq(doc) : false; renderTabs(); fire('saved'); return true;
 }
 export async function saveAll(): Promise<void> { for (const x of tabs) if (x.dirty) await save(x); }
+
+const under = (p: string, roots: string[]) => roots.some((r) => r === '' || p === r || p.startsWith(r + '/'));
+/** Paths of the files open in tabs. */
+export const openPaths = () => tabs.filter((x) => x.kind === 'file').map((x) => x.path);
+/** Saves the unsaved tabs under the given paths (files or folders). */
+export async function saveUnder(roots: string[]): Promise<boolean> {
+  let ok = true; for (const x of tabs) if (x.kind === 'file' && x.dirty && under(x.path, roots)) ok = (await save(x)) && ok; return ok;
+}
+/**
+ * Reloads an open file from disk. Only the changed range is replaced, so the cursor stays put and
+ * Ctrl+Z undoes the change. Returns 'conflict' when the tab has unsaved edits (left untouched).
+ */
+export async function reloadFromDisk(path: string): Promise<'same' | 'reloaded' | 'conflict' | 'closed'> {
+  const tab = tabs.find((x) => x.kind === 'file' && x.path === path); if (!tab) return 'closed';
+  let text: string; try { text = (await api.read(path)).replace(/\r\n?/g, '\n'); } catch { return 'same'; }
+  if (!tabs.includes(tab) || text.includes('\0')) return tabs.includes(tab) ? 'same' : 'closed';
+  // equal to the last save: our own write; otherwise an outside change that would overwrite unsaved edits
+  if (tab.dirty) return text === tab.saved!.toString() ? 'same' : 'conflict';
+  const cur = tab === active ? view.state.doc : tab.state!.doc; const old = cur.toString();
+  if (old === text) return 'same';
+  let a = 0; const max = Math.min(old.length, text.length); while (a < max && old.charCodeAt(a) === text.charCodeAt(a)) a++;
+  let b = 0; while (b < max - a && old.charCodeAt(old.length - 1 - b) === text.charCodeAt(text.length - 1 - b)) b++;
+  const changes = { from: a, to: old.length - b, insert: text.slice(a, text.length - b) };
+  if (tab === active) { tab.saved = cur.replace(changes.from, changes.to, Text.of(changes.insert.split('\n'))); view.dispatch({ changes }); tab.saved = view.state.doc; }
+  else { tab.state = tab.state!.update({ changes }).state; tab.saved = tab.state.doc; }
+  tab.dirty = false; renderTabs(); return 'reloaded';
+}
 
 export async function closeTab(tab: Tab, force = false): Promise<void> {
   if (tab.dirty && !force) {

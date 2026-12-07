@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-deno",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Deno",
   "icon": "🦕",
   "description": {
@@ -68,6 +68,11 @@
       ".ts": "deno run -A {file}",
       ".js": "deno run -A {file}",
       ".tsx": "deno run -A {file}"
+    },
+    "format": {
+      ".ts": "deno fmt -q {files}",
+      ".js": "deno fmt -q {files}",
+      ".tsx": "deno fmt -q {files}"
     },
     "projectRun": [
       {

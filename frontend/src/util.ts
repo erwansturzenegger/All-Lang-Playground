@@ -40,6 +40,7 @@ const P: Record<string, string> = {
   ext: 'M14 4h6v6M20 4l-9 9M18 14v5H5V6h5', down: 'M6 9l6 6 6-6', up: 'M6 15l6-6 6 6', save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
   puzzle: 'M10 4a2 2 0 0 1 4 0v1h4v4h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H4v-5h1a2 2 0 0 0 0-4H4V5h6z', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
   check: 'M5 12l5 5 9-10', back: 'M15 6l-6 6 6 6',
+  collapse: 'M7 4l5 5 5-5M7 20l5-5 5 5', format: 'M4 6h16M4 10h10M4 14h16M4 18h10',
   skull: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 12h.01M15 12h.01',
 };
 export function icon(name: string, size = 16): SVGSVGElement {
@@ -112,17 +113,26 @@ export const promptDlg = (msg: string, value = '') => modal<string | null>((done
     h('button', { onClick: () => done(null) }, t('common.cancel')), h('button', { class: 'primary', onClick: () => done(inp.value) }, t('common.ok'))));
 }, null);
 
-export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean }
+export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean }
+export const SEP: MenuItem = { label: '', sep: true, run: () => undefined };
 export function contextMenu(x: number, y: number, items: MenuItem[]): void {
   document.getElementById('ctx')?.remove();
   const m = h('div', { id: 'ctx', class: 'ctx', role: 'menu' });
-  for (const it of items) m.append(it.sep ? h('div', { class: 'sep' }) :
-    h('button', { class: it.danger ? 'danger' : '', role: 'menuitem', onClick: () => { close(); it.run(); } }, it.label));
+  // no separator at the edges or twice in a row
+  const list = items.filter((it, i, a) => !it.sep || (i > 0 && i < a.length - 1 && !a[i - 1].sep && a.slice(i + 1).some((n) => !n.sep)));
+  for (const it of list) m.append(it.sep ? h('div', { class: 'sep', role: 'separator' }) :
+    h('button', { class: it.danger ? 'danger' : '', role: it.checked === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked === undefined ? null : String(it.checked),
+      disabled: it.disabled, onClick: () => { close(); it.run(); } },
+    h('span', { class: 'ck' }, it.checked ? '✓' : ''), h('span', { class: 'ml' }, it.label), it.hint ? h('span', { class: 'mk' }, it.hint) : null));
+  m.addEventListener('keydown', (e) => {
+    const bs = [...m.querySelectorAll<HTMLButtonElement>('button:not([disabled])')]; const i = bs.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus(); }
+  });
   document.body.append(m);
   const r = m.getBoundingClientRect(); m.style.left = Math.min(x, innerWidth - r.width - 4) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 4) + 'px';
   const close = () => { m.remove(); removeEventListener('mousedown', away, true); removeEventListener('blur', close); removeEventListener('keydown', key, true); };
   const away = (e: Event) => { if (!m.contains(e.target as Node)) close(); };
-  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
   addEventListener('mousedown', away, true); addEventListener('blur', close); addEventListener('keydown', key, true);
 }
 /** Make a splitter: drags and calls onMove(delta from start). */

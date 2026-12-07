@@ -50,6 +50,7 @@ type Language struct {
 	VersionCmd     string            `json:"versionCmd"`
 	Env            map[string]string `json:"env"`
 	FileRun        map[string]string `json:"fileRun"`
+	Format         map[string]string `json:"format"`
 	ProjectRun     []ProjectRun      `json:"projectRun"`
 	Shell          string            `json:"shell"`
 	Test           TestSpec          `json:"test"`

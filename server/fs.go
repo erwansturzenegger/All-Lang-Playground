@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"mime"
@@ -160,6 +161,7 @@ func registerFS(mux *http.ServeMux, a *App) {
 	mux.HandleFunc("GET /_/api/fs/download", a.fsDownload)
 	mux.HandleFunc("GET /_/api/fs/search", a.fsSearch)
 	mux.HandleFunc("GET /_/api/fs/grep", a.fsGrep)
+	registerFSOps(mux, a)
 }
 
 func (a *App) fsList(w http.ResponseWriter, r *http.Request) {
@@ -191,12 +193,7 @@ func (a *App) fsList(w http.ResponseWriter, r *http.Request) {
 		}
 		out = append(out, fsEntry{Name: e.Name(), Path: path.Join(clean, e.Name()), Dir: isDir, Size: sz, Mtime: info.ModTime().UnixMilli()})
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].Dir != out[j].Dir {
-			return out[i].Dir
-		}
-		return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
-	})
+	sortEntries(out)
 	writeJSON(w, 200, out)
 }
 
@@ -369,6 +366,11 @@ func (a *App) fsUpload(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *App) fsDownload(w http.ResponseWriter, r *http.Request) {
+	paths := r.URL.Query()["path"]
+	if len(paths) > 1 {
+		a.fsDownloadMany(w, r, paths)
+		return
+	}
 	abs, clean, err := a.fsPath(r.URL.Query().Get("path"), true)
 	if err != nil {
 		fsErr(w, err)
@@ -401,17 +403,58 @@ func (a *App) fsDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/gzip")
 	gz := gzip.NewWriter(w)
 	tw := tar.NewWriter(gz)
-	filepath.WalkDir(abs, func(p string, d fs.DirEntry, err error) error {
+	tarTree(r.Context(), tw, abs, name)
+	tw.Close()
+	gz.Close()
+}
+
+// fsDownloadMany: several paths in one selection.tar.gz, each under its own name.
+func (a *App) fsDownloadMany(w http.ResponseWriter, r *http.Request, paths []string) {
+	type item struct{ abs, name string }
+	var items []item
+	used := map[string]int{}
+	for _, p := range paths {
+		abs, clean, err := a.fsPath(p, true)
+		if err == nil && clean == "" {
+			err = errPath
+		}
+		if err == nil {
+			_, err = os.Stat(abs)
+		}
+		if err != nil {
+			fsErr(w, err)
+			return
+		}
+		name := path.Base(clean)
+		if n := used[name]; n > 0 {
+			name = fmt.Sprintf("%s (%d)", name, n+1)
+		}
+		used[path.Base(clean)]++
+		items = append(items, item{abs, name})
+	}
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": "selection.tar.gz"}))
+	w.Header().Set("Content-Type", "application/gzip")
+	gz := gzip.NewWriter(w)
+	tw := tar.NewWriter(gz)
+	for _, it := range items {
+		if tarTree(r.Context(), tw, it.abs, it.name) != nil {
+			break
+		}
+	}
+	tw.Close()
+	gz.Close()
+}
+
+// tarTree writes abs (a file or a folder) into tw under name.
+func tarTree(ctx context.Context, tw *tar.Writer, abs, name string) error {
+	return filepath.WalkDir(abs, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
-		if r.Context().Err() != nil {
-			return r.Context().Err()
+		if ctx.Err() != nil {
+			return ctx.Err()
 		}
 		rel, _ := filepath.Rel(abs, p)
-		if rel == "." {
-			return nil
-		}
 		info, err := d.Info()
 		if err != nil {
 			return nil
@@ -447,8 +490,6 @@ func (a *App) fsDownload(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
-	tw.Close()
-	gz.Close()
 }
 
 // ---- fuzzy search on names ----

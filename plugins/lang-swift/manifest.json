@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-swift",
   "type": "language",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Swift",
   "icon": "🐦",
   "description": {
@@ -71,6 +71,9 @@
     },
     "fileRun": {
       ".swift": "swift {file}"
+    },
+    "format": {
+      ".swift": "swift format --in-place {files}"
     },
     "projectRun": [
       {

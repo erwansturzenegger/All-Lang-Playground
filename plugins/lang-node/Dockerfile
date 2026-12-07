@@ -10,5 +10,5 @@ ENV npm_config_cache=/cache/npm \
     PNPM_HOME=/cache/pnpm \
     npm_config_store_dir=/cache/pnpm/store \
     PATH=/cache/pnpm:$PATH
-RUN npm install -g --no-fund --no-audit pnpm tsx typescript && npm cache clean --force
+RUN npm install -g --no-fund --no-audit pnpm tsx typescript prettier && npm cache clean --force
 WORKDIR /workspace

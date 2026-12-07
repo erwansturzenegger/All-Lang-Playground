@@ -1,7 +1,8 @@
 import { api, errText, type FsEntry } from './api';
-import { t } from './i18n';
-import { h, icon, iconBtn, fileBadge, toast, confirmDlg, promptDlg, contextMenu, basename, dirname, join, store, progressToast } from './util';
-import { openFile, closePath, renamePath } from './editor';
+import { t, tn } from './i18n';
+import { h, icon, iconBtn, fileBadge, toast, confirmDlg, promptDlg, contextMenu, basename, dirname, join, store, progressToast, visible, SEP, type MenuItem } from './util';
+import { openFile, closePath, renamePath, openPaths, reloadFromDisk } from './editor';
+import { canFormat, formatPaths } from './format';
 
 function examples(): Record<string, string> {
   const G = t('example.greeting'), W = t('example.world'), B = t('example.bang'); const hi = `${G}, ${W}${B}`;
@@ -14,36 +15,81 @@ function examples(): Record<string, string> {
     'examples/hello.c': `#include <stdio.h>\n\nint main(void) {\n    printf("${hi}\\n");\n    return 0;\n}\n`,
   };
 }
+
+// Folders first, then names as people read them: "#2" before "#10", case ignored.
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+export const compareEntries = (a: FsEntry, b: FsEntry) => a.dir !== b.dir ? (a.dir ? -1 : 1) : collator.compare(a.name, b.name) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+
 const cache = new Map<string, FsEntry[]>();
 const expanded = new Set<string>(store.get<string[]>('tree.open', ['']));
-let selected = ''; let treeEl: HTMLElement; let rootEl: HTMLElement; let welcome: HTMLElement;
-const loading = new Set<string>();
+const sel = new Set<string>(); let focus = ''; let anchor = '';
+let clip: { cut: boolean; paths: string[] } | null = null;
+const auto = { on: store.get('tree.autoRefresh', true) };
+let treeEl: HTMLElement; let rootEl: HTMLElement; let welcome: HTMLElement;
+const loading = new Map<string, Promise<void>>();
 
-async function load(dir: string): Promise<void> {
-  if (loading.has(dir)) return; loading.add(dir);
-  try { cache.set(dir, await api.list(dir)); } catch (e) { toast(t('err.readDir', { dir: dir || '/', err: errText(e) }), 'err'); expanded.delete(dir); }
-  finally { loading.delete(dir); }
+function load(dir: string): Promise<void> {
+  const cur = loading.get(dir); if (cur) return cur;
+  const p = (async () => {
+    try { cache.set(dir, (await api.list(dir)).sort(compareEntries)); } catch (e) { toast(t('err.readDir', { dir: dir || '/', err: errText(e) }), 'err'); expanded.delete(dir); cache.delete(dir); }
+    finally { loading.delete(dir); }
+  })();
+  loading.set(dir, p); return p;
 }
 export async function refreshTree(dir?: string): Promise<void> {
   const dirs = dir === undefined ? [...expanded] : [dir];
-  await Promise.all(dirs.filter((d) => expanded.has(d) || d === '').map(load)); render();
+  await Promise.all(dirs.filter((d) => expanded.has(d) || d === '').map(load)); prune(); render();
 }
-const parentOf = (p: string) => dirname(p);
-function target(): string { const e = cache.get(dirname(selected))?.find((x) => x.path === selected); return e?.dir ? selected : parentOf(selected); }
+const persistOpen = () => store.set('tree.open', [...expanded]);
+const entry = (p: string) => cache.get(dirname(p))?.find((x) => x.path === p);
+const isDir = (p: string) => p === '' || !!entry(p)?.dir;
+/** Folder that receives new entries: the focused folder, or the folder of the focused file. */
+function target(): string { return isDir(focus) ? focus : dirname(focus); }
+const inside = (p: string, root: string) => root === '' || p === root || p.startsWith(root + '/');
+
+/** Visible paths, in display order. */
+function order(): string[] {
+  const out: string[] = [];
+  const walk = (d: string) => { for (const e of cache.get(d) ?? []) { out.push(e.path); if (e.dir && expanded.has(e.path)) walk(e.path); } };
+  walk(''); return out;
+}
+/** Selected paths in display order, without those inside another selected folder. */
+function selection(): string[] {
+  const s = order().filter((p) => sel.has(p)); return s.filter((p) => !s.some((q) => q !== p && p.startsWith(q + '/')));
+}
+/** Drops selected or focused paths that no longer exist. */
+function prune(): void {
+  const known = new Set(order());
+  for (const p of [...sel]) if (!known.has(p)) sel.delete(p);
+  if (focus && !known.has(focus)) focus = [...sel][0] ?? '';
+}
+function selectOnly(p: string): void { sel.clear(); if (p) sel.add(p); focus = anchor = p; }
+function selectRange(from: string, to: string): void {
+  const rows = order(); let i = rows.indexOf(from); const j = rows.indexOf(to); if (j < 0) return; if (i < 0) i = j;
+  sel.clear(); for (const p of rows.slice(Math.min(i, j), Math.max(i, j) + 1)) sel.add(p);
+}
+const focusRow = () => (treeEl.querySelector('.trow.focus') as HTMLElement | null)?.focus({ preventScroll: false });
 
 function rowFor(e: FsEntry, depth: number): HTMLElement {
-  const open = e.dir && expanded.has(e.path);
-  const r = h('div', { class: 'trow' + (e.path === selected ? ' sel' : ''), role: 'treeitem', 'aria-expanded': e.dir ? String(open) : null, 'data-path': e.path, 'data-dir': e.dir ? '1' : '0',
-    tabindex: e.path === selected ? '0' : '-1', style: `padding-left:${8 + depth * 12}px`, draggable: 'true',
-    onClick: () => { selected = e.path; if (e.dir) void toggle(e.path); else void openFile(e.path); render(); },
-    onContextmenu: (ev: MouseEvent) => { ev.preventDefault(); selected = e.path; render(); menu(ev.clientX, ev.clientY, e); },
-    onDragstart: (ev: DragEvent) => { ev.dataTransfer?.setData('text/x-path', e.path); },
+  const open = e.dir && expanded.has(e.path); const isSel = sel.has(e.path);
+  return h('div', { class: 'trow' + (isSel ? ' sel' : '') + (e.path === focus ? ' focus' : '') + (clip?.cut && clip.paths.includes(e.path) ? ' cut' : ''),
+    role: 'treeitem', 'aria-expanded': e.dir ? String(open) : null, 'aria-selected': String(isSel), 'aria-level': String(depth + 1), 'data-path': e.path,
+    tabindex: e.path === focus ? '0' : '-1', style: `padding-left:${8 + depth * 12}px`, draggable: 'true', title: e.path,
+    onClick: (ev: MouseEvent) => {
+      if (ev.ctrlKey || ev.metaKey) { if (sel.has(e.path)) sel.delete(e.path); else sel.add(e.path); focus = anchor = e.path; render(); return; }
+      if (ev.shiftKey) { selectRange(anchor || e.path, e.path); focus = e.path; render(); return; }
+      selectOnly(e.path); if (e.dir) void toggle(e.path); else void openFile(e.path); render();
+    },
+    onContextmenu: (ev: MouseEvent) => { ev.preventDefault(); ev.stopPropagation(); if (!sel.has(e.path)) selectOnly(e.path); else focus = e.path; render(); menu(ev.clientX, ev.clientY, false); },
+    onDragstart: (ev: DragEvent) => {
+      const paths = sel.has(e.path) ? selection() : [e.path];
+      ev.dataTransfer?.setData('text/x-paths', JSON.stringify(paths)); ev.dataTransfer?.setData('text/plain', paths.join('\n'));
+    },
     onDragover: (ev: DragEvent) => { if (e.dir) { ev.preventDefault(); (ev.currentTarget as HTMLElement).classList.add('drop'); } },
     onDragleave: (ev: DragEvent) => { (ev.currentTarget as HTMLElement).classList.remove('drop'); },
     onDrop: (ev: DragEvent) => { if (e.dir) { ev.preventDefault(); ev.stopPropagation(); (ev.currentTarget as HTMLElement).classList.remove('drop'); void dropOn(ev, e.path); } },
   }, e.dir ? h('span', { class: 'chev' + (open ? ' open' : '') }, icon('chev', 12)) : h('span', { class: 'chev' }),
     e.dir ? h('span', { class: 'fb dir' }, icon('folder', 14)) : fileBadge(e.name), h('span', { class: 'tn' }, e.name));
-  return r;
 }
 function build(dir: string, depth: number, out: HTMLElement[]): void {
   for (const e of cache.get(dir) ?? []) { out.push(rowFor(e, depth)); if (e.dir && expanded.has(e.path)) build(e.path, depth + 1, out); }
@@ -52,32 +98,85 @@ export function render(): void {
   if (!treeEl) return; const rows: HTMLElement[] = []; build('', 0, rows);
   const had = treeEl.contains(document.activeElement);
   treeEl.replaceChildren(...rows);
-  if (had) (treeEl.querySelector('.trow.sel') as HTMLElement | null)?.focus({ preventScroll: true });
+  treeEl.setAttribute('tabindex', rows.some((r) => r.tabIndex === 0) ? '-1' : '0');
+  if (had) (treeEl.querySelector('.trow.focus') as HTMLElement | null)?.focus({ preventScroll: true });
   welcome.classList.toggle('hidden', !(cache.has('') && cache.get('')!.length === 0));
 }
 async function toggle(p: string): Promise<void> {
   if (expanded.has(p)) expanded.delete(p); else { expanded.add(p); if (!cache.has(p)) await load(p); }
-  store.set('tree.open', [...expanded]); render();
+  persistOpen(); render();
 }
-async function newEntry(dir: string, isDir: boolean): Promise<void> {
-  const n = await promptDlg(t(isDir ? 'tree.newFolderName' : 'tree.newFileName')); if (!n?.trim()) return;
-  const p = join(dir, n.trim());
-  try { if (isDir) await api.mkdir(p); else await api.write(p, ''); } catch (e) { toast(errText(e), 'err'); return; }
-  expanded.add(dir); await load(dir); if (!isDir) { for (let d = dirname(p); d; d = dirname(d)) expanded.add(d); await refreshTree(); await openFile(p); } else { await load(dir); expanded.add(p); await load(p); }
-  selected = p; render();
+function collapseAll(): void { expanded.clear(); expanded.add(''); persistOpen(); if (focus.includes('/')) selectOnly(focus.slice(0, focus.indexOf('/'))); prune(); render(); }
+async function expandTo(p: string): Promise<void> { const ds: string[] = []; for (let d = dirname(p); d; d = dirname(d)) ds.unshift(d); for (const d of ds) { expanded.add(d); if (!cache.has(d)) await load(d); } persistOpen(); }
+
+// ---- file operations ----
+async function newEntry(dir: string, asDir: boolean): Promise<void> {
+  const n = await promptDlg(t(asDir ? 'tree.newFolderName' : 'tree.newFileName')); if (!n?.trim()) return;
+  const p = join(dir, n.trim().replace(/^\/+|\/+$/g, ''));
+  try { if (asDir) await api.mkdir(p); else await api.write(p, ''); } catch (e) { toast(errText(e), 'err'); return; }
+  if (dir) expanded.add(dir); await load(dir); await expandTo(p); if (asDir) { expanded.add(p); await load(p); } await refreshTree();
+  selectOnly(p); render(); if (!asDir) await openFile(p);
 }
-async function rename(e: FsEntry): Promise<void> {
-  const n = await promptDlg(t('tree.rename'), e.name); if (!n?.trim() || n === e.name) return;
-  const to = join(dirname(e.path), n.trim());
-  try { await api.rename(e.path, to); } catch (x) { toast(errText(x), 'err'); return; }
-  renamePath(e.path, to); selected = to; cache.delete(e.path); await refreshTree(dirname(e.path));
+async function rename(p: string): Promise<void> {
+  const name = basename(p); const n = await promptDlg(t('tree.rename'), name); if (!n?.trim() || n.trim() === name) return;
+  const to = join(dirname(p), n.trim());
+  try { await api.rename(p, to); } catch (x) { toast(errText(x), 'err'); return; }
+  renamePath(p, to); movedTree(p, to); selectOnly(to); await refreshTree(dirname(p));
 }
-async function del(e: FsEntry): Promise<void> {
-  if (!await confirmDlg(t(e.dir ? 'confirm.deleteFolder' : 'confirm.deleteFile', { name: e.name }), t('common.delete'), true)) return;
-  try { await api.remove(e.path); } catch (x) { toast(errText(x), 'err'); return; }
-  closePath(e.path); cache.delete(e.path); await refreshTree(dirname(e.path)); toast(t('toast.deleted'), 'ok');
+/** Keeps the open state of folders that moved. */
+function movedTree(from: string, to: string): void {
+  for (const d of [...expanded]) if (inside(d, from) && from !== '') { expanded.delete(d); expanded.add(to + d.slice(from.length)); }
+  for (const d of [...cache.keys()]) if (from !== '' && inside(d, from)) cache.delete(d);
+  persistOpen();
 }
-function download(p: string): void { const a = h('a', { href: api.downloadUrl(p), download: basename(p) || 'workspace' }); document.body.append(a); a.click(); a.remove(); }
+async function del(paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  const one = paths.length === 1 ? paths[0] : null;
+  const msg = one ? t(isDir(one) ? 'confirm.deleteFolder' : 'confirm.deleteFile', { name: basename(one) }) : tn('confirm.deleteMany', paths.length);
+  if (!await confirmDlg(msg, t('common.delete'), true)) return;
+  const rows = order(); const next = rows.slice(rows.indexOf(paths[paths.length - 1]) + 1).find((p) => !paths.some((q) => inside(p, q)));
+  let ok = 0;
+  for (const p of paths) {
+    try { await api.remove(p); ok++; closePath(p); movedTree(p, p); for (const d of [...expanded]) if (inside(d, p)) expanded.delete(d); } catch (x) { toast(`${basename(p)}: ${errText(x)}`, 'err'); }
+  }
+  persistOpen(); await refreshTree(); selectOnly(next ?? dirname(paths[0])); prune(); render();
+  if (ok) toast(one ? t('toast.deleted') : tn('toast.deletedMany', ok), 'ok');
+}
+function download(paths: string[]): void {
+  const a = h('a', { href: api.downloadUrl(paths.length ? paths : ''), download: paths.length === 1 ? basename(paths[0]) : 'selection.tar.gz' });
+  document.body.append(a); a.click(); a.remove();
+}
+function copyText(s: string): void { void navigator.clipboard?.writeText(s).then(() => toast(t('toast.copied'), 'ok', 1500), () => toast(t('err.clipboard'), 'err')); }
+function setClip(cut: boolean, paths: string[]): void { if (!paths.length) return; clip = { cut, paths }; render(); toast(tn(cut ? 'toast.cut' : 'toast.copiedItems', paths.length), 'info', 1500); }
+/** "name copy.ext", "name copy 2.ext"… free in dir. */
+function freeName(dir: string, name: string, folder: boolean): string {
+  const taken = new Set((cache.get(dir) ?? []).map((e) => e.name.toLowerCase())); if (!taken.has(name.toLowerCase())) return name;
+  const i = folder ? -1 : name.lastIndexOf('.'); const base = i > 0 ? name.slice(0, i) : name, ext = i > 0 ? name.slice(i) : '';
+  for (let n = 1; ; n++) { const c = `${base} ${t('tree.copySuffix')}${n > 1 ? ' ' + n : ''}${ext}`; if (!taken.has(c.toLowerCase())) return c; }
+}
+/** Copies (or moves, for a cut) paths into dir. */
+async function transfer(paths: string[], dir: string, move: boolean): Promise<void> {
+  await load(dir); const done: string[] = [];
+  for (const p of paths) {
+    if (move && (dirname(p) === dir || inside(dir, p))) continue;
+    const to = join(dir, move ? basename(p) : freeName(dir, basename(p), isDir(p)));
+    try {
+      if (move) { await api.rename(p, to); renamePath(p, to); movedTree(p, to); } else await api.copy(p, to);
+      done.push(to); if (!move) cache.get(dir)?.push({ name: basename(to), path: to, dir: isDir(p), size: 0, mtime: 0 });
+    } catch (x) { toast(`${basename(p)}: ${errText(x)}`, 'err'); }
+  }
+  if (dir) expanded.add(dir); await expandTo(join(dir, 'x')); await refreshTree();
+  if (done.length) { sel.clear(); for (const p of done) sel.add(p); focus = anchor = done[0]; render(); }
+}
+async function paste(dir: string): Promise<void> {
+  if (!clip) return; const c = clip; if (c.cut) clip = null;
+  await transfer(c.paths, dir, c.cut);
+}
+async function duplicate(paths: string[]): Promise<void> {
+  for (const p of paths) await transfer([p], dirname(p), false);
+}
+
+// ---- upload ----
 interface UItem { file: File; rel: string }
 const SKIP = new Set(['node_modules', '.git', 'target', '.venv', '__pycache__']);
 const BATCH_N = 200, BATCH_B = 50 * 1024 * 1024;
@@ -98,7 +197,7 @@ async function upload(dir: string, items: UItem[]): Promise<void> {
     }
     pt.set(t('upload.done', { n: items.length }), 1); pt.close();
   } catch (e) { pt.close(0); toast(errText(e), 'err'); }
-  expanded.add(dir); await refreshTree(); await refreshTree(dir);
+  if (dir) expanded.add(dir); await refreshTree(); await refreshTree(dir);
 }
 const filesToItems = (fs: File[]): UItem[] => fs.map((f) => ({ file: f, rel: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name }));
 function pickUpload(dir: string): void { const inp = h('input', { type: 'file', multiple: true }); inp.onchange = () => void upload(dir, filesToItems([...inp.files ?? []])); inp.click(); }
@@ -116,51 +215,115 @@ async function collectDrop(dt: DataTransfer): Promise<UItem[]> {
   return out;
 }
 async function dropOn(ev: DragEvent, dir: string): Promise<void> {
-  const mv = ev.dataTransfer?.getData('text/x-path');
-  if (mv) { if (mv === dir || dirname(mv) === dir || dir.startsWith(mv + '/')) return; const to = join(dir, basename(mv));
-    try { await api.rename(mv, to); renamePath(mv, to); await refreshTree(); await refreshTree(dir); } catch (e) { toast(errText(e), 'err'); } return; }
+  const raw = ev.dataTransfer?.getData('text/x-paths');
+  if (raw) { let paths: string[] = []; try { paths = JSON.parse(raw) as string[]; } catch { /* not ours */ }
+    await transfer(paths, dir, !(ev.ctrlKey || ev.altKey)); return; }
   if (!ev.dataTransfer) return;
   try { await upload(dir, await collectDrop(ev.dataTransfer)); } catch (e) { toast(errText(e), 'err'); }
 }
-function menu(x: number, y: number, e: FsEntry | null): void {
-  const dir = e ? (e.dir ? e.path : dirname(e.path)) : '';
-  contextMenu(x, y, [
-    { label: t('menu.newFile'), run: () => void newEntry(dir, false) }, { label: t('menu.newFolder'), run: () => void newEntry(dir, true) },
-    { label: t('menu.importFiles'), run: () => pickUpload(dir) }, { label: t('menu.importFolder'), run: () => pickFolder(dir) },
-    ...(e ? [{ label: '', sep: true, run: () => undefined }, { label: t('menu.rename'), run: () => void rename(e) }, { label: t('menu.download'), run: () => download(e.path) },
-      { label: t('menu.copyPath'), run: () => void navigator.clipboard?.writeText(e.path) }, { label: t('menu.terminalHere') + ' ▸', run: () => void import('./panels/termmenu').then((m) => m.terminalHere(x, y, dir)) },
-      { label: '', sep: true, run: () => undefined }, { label: t('common.delete'), danger: true, run: () => void del(e) }] : []),
-    { label: '', sep: true, run: () => undefined }, { label: t('common.refresh'), run: () => void refreshTree() }]);
+
+// ---- menu ----
+function menu(x: number, y: number, onRoot: boolean): void {
+  const paths = onRoot ? [] : selection(); const ents = paths.map((p) => ({ path: p, dir: isDir(p) }));
+  const one = ents.length === 1 ? ents[0] : null; const dir = onRoot ? '' : one ? (one.dir ? one.path : dirname(one.path)) : target();
+  const folderCtx = onRoot || one?.dir;
+  const items: MenuItem[] = [];
+  if (one && !one.dir) items.push({ label: t('menu.open'), run: () => void openFile(one.path) }, SEP);
+  if (folderCtx) items.push({ label: t('menu.newFile'), run: () => void newEntry(dir, false) }, { label: t('menu.newFolder'), run: () => void newEntry(dir, true) }, SEP);
+  const fmt = onRoot ? [''] : paths;
+  if (canFormat(onRoot ? [{ path: '', dir: true }] : ents)) items.push({ label: t(onRoot || paths.length > 1 || one?.dir ? 'menu.formatAll' : 'menu.format'), hint: 'Shift+Alt+F', run: () => void formatPaths(fmt) }, SEP);
+  if (paths.length) items.push({ label: t('menu.cut'), hint: 'Ctrl+X', run: () => setClip(true, paths) }, { label: t('menu.copy'), hint: 'Ctrl+C', run: () => setClip(false, paths) });
+  items.push({ label: clip ? tn('menu.pasteN', clip.paths.length) : t('menu.paste'), hint: 'Ctrl+V', disabled: !clip, run: () => void paste(dir) });
+  if (paths.length) items.push({ label: t('menu.duplicate'), hint: 'Ctrl+D', run: () => void duplicate(paths) });
+  items.push(SEP);
+  if (one) items.push({ label: t('menu.rename'), hint: 'F2', run: () => void rename(one.path) });
+  items.push({ label: paths.length > 1 ? tn('menu.downloadN', paths.length) : onRoot ? t('menu.downloadAll') : t('menu.download'), run: () => download(paths) });
+  if (paths.length) items.push({ label: t(paths.length > 1 ? 'menu.copyPaths' : 'menu.copyPath'), hint: 'Ctrl+Alt+C', run: () => copyText(paths.join('\n')) });
+  if (onRoot || one) items.push({ label: t('menu.terminalHere') + ' ▸', run: () => void import('./panels/termmenu').then((m) => m.terminalHere(x, y, dir)) });
+  if (folderCtx) items.push(SEP, { label: t('menu.importFiles'), run: () => pickUpload(dir) }, { label: t('menu.importFolder'), run: () => pickFolder(dir) });
+  if (paths.length) items.push(SEP, { label: paths.length > 1 ? tn('menu.deleteN', paths.length) : t('common.delete'), hint: t('key.del'), danger: true, run: () => void del(paths) });
+  items.push(SEP, { label: t('menu.collapseAll'), run: collapseAll }, { label: t('common.refresh'), run: () => void refreshTree() },
+    { label: t('menu.autoRefresh'), checked: auto.on, run: () => setAutoRefresh(!auto.on) });
+  contextMenu(x, y, items);
 }
+
+// ---- auto-refresh: polls the mtime of the shown folders and of the open files ----
+const mtimes = new Map<string, number>(); const warned = new Map<string, number>(); let polling = false;
+function setAutoRefresh(v: boolean): void { auto.on = v; store.set('tree.autoRefresh', v); toast(t(v ? 'toast.autoRefreshOn' : 'toast.autoRefreshOff')); if (v) void poll(); }
+async function poll(): Promise<void> {
+  if (!auto.on || !visible() || polling || !treeEl) return; polling = true;
+  try {
+    const dirs = [...expanded].filter((d) => d === '' || cache.has(d)); const files = openPaths();
+    const st = await api.stat([...new Set([...dirs, ...files])]);
+    const changedDirs: string[] = []; const changedFiles: string[] = [];
+    for (const e of st) {
+      const cur = e.exists ? e.mtime : -1; const prev = mtimes.get(e.path); mtimes.set(e.path, cur);
+      const isDirPath = dirs.includes(e.path);
+      // a file seen for the first time may have changed between its opening and this poll: compare its content once
+      if (prev === undefined && !isDirPath && e.exists) { changedFiles.push(e.path); continue; }
+      if (prev === undefined || prev === cur) continue;
+      if (isDirPath) { if (e.exists) changedDirs.push(e.path); else if (e.path) { expanded.delete(e.path); cache.delete(e.path); } }
+      else if (e.exists) changedFiles.push(e.path);
+    }
+    if (changedDirs.length) { await Promise.all(changedDirs.map(load)); prune(); render(); }
+    for (const p of changedFiles) {
+      if (await reloadFromDisk(p) === 'conflict' && warned.get(p) !== mtimes.get(p)) { warned.set(p, mtimes.get(p)!); toast(t('toast.changedOnDisk', { name: basename(p) }), 'err', 8000); }
+    }
+  } catch { /* offline: next tick */ } finally { polling = false; }
+}
+
 async function createExamples(): Promise<void> {
   try { for (const [p, c] of Object.entries(examples())) await api.write(p, c); } catch (e) { toast(errText(e), 'err'); return; }
   expanded.add('examples'); await refreshTree(''); await load('examples'); render(); await openFile('examples/hello.py'); toast(t('toast.examplesCreated'), 'ok');
 }
+
 function key(ev: KeyboardEvent): void {
-  const rows = [...treeEl.querySelectorAll<HTMLElement>('.trow')]; const i = rows.findIndex((r) => r.dataset.path === selected);
-  const find = (p: string) => cache.get(dirname(p))?.find((x) => x.path === p);
-  const go = (n: number) => { const r = rows[Math.max(0, Math.min(rows.length - 1, n))]; if (r) { selected = r.dataset.path!; render(); (treeEl.querySelector('.trow.sel') as HTMLElement)?.focus(); } };
-  const cur = find(selected);
+  const rows = order(); const i = rows.indexOf(focus); const mod = ev.ctrlKey || ev.metaKey; const k = ev.key.toLowerCase();
+  const go = (n: number) => { const p = rows[Math.max(0, Math.min(rows.length - 1, n))]; if (!p) return;
+    if (ev.shiftKey) { selectRange(anchor || p, p); focus = p; } else if (mod) focus = p; else selectOnly(p);
+    render(); focusRow(); (treeEl.querySelector('.trow.focus') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }); };
+  const cur = focus ? entry(focus) : undefined; const stop = () => { ev.preventDefault(); ev.stopPropagation(); };
+  if (ev.shiftKey && ev.altKey && ev.code === 'KeyF') { stop(); void formatPaths(selection().length ? selection() : ['']); return; }
+  if (mod && ev.altKey && ev.code === 'KeyC') { stop(); copyText(selection().join('\n')); return; }
+  if (mod && !ev.altKey && !ev.shiftKey) {
+    switch (k) {
+      case 'a': stop(); for (const p of rows) sel.add(p); render(); return;
+      case 'c': stop(); setClip(false, selection()); return;
+      case 'x': stop(); setClip(true, selection()); return;
+      case 'v': stop(); void paste(target()); return;
+      case 'd': stop(); void duplicate(selection()); return;
+      case ' ': stop(); if (focus) { if (sel.has(focus)) sel.delete(focus); else sel.add(focus); anchor = focus; render(); } return;
+    }
+  }
   switch (ev.key) {
-    case 'ArrowDown': ev.preventDefault(); go(i + 1); break; case 'ArrowUp': ev.preventDefault(); go(i - 1); break;
-    case 'ArrowRight': if (cur?.dir && !expanded.has(cur.path)) { ev.preventDefault(); void toggle(cur.path); } break;
-    case 'ArrowLeft': if (cur?.dir && expanded.has(cur.path)) { ev.preventDefault(); void toggle(cur.path); } else if (cur && dirname(cur.path)) { selected = dirname(cur.path); render(); (treeEl.querySelector('.trow.sel') as HTMLElement)?.focus(); } break;
-    case 'Enter': if (cur) { if (cur.dir) void toggle(cur.path); else void openFile(cur.path); } break;
-    case 'F2': if (cur) { ev.preventDefault(); void rename(cur); } break;
-    case 'Delete': if (cur) void del(cur); break;
+    case 'ArrowDown': stop(); go(i + 1); break; case 'ArrowUp': stop(); go(i < 0 ? 0 : i - 1); break;
+    case 'Home': stop(); go(0); break; case 'End': stop(); go(rows.length - 1); break;
+    case 'ArrowRight': if (cur?.dir) { stop(); if (!expanded.has(cur.path)) void toggle(cur.path); else go(i + 1); } break;
+    case 'ArrowLeft': stop(); if (cur?.dir && expanded.has(cur.path)) void toggle(cur.path); else if (cur && dirname(cur.path)) { selectOnly(dirname(cur.path)); render(); focusRow(); } break;
+    case 'Enter': if (cur) { stop(); if (cur.dir) void toggle(cur.path); else void openFile(cur.path); } break;
+    case 'F2': if (cur) { stop(); void rename(cur.path); } break;
+    case 'Delete': if (sel.size) { stop(); void del(selection()); } break;
+    case 'Escape': if (clip || sel.size > 1) { stop(); clip = null; selectOnly(focus); render(); } break;
+    case 'ContextMenu': { stop(); const r = treeEl.querySelector('.trow.focus')?.getBoundingClientRect(); if (r) { if (!sel.has(focus)) selectOnly(focus); menu(r.left + 24, r.bottom, false); } break; }
   }
 }
 export function revealPath(p: string): void {
-  for (let d = dirname(p); d; d = dirname(d)) expanded.add(d); selected = p; void refreshTree().then(() => (treeEl.querySelector('.trow.sel') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
+  void expandTo(p).then(() => { selectOnly(p); return refreshTree(); }).then(() => (treeEl.querySelector('.trow.focus') as HTMLElement | null)?.scrollIntoView({ block: 'nearest' }));
 }
 export function newFileHere(): void { void newEntry(target(), false); }
 export function mountTree(el: HTMLElement): void {
-  treeEl = h('div', { class: 'tree', role: 'tree', 'aria-label': t('aria.files'), onKeydown: key });
+  treeEl = h('div', { class: 'tree', role: 'tree', 'aria-label': t('aria.files'), 'aria-multiselectable': 'true', tabindex: '0', onKeydown: key,
+    onFocus: (e: FocusEvent) => { if (e.target === treeEl && !focus) { const first = order()[0]; if (first) { selectOnly(first); render(); focusRow(); } } } });
   welcome = h('div', { class: 'welcome hidden' }, h('p', null, t('welcome.empty')), h('p', { class: 'dim' }, t('welcome.offer')), h('button', { class: 'primary', onClick: () => void createExamples() }, t('welcome.create')));
-  rootEl = h('div', { class: 'explorer-body', onContextmenu: (e: MouseEvent) => { if (e.target === rootEl || e.target === treeEl) { e.preventDefault(); menu(e.clientX, e.clientY, null); } },
+  rootEl = h('div', { class: 'explorer-body',
+    onClick: (e: MouseEvent) => { if (e.target === rootEl || e.target === treeEl) { sel.clear(); focus = anchor = ''; render(); } },
+    onContextmenu: (e: MouseEvent) => { if (e.target === rootEl || e.target === treeEl) { e.preventDefault(); sel.clear(); focus = ''; render(); menu(e.clientX, e.clientY, true); } },
     onDragover: (e: DragEvent) => { e.preventDefault(); }, onDrop: (e: DragEvent) => { e.preventDefault(); void dropOn(e, ''); } }, treeEl, welcome);
   el.append(h('div', { class: 'ph' }, h('span', null, t('panel.explorer').toUpperCase()), h('span', { class: 'grow' }),
     iconBtn('newfile', t('tip.newFile'), () => void newEntry(target(), false)), iconBtn('newfolder', t('tip.newFolder'), () => void newEntry(target(), true)),
-    iconBtn('upload', t('tip.importFiles'), () => pickUpload(target())), iconBtn('uploadfolder', t('tip.importFolder'), () => pickFolder(target())), iconBtn('refresh', t('common.refresh'), () => void refreshTree())), rootEl);
+    iconBtn('upload', t('tip.importFiles'), () => pickUpload(target())), iconBtn('uploadfolder', t('tip.importFolder'), () => pickFolder(target())),
+    iconBtn('refresh', t('common.refresh'), () => void refreshTree()), iconBtn('collapse', t('menu.collapseAll'), collapseAll)), rootEl);
   void refreshTree().then(async () => { await Promise.all([...expanded].filter((d) => d && !cache.has(d)).map(load)); render(); });
+  window.setInterval(() => void poll(), 2000);
+  document.addEventListener('visibilitychange', () => void poll()); window.addEventListener('focus', () => void poll());
 }

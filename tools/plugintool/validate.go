@@ -184,6 +184,14 @@ func Validate(pluginsDir string) (ms []*Manifest, issues []Issue) {
 			}
 			runExt[e] = m.ID
 		}
+		for e, cmd := range l.Format {
+			if !own[e] {
+				add("format key %q is not in extensions", e)
+			}
+			if !strings.Contains(cmd, "{files}") {
+				add("format[%q] must contain {files}", e)
+			}
+		}
 		for i, pr := range l.ProjectRun {
 			if pr.Marker == "" || pr.Command == "" {
 				add("projectRun[%d] needs marker and command", i)

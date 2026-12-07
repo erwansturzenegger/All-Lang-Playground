@@ -71,6 +71,7 @@ The core image ships the whole `plugins/` tree at `/app/plugins` (`PG_PLUGINS_DI
     "versionCmd": "java -version 2>&1 | head -1",
     "env": { },
     "fileRun": { ".java": "jrun {file}" },
+    "format": { ".java": "google-java-format -i {files}" }, // optional
     "projectRun": [ { "marker": "pom.xml", "command": "mvn -q compile exec:java" } ],
     "shell": "bash",
     "test": { "file": "test/hello.java", "command": "jrun test/hello.java" }
@@ -79,6 +80,8 @@ The core image ships the whole `plugins/` tree at `/app/plugins` (`PG_PLUGINS_DI
 ```
 
 Version strings match `^[a-z0-9][a-z0-9.+-]{0,30}$`. The image tag and sidecar suffix use the version verbatim (`alllang-rust:nightly`, `alllang-sc-rust-nightly`). Placeholders in commands: `{file} {name} {path} {dir}` (unchanged).
+
+`format` (optional, core 2.1+) maps an extension of `extensions` to the formatter command run by **Format** in the explorer and the editor (`Shift+Alt+F`). It runs in the language container from `/workspace`, with `{files}` replaced by the quoted paths of the files (relative to `/workspace`, up to 100 per call). The tool must ship in the image: the command should work offline and change the files in place. Older cores ignore the field.
 
 ## 4. Images
 

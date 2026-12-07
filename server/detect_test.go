@@ -23,7 +23,7 @@ func mfJSON(id, lang, def string, versions []string, extra string) string {
 func testApp(t *testing.T) *App {
 	ws, pd, sd := t.TempDir(), t.TempDir(), t.TempDir()
 	plugs := map[string]string{
-		"lang-java": mfJSON("lang-java", "java", "21", []string{"21", "17"}, `,"extensions":[".java"],"fileRun":{".java":"jbang {file}"},
+		"lang-java": mfJSON("lang-java", "java", "21", []string{"21", "17"}, `,"extensions":[".java"],"fileRun":{".java":"jbang {file}"},"format":{".java":"jfmt {files}"},
  "projectRun":[{"marker":"pom.xml","command":"mvn compile"}],
  "versionFiles":[{"file":".java-version"},{"file":"pom.xml","regex":"<maven\\.compiler\\.release>(\\d+)<"}],
  "toolVersions":{"asdf":"java"}`),
