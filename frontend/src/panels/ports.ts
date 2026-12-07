@@ -1,3 +1,4 @@
+import { useExtCss } from '../ext-css';
 import { state, on } from '../state';
 import { t } from '../i18n';
 import { h, iconBtn, toast } from '../util';
@@ -12,6 +13,7 @@ function render(): void {
       h('button', { onClick: () => openPreview(p.url || `/${p.port}/`) }, t('ports.preview'))))) : [h('div', { class: 'empty' }, t('ports.none'))]));
 }
 export function mountPorts(el: HTMLElement): void {
+  useExtCss();
   const inp = h('input', { placeholder: t('ports.placeholder'), inputmode: 'numeric', 'aria-label': t('ports.manual') });
   const port = () => { const n = parseInt(inp.value, 10); if (!(n >= 1 && n <= 65535)) { toast(t('ports.invalid'), 'err'); return 0; } return n; };
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const n = port(); if (n) openPreview(`/${n}/`); } });

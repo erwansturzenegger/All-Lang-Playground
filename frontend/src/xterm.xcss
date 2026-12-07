@@ -1,0 +1,2 @@
+/* xterm styles, injected when the first terminal opens (keeps them out of the initial CSS) */
+@import "@xterm/xterm/css/xterm.css";

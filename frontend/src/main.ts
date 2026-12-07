@@ -1,4 +1,3 @@
-import '@xterm/xterm/css/xterm.css';
 import './styles.css';
 import { api } from './api';
 import { startLive, emit } from './state';
@@ -7,18 +6,15 @@ import { t, lang, setLang, LANGS, type Lang } from './i18n';
 import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor, activePath } from './editor';
 import { formatPaths } from './format';
 import { mountTree, refreshTree, newFileHere, pickFolder } from './tree';
-import { mountSearch, focusSearch } from './panels/search';
-import { mountProcs, setProcsActive } from './panels/procs';
-import { mountPorts } from './panels/ports';
 import { mountBottom, toggleBottom, newTerminal, setCollapsed, isCollapsed } from './panels/bottom';
-import { mountRunbar, run, stop, rerun, changeProjectVersion } from './panels/runbar';
+import { mountRunbar, run, stop, rerun, changeProjectVersion, debug, debugKey } from './panels/runbar';
 import { mountStatusbar } from './statusbar';
 import { quickOpen, commandPalette, type Cmd } from './palette';
 import { setShowPanel, type PanelId } from './layout';
 
 const app = document.getElementById('app')!;
 const root = document.documentElement;
-const PANELS: [PanelId, string, string][] = [['explorer', 'files', t('panel.explorer')], ['search', 'search', t('panel.search')], ['langs', 'box', t('panel.langs')], ['plugins', 'puzzle', t('panel.plugins')], ['procs', 'cpu', t('panel.procs')], ['ports', 'plug', t('panel.ports')]];
+const PANELS: [PanelId, string, string][] = [['explorer', 'files', t('panel.explorer')], ['search', 'search', t('panel.search')], ['debug', 'bug', t('panel.debug')], ['langs', 'box', t('panel.langs')], ['plugins', 'puzzle', t('panel.plugins')], ['procs', 'cpu', t('panel.procs')], ['ports', 'plug', t('panel.ports')]];
 const panelEls = {} as Record<PanelId, HTMLElement>; const actBtns = {} as Record<PanelId, HTMLElement>;
 let current: PanelId = store.get<PanelId>('panel', 'explorer'); let sideOpen = store.get('side.open', true);
 
@@ -40,7 +36,15 @@ main.append(runbarEl, editorEl, sashH, bottomEl);
 app.append(act, sidebar, sashV, main, status);
 
 // heavy panels are loaded on first display to keep the initial bundle small
-const lazyPanels: Partial<Record<PanelId, () => Promise<(el: HTMLElement) => void>>> = { langs: () => import('./panels/langs').then((m) => m.mountLangs), plugins: () => import('./panels/plugins').then((m) => m.mountPlugins) };
+const lazyPanels: Partial<Record<PanelId, () => Promise<(el: HTMLElement) => void>>> = { langs: () => import('./panels/langs').then((m) => m.mountLangs), plugins: () => import('./panels/plugins').then((m) => m.mountPlugins), debug: () => import('./panels/debug').then((m) => m.mountDebug),
+  ports: () => import('./panels/ports').then((m) => m.mountPorts),
+  search: () => import('./panels/search').then((m) => (el: HTMLElement) => { m.mountSearch(el); searchReady(m); }),
+  procs: () => import('./panels/procs').then((m) => { procs = m; return (el: HTMLElement) => { m.mountProcs(el); m.setProcsActive(sideOpen && current === 'procs'); }; }) };
+let procs: typeof import('./panels/procs') | null = null;
+const setProcsActive = (on: boolean) => procs?.setProcsActive(on);
+let searchReady!: (m: typeof import('./panels/search')) => void;
+const search = new Promise<typeof import('./panels/search')>((ok) => { searchReady = ok; });
+const focusSearch = (mode: 'name' | 'grep') => void search.then((m) => m.focusSearch(mode));
 function showPanel(id: PanelId): void {
   const lz = lazyPanels[id]; if (lz) { delete lazyPanels[id]; void lz().then((m) => m(panelEls[id])); }
   current = id; sideOpen = true; store.set('panel', id); store.set('side.open', true);
@@ -53,7 +57,7 @@ function setTheme(t: 'dark' | 'light'): void { root.dataset.theme = t; store.set
 try { const t = localStorage.getItem('pg.theme'); if (t && t.startsWith('"')) localStorage.setItem('pg.theme', JSON.parse(t)); } catch { /* */ }
 
 setShowPanel(showPanel);
-mountTree(panelEls.explorer); mountSearch(panelEls.search); mountProcs(panelEls.procs); mountPorts(panelEls.ports);
+mountTree(panelEls.explorer);
 mountRunbar(runbarEl); mountEditor(editorEl);
 const fit = () => window.dispatchEvent(new Event('resize'));
 mountBottom(bottomEl, fit); mountStatusbar(status);
@@ -67,6 +71,8 @@ dragger(sashH, () => parseInt(getComputedStyle(root).getPropertyValue('--bottom-
 function formatActive(): void { const p = activePath(); if (p) void formatPaths([p]); }
 const cmds: Cmd[] = [
   { id: 'run', label: t('cmd.run'), keys: t('key.ctrlEnter'), run: () => void run() }, { id: 'stop', label: t('cmd.stop'), run: () => void stop() }, { id: 'restart', label: t('cmd.restart'), run: () => void rerun() },
+  { id: 'debug', label: t('cmd.debug'), keys: 'F5', run: () => void debug() }, { id: 'stopdebug', label: t('cmd.stopDebug'), keys: 'Shift+F5', run: () => debugKey('F5', true, false) },
+  { id: 'togglebp', label: t('cmd.toggleBp'), keys: 'F9', run: () => debugKey('F9', false, false) },
   { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'format', label: t('cmd.format'), keys: 'Shift+Alt+F', run: formatActive }, { id: 'saveall', label: t('cmd.saveAll'), run: () => void saveAll() },
   { id: 'autosave', label: t('cmd.autosave'), run: () => { setAutosave(!autosave.on); toast(t(autosave.on ? 'toast.autosaveOn' : 'toast.autosaveOff')); } },
   { id: 'close', label: t('cmd.closeTab'), keys: 'Alt+W', run: closeActive }, { id: 'open', label: t('cmd.openFile'), keys: 'Ctrl+P', run: quickOpen },
@@ -92,7 +98,7 @@ window.addEventListener('keydown', (e) => {
   else if (e.shiftKey && e.altKey && e.code === 'KeyF' && !(e.target as Element | null)?.closest?.('.tree')) go(formatActive);
   else if (e.altKey && k === 'w') go(closeActive);
   else if (e.ctrlKey && e.key === 'Tab') go(() => nextTab(e.shiftKey ? -1 : 1));
-  else if (e.key === 'F5' && e.shiftKey) go(() => void rerun());
+  else if (/^F(5|9|10|11)$/.test(e.key) && !e.altKey && debugKey(e.key, e.shiftKey, mod)) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 // drop of files outside tree must not navigate away
 window.addEventListener('dragover', (e) => e.preventDefault()); window.addEventListener('drop', (e) => e.preventDefault());

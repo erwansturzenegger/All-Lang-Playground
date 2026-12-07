@@ -10,8 +10,9 @@ import { t as tr } from './i18n';
 import { h, icon, basename, debounce, store, toast, contextMenu, fileBadge } from './util';
 import { loadLanguage, langLabel } from './languages';
 import { createPreview, type Preview } from './panels/preview';
+import { debugExtensions, filePath, syncView, setViewGetter, renameBreakpoints } from './breakpoints';
 
-export interface Tab { id: string; kind: 'file' | 'preview'; path: string; title: string; dirty: boolean; state?: EditorState; saved?: Text; preview?: Preview; lang: Compartment; wrap?: boolean }
+export interface Tab { id: string; kind: 'file' | 'preview'; path: string; title: string; dirty: boolean; state?: EditorState; saved?: Text; preview?: Preview; lang: Compartment; pc?: Compartment; wrap?: boolean }
 type Cb = () => void;
 const cbs: Record<'tabs' | 'active' | 'cursor' | 'saved', Cb[]> = { tabs: [], active: [], cursor: [], saved: [] };
 export const onEditor = (e: keyof typeof cbs, f: Cb) => { cbs[e].push(f); };
@@ -57,9 +58,9 @@ const theme = EditorView.theme({
 let view: EditorView; let host: HTMLElement; let tabBar: HTMLElement; let holder: HTMLElement; let empty: HTMLElement;
 const sched = debounce(() => { if (autosave.on && active?.dirty) void save(active); }, 1000);
 
-function extensions(lang: Compartment): Extension[] {
+function extensions(lang: Compartment, pc: Compartment, path: string): Extension[] {
   return [
-    lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(), dropCursor(),
+    pc.of(filePath.of(path)), debugExtensions, lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(), dropCursor(),
     EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(hl), bracketMatching(), closeBrackets(),
     autocompletion({ activateOnTyping: true }), EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]),
     rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), indentUnit.of('  '),
@@ -84,6 +85,7 @@ export function mountEditor(root: HTMLElement): void {
   host = h('div', { class: 'editor-host' }, holder, empty);
   root.append(tabBar, host);
   view = new EditorView({ parent: holder, state: EditorState.create({ doc: '', extensions: [] }) });
+  setViewGetter(() => active?.kind === 'file' ? view : null);
   tabBar.addEventListener('dblclick', (e) => { if (e.target === tabBar) { /* noop */ } });
   window.addEventListener('beforeunload', (e) => { if (tabs.some((x) => x.dirty)) { e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && autosave.on) for (const x of tabs) if (x.dirty) void save(x); else void 0; });
@@ -108,7 +110,7 @@ function activate(tab: Tab | null): void {
   holder.style.display = tab?.kind === 'file' ? '' : 'none';
   empty.style.display = tab ? 'none' : '';
   for (const x of tabs) x.preview?.el.classList.toggle('hidden', x !== tab);
-  if (tab?.kind === 'file') { view.setState(tab.state!); view.focus(); view.requestMeasure(); }
+  if (tab?.kind === 'file') { view.setState(tab.state!); syncView(view); view.focus(); view.requestMeasure(); }
   renderTabs(); persist(); fire('active'); fire('cursor');
 }
 export function activateTab(id: string): void { const t0 = tabs.find((x) => x.id === id); if (t0 && t0 !== active) activate(t0); }
@@ -119,8 +121,8 @@ export async function openFile(path: string, line?: number, col?: number): Promi
     let text: string;
     try { text = await api.read(path); } catch (e) { toast(e instanceof ApiError && e.status === 413 ? tr('err.tooBig') : tr('err.openFailed', { err: errText(e) }), 'err'); return; }
     if (text.includes('\0')) { toast(tr('err.binary'), 'err'); return; }
-    const lang = new Compartment(); const state = EditorState.create({ doc: text, extensions: extensions(lang) });
-    tab = { id: 'f:' + path, kind: 'file', path, title: basename(path), dirty: false, state, saved: state.doc, lang };
+    const lang = new Compartment(), pc = new Compartment(); const state = EditorState.create({ doc: text, extensions: extensions(lang, pc, path) });
+    tab = { id: 'f:' + path, kind: 'file', path, title: basename(path), dirty: false, state, saved: state.doc, lang, pc };
     tabs.push(tab); fire('tabs');
     void loadLanguage(path).then((ext) => {
       if (!ext || !tabs.includes(tab!)) return;
@@ -188,8 +190,11 @@ export async function closeTab(tab: Tab, force = false): Promise<void> {
 export function closeActive(): void { if (active) void closeTab(active); }
 export function closePath(path: string): void { for (const x of [...tabs]) if (x.kind === 'file' && (x.path === path || x.path.startsWith(path + '/'))) void closeTab(x, true); }
 export function renamePath(from: string, to: string): void {
+  renameBreakpoints(from, to);
   for (const x of tabs) if (x.kind === 'file' && (x.path === from || x.path.startsWith(from + '/'))) {
     x.path = to + x.path.slice(from.length); x.title = basename(x.path); x.id = 'f:' + x.path;
+    const eff = x.pc?.reconfigure(filePath.of(x.path));
+    if (eff) { if (x === active) view.dispatch({ effects: eff }); else x.state = x.state!.update({ effects: eff }).state; }
   }
   renderTabs(); persist(); fire('active');
 }

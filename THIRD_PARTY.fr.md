@@ -71,7 +71,7 @@ Un plugin par langage, `plugins/lang-<id>/`. Depuis la v1.0.0, le **workflow de 
 
 | Plugin | Image | Base image(s) (`FROM`) | Tools · licenses |
 |---|---|---|---|
-| `lang-python` (Python) | `alllang-python` | `python:${VERSION}-slim-trixie` | CPython : PSF-2.0 · pip : MIT · uv : MIT OR Apache-2.0 |
+| `lang-python` (Python) | `alllang-python` | `python:${VERSION}-slim-trixie` | CPython : PSF-2.0 · pip : MIT · uv : MIT OR Apache-2.0 · Ruff : MIT · debugpy : MIT |
 | `lang-cpp` (C / C++) | `alllang-cpp` | `gcc:${VERSION}` + `debian:trixie-slim` | GCC : GPL-3.0-or-later WITH GCC-exception-3.1 · GNU make : GPL-3.0-or-later · GDB : GPL-3.0-or-later · CMake : BSD-3-Clause · clang-format : Apache-2.0 WITH LLVM-exception |
 | `lang-java` (Java) | `alllang-java` | `debian:trixie-slim` | OpenJDK (Eclipse Temurin) : GPL-2.0-only WITH Classpath-exception-2.0 · Apache Maven : Apache-2.0 · JBang : MIT |
 | `lang-dotnet` (.NET (C#)) | `alllang-dotnet` | `mcr.microsoft.com/dotnet/sdk:${VERSION}.0` | .NET SDK : MIT |

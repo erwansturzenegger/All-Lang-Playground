@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-python",
   "type": "language",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Python",
   "icon": "🐍",
   "description": {
@@ -26,6 +26,10 @@
     },
     {
       "name": "Ruff",
+      "license": "MIT"
+    },
+    {
+      "name": "debugpy",
       "license": "MIT"
     }
   ],
@@ -118,6 +122,23 @@
     },
     "format": {
       ".py": "ruff format -q {files}"
+    },
+    "debug": {
+      "fileRun": {
+        ".py": "python -m debugpy --listen 127.0.0.1:{port} --wait-for-client {file}"
+      },
+      "projectRun": [
+        {
+          "marker": "pyproject.toml",
+          "command": "uv run --with debugpy python -m debugpy --listen 127.0.0.1:{port} --wait-for-client {file}"
+        }
+      ],
+      "request": "attach",
+      "config": {
+        "justMyCode": true,
+        "redirectOutput": false,
+        "showReturnValue": true
+      }
     },
     "projectRun": [
       {

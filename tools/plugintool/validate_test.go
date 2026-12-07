@@ -52,6 +52,12 @@ func TestValidateFailures(t *testing.T) {
 		{"fileRun not in extensions", func(t *testing.T, r string) {
 			sub(t, r, "lang-alpha/manifest.json", `"fileRun": { ".al"`, `"fileRun": { ".zz"`)
 		}, "not in extensions"},
+		{"debug without port", func(t *testing.T, r string) {
+			sub(t, r, "lang-alpha/manifest.json", `"fileRun": { ".al": "alpha {file}" },`, `"fileRun": { ".al": "alpha {file}" }, "debug": { "fileRun": { ".al": "alpha --debug {file}" } },`)
+		}, "must contain {port}"},
+		{"debug bad request", func(t *testing.T, r string) {
+			sub(t, r, "lang-alpha/manifest.json", `"fileRun": { ".al": "alpha {file}" },`, `"fileRun": { ".al": "alpha {file}" }, "debug": { "fileRun": { ".al": "alpha --debug={port} {file}" }, "request": "connect" },`)
+		}, "attach or launch"},
 		{"missing test file", func(t *testing.T, r string) { os.Remove(filepath.Join(r, "lang-alpha/test/hello.al")) }, "missing test file"},
 		{"missing expected", func(t *testing.T, r string) { os.Remove(filepath.Join(r, "lang-alpha/test/expected.txt")) }, "missing file test/expected.txt"},
 		{"missing dockerfile", func(t *testing.T, r string) { os.Remove(filepath.Join(r, "lang-alpha/Dockerfile")) }, "missing file Dockerfile"},

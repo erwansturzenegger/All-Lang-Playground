@@ -72,6 +72,11 @@ L'image du core embarque tout l'arbre `plugins/` dans `/app/plugins` (`PG_PLUGIN
     "env": { },
     "fileRun": { ".java": "jrun {file}" },
     "format": { ".java": "google-java-format -i {files}" }, // optional
+    "debug": {                       // optional, see below
+      "fileRun": { ".java": "jdebug --port {port} {file}" },
+      "projectRun": [ { "marker": "pom.xml", "command": "mvn -q exec:exec -Ddebug.port={port}" } ],
+      "request": "attach", "config": { }
+    },
     "projectRun": [ { "marker": "pom.xml", "command": "mvn -q compile exec:java" } ],
     "shell": "bash",
     "test": { "file": "test/hello.java", "command": "jrun test/hello.java" }
@@ -82,6 +87,8 @@ L'image du core embarque tout l'arbre `plugins/` dans `/app/plugins` (`PG_PLUGIN
 Les chaînes de version respectent `^[a-z0-9][a-z0-9.+-]{0,30}$`. Le tag d'image et le suffixe du sidecar reprennent la version telle quelle (`alllang-rust:nightly`, `alllang-sc-rust-nightly`). Placeholders dans les commandes : `{file} {name} {path} {dir}` (inchangés).
 
 `format` (facultatif, core 2.1+) associe une extension de `extensions` à la commande du formateur lancée par **Formater** dans l'explorateur et l'éditeur (`Maj+Alt+F`). Elle tourne dans le conteneur du langage depuis `/workspace`, `{files}` étant remplacé par les chemins des fichiers entre quotes (relatifs à `/workspace`, 100 au plus par appel). L'outil doit être présent dans l'image : la commande doit fonctionner hors ligne et modifier les fichiers sur place. Les cores plus anciens ignorent le champ.
+
+`debug` (facultatif, core 2.2+) active **Déboguer** (`F5`) pour le langage. `fileRun` et `projectRun` fonctionnent comme pour l'exécution mais lancent le programme sous un agent de débogage qui sert le [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/) en TCP sur `127.0.0.1:{port}` ; chaque commande doit contenir `{port}`, que le core remplace par un port libre. Le programme tourne comme une session d'exécution normale (terminal, limite mémoire, processus). Le navigateur parle ensuite DAP à l'agent via `GET /_/ws/debug/{session}` : il envoie `initialize`, puis `request` (`attach`, par défaut, ou `launch`) avec `config` comme arguments. Les chaînes de `config` peuvent utiliser `{port}`, `{cwd}` (dossier absolu du projet) et `{workspace}`. Les chemins sont échangés en absolu sous `/workspace`. L'agent doit être présent dans l'image. Exemple (Python) : `"fileRun": { ".py": "python -m debugpy --listen 127.0.0.1:{port} --wait-for-client {file}" }`, `"config": { "justMyCode": true }`.
 
 ## 4. Images
 

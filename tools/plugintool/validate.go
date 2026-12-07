@@ -197,6 +197,27 @@ func Validate(pluginsDir string) (ms []*Manifest, issues []Issue) {
 				add("projectRun[%d] needs marker and command", i)
 			}
 		}
+		if d := l.Debug; d != nil {
+			if len(d.FileRun) == 0 && len(d.ProjectRun) == 0 {
+				add("debug needs fileRun or projectRun")
+			}
+			for e, cmd := range d.FileRun {
+				if !own[e] {
+					add("debug.fileRun key %q is not in extensions", e)
+				}
+				if !strings.Contains(cmd, "{port}") {
+					add("debug.fileRun[%q] must contain {port}", e)
+				}
+			}
+			for i, pr := range d.ProjectRun {
+				if pr.Marker == "" || !strings.Contains(pr.Command, "{port}") {
+					add("debug.projectRun[%d] needs a marker and a command containing {port}", i)
+				}
+			}
+			if d.Request != "" && d.Request != "attach" && d.Request != "launch" {
+				add("debug.request must be attach or launch")
+			}
+		}
 		// files
 		for _, f := range []string{"Dockerfile", "README.md", "test/expected.txt"} {
 			if _, err := os.Stat(filepath.Join(m.Dir, f)); err != nil {

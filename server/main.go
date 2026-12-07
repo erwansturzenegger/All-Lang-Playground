@@ -246,6 +246,7 @@ func main() {
 	mux := http.NewServeMux()
 	registerCore(mux, a, st)
 	registerRuntime(mux, a)
+	registerDebug(mux, a)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()

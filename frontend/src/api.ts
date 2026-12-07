@@ -5,7 +5,7 @@ export interface LangVersion { version: string; label?: string; installed: boole
   memUsedBytes: number; toolVersion?: string; isDefault: boolean }
 export interface LangInfo { id: string; name: string; icon: string; description: string; descriptionFr?: string; installed: boolean; building: boolean; running: boolean;
   imageSizeMB: number; memLimitMB: number; memUsedBytes: number; extensions: string[]; version: string;
-  pluginId?: string; defaultVersion?: string; versions?: LangVersion[]; codemirror?: string; formats?: string[] }
+  pluginId?: string; defaultVersion?: string; versions?: LangVersion[]; codemirror?: string; formats?: string[]; debug?: boolean }
 export interface SessionInfo { id: string; kind: 'run' | 'term'; lang: string; cwd: string; command: string; title: string;
   state: 'running' | 'exited' | 'killed' | 'oom' | 'error'; exitCode: number; startedAt: number; endedAt: number;
   rssBytes: number; peakRssBytes: number; cpuPct: number; memLimitMB: number; pids: number[]; version?: string }
@@ -17,6 +17,7 @@ export interface Detect { lang: string; cwd: string; command: string; project: b
   versions?: (string | { version: string; label?: string; installed?: boolean })[] }
 export interface StatEntry { path: string; exists: boolean; dir: boolean; size: number; mtime: number }
 export interface FormatResult { formatted: string[]; failed: { lang: string; files: string[]; error: string }[]; unsupported: string[] }
+export interface DebugStart { session: SessionInfo; request: 'attach' | 'launch'; config: Record<string, unknown> }
 export interface GrepHit { path: string; line: number; text: string }
 export interface LiveMsg { type: 'live'; stats: Stats; sessions: SessionInfo[]; ports: PortInfo[]; langs: LangInfo[] }
 
@@ -57,7 +58,8 @@ export const api = {
   search: (qq: string, limit = 200) => json<string[]>('GET', `${A}/fs/search?${q({ q: qq, limit })}`),
   grep: (qq: string, limit = 500) => json<GrepHit[]>('GET', `${A}/fs/grep?${q({ q: qq, limit })}`),
   langs: () => json<LangInfo[]>('GET', `${A}/langs`),
-  detect: (path: string, lang?: string, version?: string) => json<Detect>('GET', `${A}/detect?${q({ path, ...(lang ? { lang } : {}), ...(version ? { version } : {}) })}`),
+  detect: (path: string, lang?: string, version?: string, debug = false) => json<Detect>('GET', `${A}/detect?${q({ path, ...(lang ? { lang } : {}), ...(version ? { version } : {}), ...(debug ? { debug: 1 } : {}) })}`),
+  debugStart: (b: { lang: string; cwd: string; command: string; memLimitMB?: number; version?: string; cols: number; rows: number }) => json<DebugStart>('POST', `${A}/debug`, b),
   createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; version?: string; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
   sessions: () => json<SessionInfo[]>('GET', `${A}/sessions`),
   renameSession: (id: string, title: string) => json<SessionInfo>('PATCH', `${A}/sessions/${id}`, { title }),

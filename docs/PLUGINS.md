@@ -72,6 +72,11 @@ The core image ships the whole `plugins/` tree at `/app/plugins` (`PG_PLUGINS_DI
     "env": { },
     "fileRun": { ".java": "jrun {file}" },
     "format": { ".java": "google-java-format -i {files}" }, // optional
+    "debug": {                       // optional, see below
+      "fileRun": { ".java": "jdebug --port {port} {file}" },
+      "projectRun": [ { "marker": "pom.xml", "command": "mvn -q exec:exec -Ddebug.port={port}" } ],
+      "request": "attach", "config": { }
+    },
     "projectRun": [ { "marker": "pom.xml", "command": "mvn -q compile exec:java" } ],
     "shell": "bash",
     "test": { "file": "test/hello.java", "command": "jrun test/hello.java" }
@@ -82,6 +87,8 @@ The core image ships the whole `plugins/` tree at `/app/plugins` (`PG_PLUGINS_DI
 Version strings match `^[a-z0-9][a-z0-9.+-]{0,30}$`. The image tag and sidecar suffix use the version verbatim (`alllang-rust:nightly`, `alllang-sc-rust-nightly`). Placeholders in commands: `{file} {name} {path} {dir}` (unchanged).
 
 `format` (optional, core 2.1+) maps an extension of `extensions` to the formatter command run by **Format** in the explorer and the editor (`Shift+Alt+F`). It runs in the language container from `/workspace`, with `{files}` replaced by the quoted paths of the files (relative to `/workspace`, up to 100 per call). The tool must ship in the image: the command should work offline and change the files in place. Older cores ignore the field.
+
+`debug` (optional, core 2.2+) enables **Debug** (`F5`) for the language. `fileRun` and `projectRun` work like their run counterparts but start the program under a debug agent that serves the [Debug Adapter Protocol](https://microsoft.github.io/debug-adapter-protocol/) over TCP on `127.0.0.1:{port}`; every command must contain `{port}`, which the core replaces with a free port. The program runs as a normal run session (terminal, memory limit, processes). The browser then speaks DAP to the agent through `GET /_/ws/debug/{session}`: it sends `initialize`, then `request` (`attach`, the default, or `launch`) with `config` as arguments. Strings in `config` may use `{port}`, `{cwd}` (the absolute project folder) and `{workspace}`. Paths are exchanged as absolute paths under `/workspace`. The agent must ship in the image. Example (Python): `"fileRun": { ".py": "python -m debugpy --listen 127.0.0.1:{port} --wait-for-client {file}" }`, `"config": { "justMyCode": true }`.
 
 ## 4. Images
 

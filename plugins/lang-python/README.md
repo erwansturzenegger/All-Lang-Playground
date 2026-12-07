@@ -13,6 +13,8 @@ Python with uv and pip (PEP 723 for inline dependencies).
 - CPython - PSF-2.0
 - pip - MIT
 - uv - MIT OR Apache-2.0
+- Ruff - MIT
+- debugpy - MIT (the debugger behind **Debug**, `F5`)
 
 The plugin files themselves are MIT licensed. The tools are separate, unmodified programs inside the image.
 
