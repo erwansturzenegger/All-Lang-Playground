@@ -14,7 +14,7 @@ const opts = {
   publicPath: '/_/assets', metafile: true, legalComments: 'linked', sourcemap: false,
   loader: { '.ttf': 'file', '.woff2': 'file' }, logLevel: 'warning',
   // lazy-screen styles: minified and embedded as a string, injected on first use (keeps the initial CSS small)
-  plugins: [{ name: 'xcss', setup(b) { b.onLoad({ filter: /\.xcss$/ }, async (a) => ({ contents: 'export default ' + JSON.stringify((await esbuild.transform(readFileSync(a.path, 'utf8'), { loader: 'css', minify: true })).code), loader: 'js' })); } }],
+  plugins: [{ name: 'xcss', setup(b) { b.onLoad({ filter: /\.xcss$/ }, async (a) => ({ contents: 'export default ' + JSON.stringify((await esbuild.build({ entryPoints: [a.path], bundle: true, write: false, minify: true, loader: { '.xcss': 'css' }, logLevel: 'warning' })).outputFiles[0].text), loader: 'js' })); } }],
 };
 
 // --- THIRD_PARTY_LICENSES.txt (prod npm deps + Go modules) ---

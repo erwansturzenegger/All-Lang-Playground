@@ -11,5 +11,5 @@ ENV UV_CACHE_DIR=/cache/uv \
     PIP_CACHE_DIR=/cache/pip \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-RUN pip install --no-cache-dir uv ruff
+RUN pip install --no-cache-dir uv ruff debugpy
 WORKDIR /workspace

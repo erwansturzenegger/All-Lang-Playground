@@ -1,3 +1,4 @@
+import { useExtCss } from '../ext-css';
 import { api, errText, type ProcInfo } from '../api';
 import { t } from '../i18n';
 import { state, on, refreshProcs } from '../state';
@@ -33,6 +34,7 @@ export function setProcsActive(active: boolean): void {
   off = () => { document.removeEventListener('visibilitychange', vis); o(); };
 }
 export function mountProcs(el: HTMLElement): void {
+  useExtCss();
   panel = el; const fi = h('input', { placeholder: t('procs.filter'), 'aria-label': t('procs.filterAria'), onInput: (e: Event) => { filter = (e.target as HTMLInputElement).value; render(); } });
   const th = (k: Key, t: string) => h('th', { tabindex: '0', role: 'columnheader', onClick: () => { sortDir = sortKey === k ? -sortDir : (k === 'cmd' || k === 'lang' || k === 'session' ? 1 : -1); sortKey = k; render(); head(); } }, t);
   const thead = h('thead'); const head = () => { thead.replaceChildren(h('tr', null, th('pid', 'PID'), th('cmd', t('procs.command')), th('lang', t('procs.langSession')), th('rss', 'RSS'), th('cpu', 'CPU%'), h('th'))); (thead.querySelectorAll('th')[['pid', 'cmd', 'lang', 'rss', 'cpu'].indexOf(sortKey === 'session' ? 'lang' : sortKey)] as HTMLElement).dataset.sort = sortDir > 0 ? '▲' : '▼'; };

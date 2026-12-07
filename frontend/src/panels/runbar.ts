@@ -2,11 +2,12 @@ import { api, ApiError, errText, type Detect } from '../api';
 import { t } from '../i18n';
 import { state, on, refreshSessions, langName } from '../state';
 import { h, icon, store, toast, debounce } from '../util';
-import { activePath, onEditor, save, saveAll } from '../editor';
+import { activePath, onEditor, save, saveAll, getView } from '../editor';
+import { toggleAtCursor } from '../breakpoints';
 import { openSession, handleSessionErr, sessionForRun, setRun, restart } from './bottom';
 import { commandPalette } from '../palette';
 
-let bar: HTMLElement, langEl: HTMLSelectElement, verEl: HTMLSelectElement, srcEl: HTMLElement, pinB: HTMLButtonElement, instB: HTMLButtonElement, cmd: HTMLInputElement, mem: HTMLInputElement, runB: HTMLButtonElement, stopB: HTMLButtonElement, rstB: HTMLButtonElement;
+let bar: HTMLElement, langEl: HTMLSelectElement, verEl: HTMLSelectElement, srcEl: HTMLElement, pinB: HTMLButtonElement, instB: HTMLButtonElement, cmd: HTMLInputElement, mem: HTMLInputElement, runB: HTMLButtonElement, dbgB: HTMLButtonElement, stopB: HTMLButtonElement, rstB: HTMLButtonElement;
 let det: (Detect & { path: string }) | null = null; let seq = 0;
 const cmdKey = (p: string) => 'cmd.' + p;
 const dets = new Set<() => void>(); export const onDetect = (f: () => void) => { dets.add(f); };
@@ -51,6 +52,7 @@ function render(): void {
   if (det && det.versionInstalled === false) instB.textContent = t('run.installVersion', { name: lname() });
   cmd.value = saved ?? det?.command ?? ''; cmd.placeholder = det?.command ?? t('run.command').toLowerCase();
   mem.value = String(store.get('mem.' + p, '') || '');
+  dbgB.classList.toggle('hidden', !canDebug());
   const run = sessionForRun(p); stopB.disabled = !run; rstB.disabled = !run; dets.forEach((f) => f());
 }
 export async function run(): Promise<void> {
@@ -65,6 +67,33 @@ export async function run(): Promise<void> {
     const s = await api.createSession({ kind: 'run', lang: det.lang, cwd: det.cwd, command, memLimitMB, version: det.version, cols: 100, rows: 24 });
     setRun(p, s.id); openSession(s); await refreshSessions(); render();
   } catch (e) { if (e instanceof ApiError && e.status === 409) handleSessionErr(e, det.lang, det.version); else toast(errText(e), 'err'); }
+}
+const canDebug = () => !!det && !!state.langs.find((l) => l.id === det!.lang)?.debug;
+type DebugMod = typeof import('./debug');
+let dbg: DebugMod | null = null;
+const loadDebug = async () => { if (!dbg) { dbg = await import('./debug'); dbg.onDebugState(() => { if (activePath()) render(); }); } return dbg; };
+/** Starts the active file under the debugger (F5). */
+export async function debug(): Promise<void> {
+  const p = activePath(); if (!p) return;
+  if (!det || det.path !== p) await detect();
+  if (!det) { toast(t('toast.noLang'), 'err'); return; }
+  if (!canDebug()) { toast(t('run.noDebugger', { name: langName(det.lang) }), 'err'); return; }
+  if (det.versionInstalled === false) { void import('./langs').then((m) => m.offerInstall(det!.lang, det!.version)); return; }
+  const m = await loadDebug(); await m.startDebug({ path: p, lang: det.lang, version: det.version, memLimitMB: parseInt(mem.value, 10) || 0 });
+}
+/** F5, Shift+F5, Ctrl+Shift+F5, F9, F10, F11, Shift+F11. Returns true when the key was handled. */
+export function debugKey(key: string, shift: boolean, mod: boolean): boolean {
+  const st = dbg?.debugState() ?? 'idle';
+  if (key === 'F9') { if (!activePath() || shift || mod) return false; toggleAtCursor(getView()); return true; }
+  if (key === 'F5') {
+    if (mod && shift) { if (st === 'idle') return false; void dbg!.restartDebug(); return true; }
+    if (mod) return false;
+    if (shift) { if (st === 'idle') void rerun(); else void dbg!.stopDebug(); return true; }
+    if (st === 'paused') void dbg!.control('continue'); else if (st === 'idle') void debug();
+    return true;
+  }
+  if (st !== 'paused' || mod) return false;
+  void dbg!.control(key === 'F10' ? 'next' : shift ? 'stepOut' : 'stepIn'); return true;
 }
 export async function stop(): Promise<void> {
   const p = activePath(); const s = p && sessionForRun(p); if (s) { await api.kill(s.id).catch((e: unknown) => toast(errText(e), 'err')); await refreshSessions(); render(); }
@@ -86,9 +115,10 @@ export function mountRunbar(el: HTMLElement): void {
   mem = h('input', { class: 'rb-mem', type: 'number', min: '0', step: '64', placeholder: t('unit.mb'), 'aria-label': t('lang.memLimit'), title: t('run.memTitle') });
   mem.addEventListener('input', () => { const p = activePath(); if (p) store.set('mem.' + p, mem.value); });
   runB = h('button', { class: 'primary rb-run', title: t('run.runTitle'), onClick: () => void run() }, icon('play', 12), ' ' + t('run.run'));
+  dbgB = h('button', { class: 'rb-dbg', title: t('run.debugTitle'), onClick: () => void debug() }, icon('bug', 13), ' ' + t('run.debug'));
   stopB = h('button', { class: 'danger', title: t('run.stop'), onClick: () => void stop() }, icon('stop', 12), ' ' + t('run.stop'));
   rstB = h('button', { title: t('sess.restart'), onClick: () => void rerun() }, icon('restart', 13));
-  bar.append(langEl, verEl, srcEl, pinB, instB, cmd, mem, runB, stopB, rstB);
+  bar.append(langEl, verEl, srcEl, pinB, instB, cmd, mem, runB, dbgB, stopB, rstB);
   onEditor('active', () => void detect()); on('sessions', () => { if (activePath()) { const p = activePath()!; const r = sessionForRun(p); stopB.disabled = !r; rstB.disabled = !r; } }); on('langs', render);
   void detect();
 }

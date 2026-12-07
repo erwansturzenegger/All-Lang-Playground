@@ -76,12 +76,12 @@ const en = {
   'run.useProjectTitle': 'Save this version in .alllang.json for this project', 'run.projSaved': 'Version saved for this project',
   'run.src.request': 'selected', 'run.src.default': 'default', 'run.src.alllang.json': 'project', 'run.noVersions': 'No version available',
   'run.verMissing': '{name} is not installed.', 'run.installVersion': 'Install {name}', 'tab.rename': 'Double-click to rename', 'sb.verTitle': 'Language version (click to change)',
+  'panel.debug': 'Run and debug', 'run.debug': 'Debug', 'run.noDebugger': 'No debugger for {name}', 'run.debugTitle': 'Debug (F5)', 'cmd.debug': 'Start debugging', 'cmd.toggleBp': 'Toggle breakpoint',
+  'cmd.stopDebug': 'Stop debugging', 'dbg.bp': 'Breakpoint', 'dbg.bpCond': 'Breakpoint, when {cond}', 'dbg.bpHit': 'Breakpoint, hit count {n}', 'dbg.bpLog': 'Logpoint: {msg}',
 } as const;
-
 export type Key = keyof typeof en;
 export type Lang = 'en' | 'fr';
 export const LANGS: Record<Lang, string> = { en: 'English', fr: 'Français' };
-
 const fr: Record<Key, string> = {
   'common.ok': 'OK', 'common.cancel': 'Annuler', 'common.close': 'Fermer', 'common.delete': 'Supprimer', 'common.ignore': 'Ignorer',
   'common.refresh': 'Rafraîchir', 'common.noResults': 'Aucun résultat',
@@ -159,12 +159,12 @@ const fr: Record<Key, string> = {
   'run.useProjectTitle': 'Enregistrer cette version dans .alllang.json pour ce projet', 'run.projSaved': 'Version enregistrée pour ce projet',
   'run.src.request': 'choisie', 'run.src.default': 'défaut', 'run.src.alllang.json': 'projet', 'run.noVersions': 'Aucune version disponible',
   'run.verMissing': "{name} n'est pas installé.", 'run.installVersion': 'Installer {name}', 'tab.rename': 'Double-clic pour renommer', 'sb.verTitle': 'Version du langage (cliquer pour changer)',
+  'panel.debug': 'Exécuter et déboguer', 'run.debug': 'Déboguer', 'run.noDebugger': 'Pas de débogueur pour {name}', 'run.debugTitle': 'Déboguer (F5)', 'cmd.debug': 'Démarrer le débogage', 'cmd.toggleBp': 'Basculer le point d’arrêt',
+  'cmd.stopDebug': 'Arrêter le débogage', 'dbg.bp': 'Point d’arrêt', 'dbg.bpCond': 'Point d’arrêt, si {cond}', 'dbg.bpHit': 'Point d’arrêt, au passage {n}', 'dbg.bpLog': 'Logpoint : {msg}',
 };
-
 const dicts: Record<Lang, Record<Key, string>> = { en, fr };
 type Vars = Record<string, string | number>;
 type PluralBase = Key extends infer K ? K extends `${infer B}_one` ? B : never : never;
-
 function detect(): Lang {
   try { const s = localStorage.getItem('pg.lang'); if (s === 'en' || s === 'fr') return s; } catch { /* storage unavailable */ }
   const m = /(?:^|;\s*)pg_lang=(en|fr)\b/.exec(document.cookie); if (m) return m[1] as Lang;
@@ -172,14 +172,12 @@ function detect(): Lang {
 }
 export const lang: Lang = detect();
 document.documentElement.lang = lang;
-
 export const fill = (s: string, v?: Vars) => v ? s.replace(/\{(\w+)\}/g, (m, k: string) => k in v ? String(v[k]) : m) : s;
 /** Translate a key, interpolating `{name}` placeholders. */
 export const t = (key: Key, vars?: Vars): string => fill(dicts[lang][key], vars);
 /** Plural form: looks up `<base>_one` / `<base>_other`; `{n}` is filled automatically. */
 export const tn = (base: PluralBase, n: number, vars?: Vars): string =>
   fill(dicts[lang][`${base}_${new Intl.PluralRules(lang).select(n) === 'one' ? 'one' : 'other'}` as Key], { n, ...vars });
-
 /** Persist the language (localStorage + cookie shared with the login page) and reload to re-render everything. */
 export function setLang(l: Lang): void {
   try { localStorage.setItem('pg.lang', l); } catch { /* ignore */ }

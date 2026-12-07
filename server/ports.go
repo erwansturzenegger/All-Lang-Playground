@@ -45,8 +45,9 @@ func (a *App) listPorts() []PortInfo {
 	res := make([]PortInfo, 0, len(inodes))
 	idx := map[uint64]int{}
 	seen := map[int]bool{}
+	dbg := a.debugPorts()
 	for ino, port := range inodes {
-		if port == a.Cfg.Port || seen[port] {
+		if port == a.Cfg.Port || seen[port] || dbg[port] {
 			continue
 		}
 		seen[port] = true

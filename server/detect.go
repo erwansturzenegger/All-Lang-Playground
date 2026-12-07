@@ -195,6 +195,24 @@ func markerExists(dir, marker string) bool {
 }
 
 func (a *App) detect(relIn, force, reqVersion string) (*detectResult, error) {
+	return a.detectMode(relIn, force, reqVersion, false)
+}
+
+// runSpec returns the run commands of a language: the normal ones, or those of its debug section.
+func runSpec(ll *catalogLang, debug bool) (fileRun map[string]string, projectRuns []projectRun) {
+	if !debug {
+		return ll.FileRun, ll.ProjectRun
+	}
+	if ll.Debug == nil {
+		return nil, nil
+	}
+	return ll.Debug.FileRun, ll.Debug.ProjectRun
+}
+
+// detectMode finds the language, folder and command for a file. In debug mode the commands come
+// from the language's debug section (they hold a {port} placeholder, filled when the session starts)
+// and the "debug" key of .alllang.json replaces its "command".
+func (a *App) detectMode(relIn, force, reqVersion string, debug bool) (*detectResult, error) {
 	rel := cleanRel(relIn)
 	if rel == "" {
 		return nil, badReq("path required")
@@ -212,8 +230,13 @@ func (a *App) detect(relIn, force, reqVersion string) (*detectResult, error) {
 			var o struct {
 				Lang    string `json:"lang"`
 				Command string `json:"command"`
+				Debug   string `json:"debug"`
 			}
-			if json.Unmarshal(b, &o) == nil && (o.Command != "" || o.Lang != "") {
+			ok := json.Unmarshal(b, &o) == nil
+			if ok && debug {
+				o.Command = o.Debug
+			}
+			if ok && (o.Command != "" || o.Lang != "") {
 				ll := a.lang(o.Lang)
 				if ll == nil {
 					ll = a.lang(force)
@@ -224,7 +247,8 @@ func (a *App) detect(relIn, force, reqVersion string) (*detectResult, error) {
 				if ll != nil {
 					cmd := o.Command
 					if cmd == "" {
-						cmd = ll.FileRun[strings.ToLower(ext)]
+						fr, _ := runSpec(ll, debug)
+						cmd = fr[strings.ToLower(ext)]
 					}
 					if cmd != "" {
 						return a.withVersion(&detectResult{Lang: ll.ID, Cwd: d, Command: expand(cmd, rel, d), Project: o.Command != "" && d != fileDir}, ll, reqVersion), nil
@@ -244,10 +268,14 @@ func (a *App) detect(relIn, force, reqVersion string) (*detectResult, error) {
 	if ll == nil {
 		return nil, &httpErr{404, "no language for extension " + ext}
 	}
+	fileRun, projectRuns := runSpec(ll, debug)
+	if debug && ll.Debug == nil {
+		return nil, &httpErr{404, "no debugger for " + ll.ID}
+	}
 	// 2. markers projet
 	for d := fileDir; ; d = parentDir(d) {
 		abs := filepath.Join(ws, filepath.FromSlash(d))
-		for _, pr := range ll.ProjectRun {
+		for _, pr := range projectRuns {
 			if markerExists(abs, pr.Marker) {
 				return a.withVersion(&detectResult{Lang: ll.ID, Cwd: d, Command: expand(pr.Command, rel, d), Project: true}, ll, reqVersion), nil
 			}
@@ -257,9 +285,9 @@ func (a *App) detect(relIn, force, reqVersion string) (*detectResult, error) {
 		}
 	}
 	// 3. fileRun
-	cmd := ll.FileRun[strings.ToLower(ext)]
+	cmd := fileRun[strings.ToLower(ext)]
 	if cmd == "" {
-		cmd = ll.FileRun[ext]
+		cmd = fileRun[ext]
 	}
 	if cmd == "" {
 		return nil, &httpErr{404, "no run command for " + ext}
@@ -279,7 +307,8 @@ func parentDir(d string) string {
 }
 
 func (a *App) handleDetect(w http.ResponseWriter, r *http.Request) {
-	res, err := a.detect(r.URL.Query().Get("path"), r.URL.Query().Get("lang"), r.URL.Query().Get("version"))
+	q := r.URL.Query()
+	res, err := a.detectMode(q.Get("path"), q.Get("lang"), q.Get("version"), q.Get("debug") == "1")
 	if err != nil {
 		rtErr(w, err)
 		return

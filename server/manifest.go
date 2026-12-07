@@ -48,6 +48,40 @@ type langTest struct {
 	Command string `json:"command"`
 }
 
+// debugSpec: how to debug a program of the language. The program runs as a normal run session
+// with a debug agent listening on {port}; the IDE then speaks the Debug Adapter Protocol to that port.
+type debugSpec struct {
+	FileRun    map[string]string `json:"fileRun"`
+	ProjectRun []projectRun      `json:"projectRun"`
+	Request    string            `json:"request"` // DAP request sent after initialize: attach (default) or launch
+	Config     map[string]any    `json:"config"`  // arguments of that request; strings may hold {port}, {cwd}, {workspace}
+}
+
+func (d *debugSpec) validate() error {
+	if len(d.FileRun) == 0 && len(d.ProjectRun) == 0 {
+		return fmt.Errorf("debug: fileRun or projectRun required")
+	}
+	for e, cmd := range d.FileRun {
+		if len(e) < 2 || e[0] != '.' {
+			return fmt.Errorf("invalid debug.fileRun key %q", e)
+		}
+		if !strings.Contains(cmd, "{port}") {
+			return fmt.Errorf("debug.fileRun[%q] must contain {port}", e)
+		}
+	}
+	for i, pr := range d.ProjectRun {
+		if pr.Marker == "" || !strings.Contains(pr.Command, "{port}") {
+			return fmt.Errorf("debug.projectRun[%d] needs a marker and a command containing {port}", i)
+		}
+	}
+	switch d.Request {
+	case "", "attach", "launch":
+	default:
+		return fmt.Errorf("debug.request must be attach or launch")
+	}
+	return nil
+}
+
 type langSpec struct {
 	ID             string            `json:"id"`
 	DefaultVersion string            `json:"defaultVersion"`
@@ -61,6 +95,7 @@ type langSpec struct {
 	Env            map[string]string `json:"env"`
 	FileRun        map[string]string `json:"fileRun"`
 	Format         map[string]string `json:"format"`
+	Debug          *debugSpec        `json:"debug"`
 	ProjectRun     []projectRun      `json:"projectRun"`
 	Shell          string            `json:"shell"`
 	Test           *langTest         `json:"test"`
@@ -191,6 +226,11 @@ func (l *langSpec) validate() error {
 		}
 		if !strings.Contains(cmd, "{files}") {
 			return fmt.Errorf("format[%q] must contain {files}", e)
+		}
+	}
+	if l.Debug != nil {
+		if err := l.Debug.validate(); err != nil {
+			return err
 		}
 	}
 	if l.DefaultMemMB < 0 {

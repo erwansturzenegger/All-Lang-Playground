@@ -48,6 +48,7 @@ type LangInfo struct {
 	MemUsedB       uint64        `json:"memUsedBytes"`
 	Extensions     []string      `json:"extensions"`
 	Formats        []string      `json:"formats"`
+	Debug          bool          `json:"debug"`
 	Version        string        `json:"version"`
 	DefaultVersion string        `json:"defaultVersion"`
 	Versions       []LangVersion `json:"versions"`
@@ -165,6 +166,7 @@ func (a *App) listLangs() []LangInfo {
 			li.Formats = append(li.Formats, e)
 		}
 		sort.Strings(li.Formats)
+		li.Debug = l.Debug != nil
 		if l.ID == "core" {
 			rt.mu.Lock()
 			li.Installed, li.Running, li.Version, li.MemUsedB = true, true, rt.versions["core"], mem["core"]

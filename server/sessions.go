@@ -110,6 +110,8 @@ type Session struct {
 	execID string
 	done   chan struct{}
 
+	debugPort int // port of the debug agent for a debug session (protected by mu)
+
 	mu       sync.Mutex
 	info     SessionInfo
 	ring     *ring

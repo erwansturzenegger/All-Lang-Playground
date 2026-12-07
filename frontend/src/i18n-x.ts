@@ -32,6 +32,20 @@ const en = {
   'tm.findAria': 'Find in terminal', 'tm.findPh': 'Find', 'tm.case': 'Match case', 'tm.regex': 'Regular expression', 'tm.prev': 'Previous match (Shift+Enter)',
   'tm.next': 'Next match (Enter)', 'tm.closeFind': 'Close (Esc)', 'tm.noMatch': 'No results', 'tm.matches': '{i}/{n}', 'tm.fileMissing': 'File not found: {path}',
   'tm.clipDenied': 'Clipboard access denied', 'tm.rename': 'Rename tab',
+  'dbg.starting': 'Starting {name}: {cmd}', 'dbg.failed': 'Debugger: {err}', 'dbg.exited': 'Program exited with code {code}', 'dbg.exception': 'Paused on exception: {msg}',
+  'dbg.ended': 'Debug session ended', 'dbg.noSet': 'This debugger cannot change values', 'dbg.notRunning': 'Not debugging. Press F5 to start.', 'dbg.notPaused': 'Running. Pause or hit a breakpoint to inspect.',
+  'dbg.editHint': 'Double-click to change the value', 'dbg.newValue': 'New value', 'dbg.noVars': 'No variables', 'dbg.notAvailable': 'not available',
+  'dbg.removeWatch': 'Remove expression', 'dbg.addWatchPh': 'Add expression…', 'dbg.addWatch': 'Add a watch expression', 'dbg.enabled': 'Enabled',
+  'dbg.logDetail': 'log: {msg}', 'dbg.condDetail': 'if {cond}', 'dbg.hitDetail': 'hit {n}', 'dbg.unverified': 'Not bound: the debugger could not place it on code',
+  'dbg.noBps': 'Click left of a line number to add a breakpoint (F9).', 'dbg.st.starting': 'starting', 'dbg.st.running': 'running', 'dbg.st.paused': 'paused', 'dbg.st.ended': 'ended',
+  'dbg.continue': 'Continue (F5)', 'dbg.pause': 'Pause', 'dbg.stepOver': 'Step over (F10)', 'dbg.stepIn': 'Step into (F11)', 'dbg.stepOut': 'Step out (Shift+F11)',
+  'dbg.restart': 'Restart (Ctrl+Shift+F5)', 'dbg.stop': 'Stop (Shift+F5)', 'dbg.replPh': 'Evaluate an expression…', 'dbg.repl': 'Debug console input',
+  'dbg.variables': 'Variables', 'dbg.watch': 'Watch', 'dbg.callStack': 'Call stack', 'dbg.breakpoints': 'Breakpoints', 'dbg.removeAll': 'Remove all breakpoints',
+  'dbg.console': 'Debug console', 'dbg.controls': 'Debug controls',
+  'dbg.addBp': 'Add breakpoint', 'dbg.removeBp': 'Remove breakpoint', 'dbg.addCond': 'Add condition…',
+  'dbg.editCond': 'Edit condition…', 'dbg.addHit': 'Hit count…', 'dbg.addLog': 'Add logpoint…',
+  'dbg.editLog': 'Edit logpoint…', 'dbg.enableBp': 'Enable breakpoint', 'dbg.disableBp': 'Disable breakpoint',
+  'dbg.askCond': 'Pause only when this expression is true (empty to remove)', 'dbg.askHit': 'Pause from this hit count on, e.g. 5 (empty to remove)', 'dbg.askLog': 'Log this message instead of pausing; {expression} parts are evaluated (empty to remove)',
 } as const;
 
 export type XKey = keyof typeof en;
@@ -66,6 +80,20 @@ const fr: Record<XKey, string> = {
   'tm.findAria': 'Rechercher dans le terminal', 'tm.findPh': 'Rechercher', 'tm.case': 'Respecter la casse', 'tm.regex': 'Expression régulière', 'tm.prev': 'Occurrence précédente (Maj+Entrée)',
   'tm.next': 'Occurrence suivante (Entrée)', 'tm.closeFind': 'Fermer (Échap)', 'tm.noMatch': 'Aucun résultat', 'tm.matches': '{i}/{n}', 'tm.fileMissing': 'Fichier introuvable : {path}',
   'tm.clipDenied': 'Accès au presse-papiers refusé', 'tm.rename': "Renommer l'onglet",
+  'dbg.starting': 'Démarrage de {name} : {cmd}', 'dbg.failed': 'Débogueur : {err}', 'dbg.exited': 'Programme terminé avec le code {code}', 'dbg.exception': 'Arrêt sur exception : {msg}',
+  'dbg.ended': 'Session de débogage terminée', 'dbg.noSet': 'Ce débogueur ne peut pas modifier les valeurs', 'dbg.notRunning': 'Pas de débogage. F5 pour démarrer.', 'dbg.notPaused': 'En cours. Mettez en pause ou atteignez un point d\'arrêt pour inspecter.',
+  'dbg.editHint': 'Double-clic pour modifier la valeur', 'dbg.newValue': 'Nouvelle valeur', 'dbg.noVars': 'Aucune variable', 'dbg.notAvailable': 'indisponible',
+  'dbg.removeWatch': 'Retirer l\'expression', 'dbg.addWatchPh': 'Ajouter une expression…', 'dbg.addWatch': 'Ajouter une expression espionne', 'dbg.enabled': 'Actif',
+  'dbg.logDetail': 'log : {msg}', 'dbg.condDetail': 'si {cond}', 'dbg.hitDetail': 'passage {n}', 'dbg.unverified': 'Non lié : le débogueur n\'a pas pu le placer sur du code',
+  'dbg.noBps': 'Cliquez à gauche d\'un numéro de ligne pour ajouter un point d\'arrêt (F9).', 'dbg.st.starting': 'démarrage', 'dbg.st.running': 'en cours', 'dbg.st.paused': 'en pause', 'dbg.st.ended': 'terminé',
+  'dbg.continue': 'Continuer (F5)', 'dbg.pause': 'Pause', 'dbg.stepOver': 'Pas à pas principal (F10)', 'dbg.stepIn': 'Pas à pas détaillé (F11)', 'dbg.stepOut': 'Pas à pas sortant (Maj+F11)',
+  'dbg.restart': 'Redémarrer (Ctrl+Maj+F5)', 'dbg.stop': 'Arrêter (Maj+F5)', 'dbg.replPh': 'Évaluer une expression…', 'dbg.repl': 'Saisie de la console de débogage',
+  'dbg.variables': 'Variables', 'dbg.watch': 'Espion', 'dbg.callStack': 'Pile des appels', 'dbg.breakpoints': 'Points d\'arrêt', 'dbg.removeAll': 'Supprimer tous les points d\'arrêt',
+  'dbg.console': 'Console de débogage', 'dbg.controls': 'Commandes de débogage',
+  'dbg.addBp': 'Ajouter un point d’arrêt', 'dbg.removeBp': 'Supprimer le point d’arrêt', 'dbg.addCond': 'Ajouter une condition…',
+  'dbg.editCond': 'Modifier la condition…', 'dbg.addHit': 'Nombre de passages…', 'dbg.addLog': 'Ajouter un logpoint…',
+  'dbg.editLog': 'Modifier le logpoint…', 'dbg.enableBp': 'Activer le point d’arrêt', 'dbg.disableBp': 'Désactiver le point d’arrêt',
+  'dbg.askCond': 'Ne s’arrêter que si cette expression est vraie (vide pour retirer)', 'dbg.askHit': 'S’arrêter à partir de ce passage, par ex. 5 (vide pour retirer)', 'dbg.askLog': 'Afficher ce message au lieu de s’arrêter ; les parties {expression} sont évaluées (vide pour retirer)',
 };
 
 const dicts: Record<Lang, Record<XKey, string>> = { en, fr };

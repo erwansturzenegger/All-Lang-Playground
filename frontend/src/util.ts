@@ -41,6 +41,9 @@ const P: Record<string, string> = {
   puzzle: 'M10 4a2 2 0 0 1 4 0v1h4v4h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H4v-5h1a2 2 0 0 0 0-4H4V5h6z', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7',
   check: 'M5 12l5 5 9-10', back: 'M15 6l-6 6 6 6',
   collapse: 'M7 4l5 5 5-5M7 20l5-5 5 5', format: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+  bug: 'M9 7a3 3 0 0 1 6 0M7 9h10v5a5 5 0 0 1-10 0zM12 11v8M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2',
+  pause: 'M7 5h3v14H7zM14 5h3v14h-3z', stepover: 'M4 12a7 7 0 0 1 14-2M18 4v6h-6M11 19a1.5 1.5 0 1 0 0 .01',
+  stepin: 'M12 3v11M7 9l5 5 5-5M12 20a1.5 1.5 0 1 0 0 .01', stepout: 'M12 15V4M7 9l5-5 5 5M12 20a1.5 1.5 0 1 0 0 .01',
   skull: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 12h.01M15 12h.01',
 };
 export function icon(name: string, size = 16): SVGSVGElement {
@@ -49,7 +52,7 @@ export function icon(name: string, size = 16): SVGSVGElement {
   s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.8');
   s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', P[name] ?? P.file);
-  if (name === 'play' || name === 'stop') p.setAttribute('fill', 'currentColor');
+  if (name === 'play' || name === 'stop' || name === 'pause') p.setAttribute('fill', 'currentColor');
   s.append(p); return s;
 }
 export function iconBtn(name: string, title: string, onClick: (e: MouseEvent) => void, cls = ''): HTMLButtonElement {

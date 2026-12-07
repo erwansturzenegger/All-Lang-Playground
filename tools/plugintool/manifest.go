@@ -51,9 +51,19 @@ type Language struct {
 	Env            map[string]string `json:"env"`
 	FileRun        map[string]string `json:"fileRun"`
 	Format         map[string]string `json:"format"`
+	Debug          *DebugSpec        `json:"debug"`
 	ProjectRun     []ProjectRun      `json:"projectRun"`
 	Shell          string            `json:"shell"`
 	Test           TestSpec          `json:"test"`
+}
+
+// DebugSpec: commands that start a program under a debug agent listening on {port}, and the
+// Debug Adapter Protocol request (attach or launch) the IDE then sends with Config as arguments.
+type DebugSpec struct {
+	FileRun    map[string]string `json:"fileRun"`
+	ProjectRun []ProjectRun      `json:"projectRun"`
+	Request    string            `json:"request"`
+	Config     map[string]any    `json:"config"`
 }
 
 type LangVersion struct {

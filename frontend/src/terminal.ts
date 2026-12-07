@@ -2,6 +2,9 @@ import { useExtCss } from './ext-css';
 import { Terminal, type ITheme, type ILink } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
+import xtermCss from './xterm.xcss';
+
+document.head.append(Object.assign(document.createElement('style'), { textContent: xtermCss }));
 import type { SearchAddon } from '@xterm/addon-search';
 import { api, wsUrl } from './api';
 import { on } from './state';

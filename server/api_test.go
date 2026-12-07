@@ -14,6 +14,7 @@ import (
 func testMux(a *App) *http.ServeMux {
 	mux := http.NewServeMux()
 	registerRuntime(mux, a)
+	registerDebug(mux, a)
 	return mux
 }
 
