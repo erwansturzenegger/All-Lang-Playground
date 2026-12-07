@@ -3,7 +3,7 @@ import { api } from './api';
 import { startLive, emit } from './state';
 import { h, icon, store, dragger, toast } from './util';
 import { t, lang, setLang, LANGS, type Lang } from './i18n';
-import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor, activePath } from './editor';
+import { mountEditor, restoreTabs, save, saveAll, closeActive, nextTab, openPreview, autosave, setAutosave, focusEditor, activePath, editorActions } from './editor';
 import { formatPaths } from './format';
 import { mountTree, refreshTree, newFileHere, pickFolder } from './tree';
 import { mountBottom, toggleBottom, newTerminal, setCollapsed, isCollapsed } from './panels/bottom';
@@ -73,9 +73,10 @@ const cmds: Cmd[] = [
   { id: 'run', label: t('cmd.run'), keys: t('key.ctrlEnter'), run: () => void run() }, { id: 'stop', label: t('cmd.stop'), run: () => void stop() }, { id: 'restart', label: t('cmd.restart'), run: () => void rerun() },
   { id: 'debug', label: t('cmd.debug'), keys: 'F5', run: () => void debug() }, { id: 'stopdebug', label: t('cmd.stopDebug'), keys: 'Shift+F5', run: () => debugKey('F5', true, false) },
   { id: 'togglebp', label: t('cmd.toggleBp'), keys: 'F9', run: () => debugKey('F9', false, false) },
-  { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'format', label: t('cmd.format'), keys: 'Shift+Alt+F', run: formatActive }, { id: 'saveall', label: t('cmd.saveAll'), run: () => void saveAll() },
+  { id: 'save', label: t('cmd.save'), keys: 'Ctrl+S', run: () => void save() }, { id: 'format', label: t('cmd.format'), keys: 'Shift+Alt+F', run: formatActive }, { id: 'saveall', label: t('cmd.saveAll'), keys: 'Ctrl+Shift+S', run: () => void saveAll() },
   { id: 'autosave', label: t('cmd.autosave'), run: () => { setAutosave(!autosave.on); toast(t(autosave.on ? 'toast.autosaveOn' : 'toast.autosaveOff')); } },
-  { id: 'close', label: t('cmd.closeTab'), keys: 'Alt+W', run: closeActive }, { id: 'open', label: t('cmd.openFile'), keys: 'Ctrl+P', run: quickOpen },
+  { id: 'close', label: t('cmd.closeTab'), keys: 'Alt+W', run: closeActive },
+  { id: 'nexttab', label: t('cmd.nextTab'), keys: 'Alt+PageDown', run: () => nextTab(1) }, { id: 'prevtab', label: t('cmd.prevTab'), keys: 'Alt+PageUp', run: () => nextTab(-1) }, { id: 'open', label: t('cmd.openFile'), keys: 'Ctrl+P', run: quickOpen },
   { id: 'grep', label: t('cmd.grep'), keys: 'Ctrl+Shift+F', run: () => { showPanel('search'); focusSearch('grep'); } },
   { id: 'newfile', label: t('cmd.newFile'), run: () => { showPanel('explorer'); newFileHere(); } }, { id: 'upfolder', label: t('cmd.importFolder'), run: () => { showPanel('explorer'); pickFolder(); } }, { id: 'refresh', label: t('cmd.refreshTree'), run: () => void refreshTree() },
   { id: 'term', label: t('cmd.newTerm'), run: () => void newTerminal('core') }, { id: 'bottom', label: t('cmd.toggleBottom'), keys: 'Ctrl+`', run: toggleBottom },
@@ -85,19 +86,26 @@ const cmds: Cmd[] = [
   { id: 'preview', label: t('cmd.preview'), run: () => openPreview('/') }, { id: 'licenses', label: t('act.licenses'), run: openLicenses }, { id: 'theme', label: t('act.themeAria'), run: () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark') },
   ...(Object.keys(LANGS) as Lang[]).map((l) => ({ id: 'lang-' + l, label: t('cmd.language', { name: LANGS[l] }), run: () => setLang(l) })),
 ];
+Object.assign(editorActions, { run: () => void run(), debug: () => void debug(), format: formatActive, toggleBp: () => debugKey('F9', false, false), palette: () => commandPalette(cmds) });
+// Global shortcuts, in the capture phase so they win over the editor and the terminal.
+// Physical keys (e.code) where the character depends on the layout or on macOS Option (AZERTY has no `, Option+W gives ∑).
+// Browsers keep some shortcuts for themselves and never send them to the page (Ctrl+Tab, Ctrl+PageUp/Down in a normal tab;
+// Ctrl+Shift+P in Firefox): each of those has an alternative that always works (Alt+PageUp/Down, F1).
 window.addEventListener('keydown', (e) => {
-  const mod = e.ctrlKey || e.metaKey; const k = e.key.toLowerCase();
+  if (e.isComposing || e.defaultPrevented) return;
+  const mod = e.ctrlKey || e.metaKey; const k = e.key.toLowerCase(); const c = e.code;
   const go = (f: () => void) => { e.preventDefault(); e.stopPropagation(); f(); };
-  if (mod && !e.shiftKey && k === 'p') go(quickOpen);
-  else if (mod && e.shiftKey && k === 'p') go(() => commandPalette(cmds));
-  else if (mod && e.shiftKey && k === 'f') go(() => { showPanel('search'); focusSearch('grep'); });
+  if (mod && !e.shiftKey && !e.altKey && c === 'KeyP') go(quickOpen);
+  else if ((mod && e.shiftKey && c === 'KeyP') || (e.key === 'F1' && !mod && !e.altKey)) go(() => commandPalette(cmds));
+  else if (mod && e.shiftKey && c === 'KeyF') go(() => { showPanel('search'); focusSearch('grep'); });
   else if (mod && k === 'enter') go(() => void run());
-  else if (mod && k === '`') go(toggleBottom);
-  else if (mod && !e.shiftKey && k === 'b') go(() => setSide(!sideOpen));
-  else if (mod && k === 's') go(() => void save());
-  else if (e.shiftKey && e.altKey && e.code === 'KeyF' && !(e.target as Element | null)?.closest?.('.tree')) go(formatActive);
-  else if (e.altKey && k === 'w') go(closeActive);
-  else if (e.ctrlKey && e.key === 'Tab') go(() => nextTab(e.shiftKey ? -1 : 1));
+  else if (mod && (c === 'Backquote' || k === '`')) go(toggleBottom);
+  else if (mod && !e.shiftKey && !e.altKey && c === 'KeyB') go(() => setSide(!sideOpen));
+  else if (mod && !e.altKey && c === 'KeyS') go(() => (e.shiftKey ? void saveAll() : void save()));
+  else if (e.shiftKey && e.altKey && !mod && c === 'KeyF' && !(e.target as Element | null)?.closest?.('.tree')) go(formatActive);
+  else if (e.altKey && !mod && !e.shiftKey && c === 'KeyW') go(closeActive);
+  else if (e.ctrlKey && k === 'tab') go(() => nextTab(e.shiftKey ? -1 : 1));
+  else if (e.altKey && !mod && (k === 'pagedown' || k === 'pageup')) go(() => nextTab(k === 'pagedown' ? 1 : -1));
   else if (/^F(5|9|10|11)$/.test(e.key) && !e.altKey && debugKey(e.key, e.shiftKey, mod)) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 // drop of files outside tree must not navigate away

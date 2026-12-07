@@ -115,7 +115,7 @@ const server = http.createServer(async (req, res) => {
     if (f && fs.existsSync(f) && fs.statSync(f).isFile()) { res.writeHead(200, { 'Content-Type': mime[path.extname(f)] ?? 'application/octet-stream' }); return fs.createReadStream(f).pipe(res); }
     if (/^\/\d+\//.test(p)) { res.writeHead(200, { 'Content-Type': 'text/html' }); return res.end(`<h1>Mock app on ${p}</h1>`); }
     send(res, 404, { error: 'not found' });
-  } catch (e) { send(res, e.code === 'ENOENT' ? 404 : e.code === 400 ? 400 : 500, { error: String(e.message) }); }
+  } catch (e) { if (res.headersSent) { res.destroy(); return; } send(res, e.code === 'ENOENT' ? 404 : e.code === 400 ? 400 : 500, { error: String(e.message) }); }
 });
 const wss = new WebSocketServer({ noServer: true });
 server.on('upgrade', (req, sock, head) => wss.handleUpgrade(req, sock, head, (ws) => {

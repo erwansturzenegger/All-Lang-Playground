@@ -10,11 +10,14 @@ const NAMES: Record<string, string> = { '.js': 'JavaScript', '.mjs': 'JavaScript
 export function langLabel(path: string): string {
   const e = extOf(path); return NAMES[e] ?? pluginLang(e)?.name ?? t('lang.text');
 }
+/** Syntax mode plus language-aware completion (keywords, snippets, document words). */
 export async function loadLanguage(path: string): Promise<Extension | null> {
   const e = extOf(path);
   try {
-    const m = await import('./cm-modes'); const pl = pluginLang(e);
-    const l = (pl && m.byKey[(pl.codemirror ?? pl.id).toLowerCase()]) || m.byKey[m.extKey[e]];
-    return l ? await l() : null;
+    const [m, c] = await Promise.all([import('./cm-modes'), import('./lang-complete')]); const pl = pluginLang(e);
+    const pk = pl && (pl.codemirror ?? pl.id).toLowerCase();
+    const key = pk && m.byKey[pk] ? pk : m.extKey[e] ?? null;
+    const l = key ? m.byKey[key] : undefined;
+    return [l ? await l() : [], c.completionsFor(key)];
   } catch { return null; }
 }

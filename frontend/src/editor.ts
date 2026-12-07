@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirro
 import { indentOnInput, bracketMatching, foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
 import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, completeAnyWord } from '@codemirror/autocomplete';
 import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { Prec } from '@codemirror/state';
 import { tags as t } from '@lezer/highlight';
 import { api, ApiError, errText } from './api';
 import { t as tr } from './i18n';
@@ -37,36 +38,49 @@ const hl = HighlightStyle.define([
   { tag: t.emphasis, fontStyle: 'italic' }, { tag: t.strong, fontWeight: '700' },
   { tag: t.invalid, color: 'var(--danger)' },
 ]);
+// Cursor, selection and current line: see the .cm-* rules of styles.css (they need !important / animations).
 const theme = EditorView.theme({
   '&': { height: '100%', color: 'var(--fg)', backgroundColor: 'var(--editor-bg)' },
-  '.cm-content': { caretColor: 'var(--accent)', fontFamily: 'var(--mono)', padding: '4px 0' },
-  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: '1.55', fontSize: 'var(--editor-fs, 13px)' },
-  '.cm-cursor': { borderLeftColor: 'var(--accent)' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'var(--sel) !important' },
-  '.cm-activeLine': { backgroundColor: 'var(--line-hl)' }, '.cm-activeLineGutter': { backgroundColor: 'var(--line-hl)', color: 'var(--fg)' },
-  '.cm-gutters': { backgroundColor: 'var(--editor-bg)', color: 'var(--fg-dim)', border: 'none' },
-  '.cm-selectionMatch': { backgroundColor: 'var(--match)' },
-  '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--match)', outline: '1px solid var(--accent)' },
-  '.cm-tooltip': { backgroundColor: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--fg)', borderRadius: '6px' },
-  '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--sel)', color: 'var(--fg)' },
+  '.cm-content': { caretColor: 'transparent', fontFamily: 'var(--mono)', padding: '6px 0 40vh' },
+  '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: 'var(--editor-lh, 1.6)', fontSize: 'var(--editor-fs, 14px)' },
+  '.cm-gutters': { backgroundColor: 'var(--editor-bg)', color: 'var(--gutter-fg)', border: 'none' },
+  '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 14px', minWidth: '44px' },
+  '.cm-selectionMatch': { backgroundColor: 'var(--match)', borderRadius: '2px' },
+  '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--bracket)', outline: '1px solid var(--bracket-bd)', borderRadius: '2px', color: 'inherit' },
+  '&.cm-focused .cm-nonmatchingBracket': { backgroundColor: 'transparent', outline: '1px solid var(--danger)' },
+  '.cm-tooltip': { backgroundColor: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--fg)', borderRadius: '8px', boxShadow: 'var(--shadow-md)', overflow: 'hidden' },
   '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--fg)', borderColor: 'var(--border)' },
-  '.cm-searchMatch': { backgroundColor: 'var(--match)' }, '.cm-searchMatch-selected': { backgroundColor: 'var(--accent-soft)' },
+  '.cm-searchMatch': { backgroundColor: 'var(--match)', outline: '1px solid var(--match-bd)', borderRadius: '2px' }, '.cm-searchMatch-selected': { backgroundColor: 'var(--accent-soft)' },
   '.cm-panel input, .cm-panel button': { font: 'inherit' },
-  '.cm-foldPlaceholder': { backgroundColor: 'var(--hover)', border: 'none', color: 'var(--fg-dim)' },
+  '.cm-panel.cm-search': { padding: '6px 10px', display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' },
+  '.cm-foldPlaceholder': { backgroundColor: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--fg-dim)', borderRadius: '4px', padding: '0 6px', margin: '0 2px' },
+  '.cm-foldGutter .cm-gutterElement': { color: 'var(--fg-dim)', opacity: '0', transition: 'opacity .15s', cursor: 'pointer' },
+  '.cm-gutters:hover .cm-foldGutter .cm-gutterElement': { opacity: '1' },
 });
+/** Actions owned by other modules (run, debug, format, palette), used by the editor context menu. */
+export const editorActions: Partial<Record<'run' | 'debug' | 'format' | 'palette' | 'toggleBp', () => void>> = {};
+export const wrapComp = new Compartment();
+export const wrapPref = { on: store.get('wrap', false) };
+const anyWord = EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]);
 
 let view: EditorView; let host: HTMLElement; let tabBar: HTMLElement; let holder: HTMLElement; let empty: HTMLElement;
 const sched = debounce(() => { if (autosave.on && active?.dirty) void save(active); }, 1000);
 
 function extensions(lang: Compartment, pc: Compartment, path: string): Extension[] {
   return [
-    pc.of(filePath.of(path)), debugExtensions, lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(), foldGutter(), drawSelection(), dropCursor(),
+    pc.of(filePath.of(path)), debugExtensions, lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(),
+    foldGutter({ openText: '⌄', closedText: '›' }), drawSelection({ cursorBlinkRate: 1100 }), dropCursor(),
     EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(hl), bracketMatching(), closeBrackets(),
-    autocompletion({ activateOnTyping: true }), EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]),
+    autocompletion({ activateOnTyping: true, icons: true, maxRenderedOptions: 80, defaultKeymap: true, closeOnBlur: true }),
+    wrapComp.of(wrapPref.on ? EditorView.lineWrapping : []),
+    Prec.low(EditorView.domEventHandlers({ contextmenu: (e, v) => { openMenu(e, v); return true; } })),
     rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), indentUnit.of('  '),
     keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab,
-      { key: 'Mod-s', preventDefault: true, run: () => { if (active) void save(active); return true; } }]),
-    lang.of([]), theme, 
+      { key: 'Mod-s', preventDefault: true, run: () => { if (active) void save(active); return true; } },
+      { key: 'Alt-z', preventDefault: true, run: () => { setWrap(!wrapPref.on); return true; } },
+      { key: 'Mod-=', preventDefault: true, run: () => { zoomEditor(1); return true; } }, { key: 'Mod-+', preventDefault: true, run: () => { zoomEditor(1); return true; } },
+      { key: 'Mod--', preventDefault: true, run: () => { zoomEditor(-1); return true; } }, { key: 'Mod-0', preventDefault: true, run: () => { zoomEditor(0); return true; } }]),
+    lang.of(anyWord), theme,
     EditorView.updateListener.of((u) => {
       if (u.docChanged && active?.kind === 'file') {
         const d = !u.state.doc.eq(active.saved!); if (d !== active.dirty) { active.dirty = d; renderTabs(); }
@@ -84,12 +98,34 @@ export function mountEditor(root: HTMLElement): void {
     h('div', { class: 'hint' }, tr('editor.hint')));
   host = h('div', { class: 'editor-host' }, holder, empty);
   root.append(tabBar, host);
+  applyFs(store.get('editorFs', FS_DEF));
   view = new EditorView({ parent: holder, state: EditorState.create({ doc: '', extensions: [] }) });
   setViewGetter(() => active?.kind === 'file' ? view : null);
   tabBar.addEventListener('dblclick', (e) => { if (e.target === tabBar) { /* noop */ } });
   window.addEventListener('beforeunload', (e) => { if (tabs.some((x) => x.dirty)) { e.preventDefault(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && autosave.on) for (const x of tabs) if (x.dirty) void save(x); else void 0; });
   renderTabs();
+}
+function openMenu(e: MouseEvent, v: EditorView): void {
+  if (e.defaultPrevented || (e.target as Element).closest('.cm-gutters')) return;
+  e.preventDefault();
+  // right-click outside the selection moves the cursor there (like desktop editors)
+  const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
+  if (pos != null && !v.state.selection.ranges.some((r) => pos >= r.from && pos <= r.to)) v.dispatch({ selection: { anchor: pos } });
+  v.focus();
+  void import('./editor-menu').then((m) => m.editorMenu(v, e.clientX, e.clientY, active?.kind === 'file' ? active.path : ''));
+}
+const FS_DEF = 14;
+const applyFs = (n: number) => document.documentElement.style.setProperty('--editor-fs', n + 'px');
+/** Editor font size: +1 / -1 step, 0 resets (remembered). */
+export function zoomEditor(d: number): void {
+  const n = d === 0 ? FS_DEF : Math.min(32, Math.max(9, store.get('editorFs', FS_DEF) + d));
+  store.set('editorFs', n); applyFs(n); view?.requestMeasure();
+}
+/** Word wrap for every open editor (remembered). */
+export function setWrap(on: boolean): void {
+  wrapPref.on = on; store.set('wrap', on); const eff = wrapComp.reconfigure(on ? EditorView.lineWrapping : []);
+  for (const x of tabs) if (x.kind === 'file') { if (x === active) view.dispatch({ effects: eff }); else x.state = x.state!.update({ effects: eff }).state; }
 }
 export const focusEditor = () => { if (active?.kind === 'file') view.focus(); };
 export const getView = () => view;

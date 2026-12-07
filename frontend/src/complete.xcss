@@ -1,0 +1,8 @@
+.cm-tooltip-autocomplete .cm-completionIcon{width:1.2em;opacity:.9;padding-right:.5em}
+.cm-completionIcon-keyword::after{content:'⚑'!important;color:var(--syn-kw)}.cm-completionIcon-snippet::after{content:'⌘'!important;color:var(--accent)}.cm-completionIcon-function::after,.cm-completionIcon-method::after{content:'ƒ'!important;color:var(--syn-fn)}.cm-completionIcon-type::after,.cm-completionIcon-class::after{content:'◆'!important;color:var(--syn-type)}.cm-completionIcon-variable::after{content:'𝑥'!important;color:var(--syn-prop)}.cm-completionIcon-text::after{content:'abc'!important;font-size:.7em;color:var(--fg-dim)}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul{font-family:var(--mono);font-size:13px;max-height:18em;padding:4px}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li{padding:3px 8px 3px 4px;border-radius:4px;line-height:1.5}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent-soft);color:var(--fg)}
+.cm-editor .cm-completionMatchedText{text-decoration:none;color:var(--accent);font-weight:600}
+.cm-editor .cm-completionDetail{color:var(--fg-dim);font-style:normal;margin-left:1em;font-size:12px}
+.cm-editor .cm-tooltip .cm-completionInfo{padding:6px 10px;font-family:var(--mono);font-size:12px}

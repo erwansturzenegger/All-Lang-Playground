@@ -35,7 +35,8 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 - **Gestion des dépendances** sans configuration : JBang `//DEPS` pour Java, PEP 723 + `uv` pour Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet et d'autres, avec des caches partagés et persistants.
 - **Proxy de ports** : une app qui écoute sur `8080` est visible sur `https://votre-domaine/8080/` (ou `https://8080.votre-domaine/`), avec un aperçu intégré.
 - Panneaux **Langages**, **Processus** (RSS, CPU, kill) et **Ports**.
-- **Quick open** (`Ctrl+P`), **palette de commandes** (`Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
+- **Quick open** (`Ctrl+P`), **palette de commandes** (`F1` ou `Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
+- Éditeur : complétion adaptée au langage (mots-clés, fonctions natives et snippets pour une trentaine de langages), menu contextuel complet (sous-menus ligne, sélection, transformation et repli), retour à la ligne (`Alt+Z`) et zoom (`Ctrl+=`/`Ctrl+-`). Changement d'onglet avec `Alt+PageSuiv`/`Alt+PagePréc` (les navigateurs se réservent `Ctrl+Tab`).
 - **Upload de fichiers et de dossiers complets** (glisser-déposer ou bouton, arborescence conservée), téléchargement de fichiers ou dossiers en `.tar.gz`.
 - Barre de statut avec la RAM en direct (core + chaque langage).
 - Aucun framework, aucune police ni CDN externe ; le bundle initial reste sous 500 Kio (contrôlé en CI).
