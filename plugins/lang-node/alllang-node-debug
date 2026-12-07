@@ -1,0 +1,11 @@
+#!/bin/sh
+# Starts a program under the Node.js debugger: the js-debug DAP server listens on $1 for the IDE,
+# then the rest of the command line runs in the foreground (it must open the inspector, e.g.
+# node --inspect-brk=127.0.0.1:PORT file.js). The DAP server stops with the program.
+set -u
+dap=$1
+shift
+NODE_OPTIONS='' node /opt/js-debug/src/dapDebugServer.js "$dap" 127.0.0.1 >/dev/null 2>&1 &
+srv=$!
+trap 'kill "$srv" 2>/dev/null' EXIT INT TERM
+"$@"

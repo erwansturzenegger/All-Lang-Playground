@@ -48,6 +48,8 @@ export class Dap {
   readonly opened: Promise<void>;
   onEvent: (m: DapMessage) => void = () => undefined;
   onClose: (reason: string) => void = () => undefined;
+  /** Reverse requests from the adapter (startDebugging…): return the response body, or null when not supported. */
+  onRequest: (m: DapMessage) => Promise<object> | null = () => null;
 
   constructor(url: string) {
     const ws = this.ws = new WebSocket(url); ws.binaryType = 'arraybuffer';
@@ -70,8 +72,12 @@ export class Dap {
       const p = this.pending.get(m.request_seq!); if (!p) return; this.pending.delete(m.request_seq!); clearTimeout(p.timer);
       if (m.success) p.ok(m.body ?? {}); else p.ko(new DapError(m.body?.error?.format ?? m.message ?? m.command ?? 'request failed'));
     } else if (m.type === 'event') this.onEvent(m);
-    else if (m.type === 'request') // reverse requests (runInTerminal, startDebugging): not supported
-      this.send({ seq: this.seq++, type: 'response', request_seq: m.seq, command: m.command, success: false, message: 'not supported' });
+    else if (m.type === 'request') {
+      const reply = (success: boolean, body?: object, message?: string) => this.send({ seq: this.seq++, type: 'response', request_seq: m.seq, command: m.command, success, ...(body ? { body } : {}), ...(message ? { message } : {}) });
+      const r = this.onRequest(m);
+      if (!r) reply(false, undefined, 'not supported');
+      else r.then((b) => reply(true, b), (e: unknown) => reply(false, undefined, e instanceof Error ? e.message : String(e)));
+    }
   }
   request<T = any>(command: string, args?: object, timeoutMs = 30000): Promise<T> {
     if (this.closed) return Promise.reject(new DapError('debugger disconnected'));

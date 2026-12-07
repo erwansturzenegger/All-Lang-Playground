@@ -20,7 +20,8 @@ import (
 // A debug session is a normal run session whose command starts the program under a debug agent
 // listening on a port the core picks ({port} in the language's debug commands). Sidecars share the
 // core's network namespace, so the core reaches that agent on 127.0.0.1 and relays the DAP byte
-// stream to the browser over a WebSocket; the protocol itself is spoken by the browser.
+// stream to the browser over a WebSocket; the protocol itself is spoken by the browser. Agents that
+// need a second port (Node.js: the DAP server on {port}, the program's inspector on {port2}) get one.
 
 const debugDialMax = 60 * time.Second
 
@@ -45,15 +46,16 @@ func freePort() (int, error) {
 	return l.Addr().(*net.TCPAddr).Port, nil
 }
 
-// expandDebugConfig copies cfg with {port}, {cwd} and {workspace} replaced in every string.
-func expandDebugConfig(cfg map[string]any, port int, cwd string) map[string]any {
+// expandDebugConfig copies cfg with {port}, {port2}, {cwd} and {workspace} replaced in every string.
+// A string that is only "{port}" or "{port2}" becomes a number.
+func expandDebugConfig(cfg map[string]any, port, port2 int, cwd string) map[string]any {
 	out := map[string]any{}
 	if len(cfg) == 0 {
 		return out
 	}
 	esc := func(s string) string { b, _ := json.Marshal(s); return string(b[1 : len(b)-1]) }
 	raw, _ := json.Marshal(cfg)
-	s := strings.NewReplacer("{port}", strconv.Itoa(port), "{cwd}", esc(path.Join("/workspace", cwd)),
+	s := strings.NewReplacer(`"{port}"`, strconv.Itoa(port), `"{port2}"`, strconv.Itoa(port2), "{port}", strconv.Itoa(port), "{port2}", strconv.Itoa(port2), "{cwd}", esc(path.Join("/workspace", cwd)),
 		"{workspace}", "/workspace").Replace(string(raw))
 	if json.Unmarshal([]byte(s), &out) != nil {
 		return map[string]any{}
@@ -81,12 +83,20 @@ func (a *App) handleDebugStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	port, err := freePort()
+	port2 := 0
+	if err == nil && (strings.Contains(p.Command, "{port2}") || debugConfigUses(ll.Debug.Config, "{port2}")) {
+		for port2 == 0 || port2 == port {
+			if port2, err = freePort(); err != nil {
+				break
+			}
+		}
+	}
 	if err != nil {
 		httpError(w, 500, "no free port: "+err.Error())
 		return
 	}
 	p.Kind = "run"
-	p.Command = strings.ReplaceAll(p.Command, "{port}", strconv.Itoa(port))
+	p.Command = strings.NewReplacer("{port}", strconv.Itoa(port), "{port2}", strconv.Itoa(port2)).Replace(p.Command)
 	if p.Title == "" {
 		p.Title = "Debug " + deriveTitle("run", p.Lang, p.Version, p.Command, "")
 	}
@@ -96,13 +106,18 @@ func (a *App) handleDebugStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	s.debugPort = port
+	s.debugPort, s.debugPort2 = port, port2
 	s.mu.Unlock()
 	req := ll.Debug.Request
 	if req == "" {
 		req = "attach"
 	}
-	writeJSON(w, 200, debugStart{Session: s.snapshotInfo(), Request: req, Config: expandDebugConfig(ll.Debug.Config, port, s.p.Cwd)})
+	writeJSON(w, 200, debugStart{Session: s.snapshotInfo(), Request: req, Config: expandDebugConfig(ll.Debug.Config, port, port2, s.p.Cwd)})
+}
+
+func debugConfigUses(cfg map[string]any, ph string) bool {
+	b, _ := json.Marshal(cfg)
+	return strings.Contains(string(b), ph)
 }
 
 // debugPorts lists the agent ports of the live debug sessions (hidden from the Ports panel).
@@ -112,6 +127,9 @@ func (a *App) debugPorts() map[int]bool {
 		s.mu.Lock()
 		if s.debugPort > 0 && !s.finished {
 			out[s.debugPort] = true
+			if s.debugPort2 > 0 {
+				out[s.debugPort2] = true
+			}
 		}
 		s.mu.Unlock()
 	}

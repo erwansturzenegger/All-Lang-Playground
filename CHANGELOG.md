@@ -4,6 +4,7 @@ All notable changes are listed here. The detailed release notes (images, depende
 
 ## Unreleased
 
+- **Debugger for Node.js and TypeScript** (Node.js plugin 1.2.0, vscode-js-debug): breakpoints, stepping, variables you can change while paused, with source maps for `.ts` files run by tsx. Runtime frames fold in the call stack.
 - **Debugger** (`F5`): breakpoints with conditions, hit counts and logpoints, stepping, variables you can change while paused, watch expressions, call stack, exception breakpoints, debug console and values on hover. Python first (debugpy); other languages declare it with the new optional manifest field `debug` (Debug Adapter Protocol relayed by the core).
 - The Search, Processes and Ports panels and the terminal styles now load on demand, keeping the initial bundle small.
 - Explorer: natural sort (`#2` before `#10`), multi-selection, cut/copy/paste/duplicate, multi-item drag and drop and download, a full context menu with shortcuts, collapse all, and automatic refresh when files change on disk (open files reload unless they have unsaved edits).
