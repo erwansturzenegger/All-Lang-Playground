@@ -15,6 +15,8 @@ Node.js with npm, pnpm, tsx and TypeScript.
 - pnpm - MIT
 - tsx - MIT
 - TypeScript - Apache-2.0
+- Prettier - MIT
+- vscode-js-debug - MIT (the debugger behind **Debug**, `F5`; release archive checked by sha256)
 
 The plugin files themselves are MIT licensed. The tools are separate, unmodified programs inside the image.
 

@@ -77,7 +77,7 @@ One plugin per language, `plugins/lang-<id>/`. Since v1.0.0 the **release workfl
 | `lang-dotnet` (.NET (C#)) | `alllang-dotnet` | `mcr.microsoft.com/dotnet/sdk:${VERSION}.0` | .NET SDK: MIT |
 | `lang-bun` (Bun) | `alllang-bun` | `oven/bun:${VERSION}-debian` | Bun: MIT · JavaScriptCore/WebKit (statically linked): LGPL-2.0 |
 | `lang-deno` (Deno) | `alllang-deno` | `denoland/deno:debian` | Deno: MIT |
-| `lang-node` (Node.js) | `alllang-node` | `node:${VERSION}-trixie-slim` | Node.js: MIT · npm: Artistic-2.0 · pnpm: MIT · tsx: MIT · TypeScript: Apache-2.0 |
+| `lang-node` (Node.js) | `alllang-node` | `node:${VERSION}-trixie-slim` | Node.js: MIT · npm: Artistic-2.0 · pnpm: MIT · tsx: MIT · TypeScript: Apache-2.0 · Prettier: MIT · vscode-js-debug: MIT |
 | `lang-sql` (SQL) | `alllang-sql` | `debian:trixie-slim` | SQLite: blessing (public domain) · DuckDB: MIT |
 | `lang-rust` (Rust) | `alllang-rust` | `rust:1-slim-trixie` | Rust (rustc, cargo, rustup): MIT OR Apache-2.0 |
 | `lang-php` (PHP) | `alllang-php` | `php:${VERSION}-cli-trixie` | PHP: PHP-3.01 · Composer: MIT |

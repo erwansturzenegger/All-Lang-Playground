@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "lang-node",
   "type": "language",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "name": "Node.js",
   "icon": "🟩",
   "description": {
@@ -34,6 +34,10 @@
     },
     {
       "name": "Prettier",
+      "license": "MIT"
+    },
+    {
+      "name": "vscode-js-debug",
       "license": "MIT"
     }
   ],
@@ -125,6 +129,25 @@
       ".cjs": "prettier --write --log-level warn {files}",
       ".ts": "prettier --write --log-level warn {files}",
       ".mts": "prettier --write --log-level warn {files}"
+    },
+    "debug": {
+      "fileRun": {
+        ".js": "alllang-node-debug {port} node --inspect-brk=127.0.0.1:{port2} {file}",
+        ".mjs": "alllang-node-debug {port} node --inspect-brk=127.0.0.1:{port2} {file}",
+        ".cjs": "alllang-node-debug {port} node --inspect-brk=127.0.0.1:{port2} {file}",
+        ".ts": "alllang-node-debug {port} tsx --inspect-brk=127.0.0.1:{port2} {file}",
+        ".mts": "alllang-node-debug {port} tsx --inspect-brk=127.0.0.1:{port2} {file}"
+      },
+      "request": "attach",
+      "config": {
+        "type": "pwa-node",
+        "address": "127.0.0.1",
+        "port": "{port2}",
+        "continueOnAttach": true,
+        "skipFiles": ["<node_internals>/**"],
+        "sourceMaps": true,
+        "cwd": "{cwd}"
+      }
     },
     "projectRun": [
       {

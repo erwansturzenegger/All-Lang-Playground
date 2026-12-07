@@ -77,9 +77,10 @@ func TestDetectDebug(t *testing.T) {
 }
 
 func TestExpandDebugConfig(t *testing.T) {
-	cfg := map[string]any{"port": "{port}", "cwd": "{cwd}", "nested": []any{map[string]any{"root": "{workspace}"}}, "n": 3.0}
-	out := expandDebugConfig(cfg, 4711, `my "dir"`)
-	if out["port"] != "4711" || out["cwd"] != `/workspace/my "dir"` || out["n"] != 3.0 {
+	cfg := map[string]any{"port": "{port}", "url": "ws://h:{port}/x", "cwd": "{cwd}", "nested": []any{map[string]any{"root": "{workspace}"}}, "n": 3.0}
+	cfg["inspect"] = "{port2}"
+	out := expandDebugConfig(cfg, 4711, 4712, `my "dir"`)
+	if out["port"] != 4711.0 || out["inspect"] != 4712.0 || out["url"] != "ws://h:4711/x" || out["cwd"] != `/workspace/my "dir"` || out["n"] != 3.0 {
 		t.Fatalf("expanded: %#v", out)
 	}
 	if out["nested"].([]any)[0].(map[string]any)["root"] != "/workspace" {
