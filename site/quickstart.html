@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-copy="Copy" data-copied="Copied">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick start - allLang Playground</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<meta name="description" content="Install allLang Playground with Docker Compose and run your first file in about five minutes.">
+<link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/quickstart.html">
+<link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/quickstart.html">
+<link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/quickstart.html">
+<link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/quickstart.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
+<meta property="og:title" content="Quick start - allLang Playground"><meta property="og:description" content="Install allLang Playground with Docker Compose and run your first file in about five minutes.">
+<meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/quickstart.html"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><a class="skip" href="#main">Skip to content</a>
+<div class="banner" id="fr-banner" hidden lang="fr"><div class="container"><span>Cette page existe aussi en français. <a href="fr/quickstart.html">Voir en français</a></span><button type="button" aria-label="Fermer">&times;</button></div></div>
+<header class="top"><div class="container bar">
+<a class="brand" href="./" aria-label="allLang Playground, home"><img src="assets/favicon.svg" alt="" width="24" height="24">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="quickstart.html" aria-current="page">Quick start</a><a href="plugins.html">Languages</a><a href="troubleshooting.html">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+<div class="tools"><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="fr/quickstart.html" hreflang="fr" lang="fr" aria-label="Français">FR</a></div>
+<button class="icon" id="theme" type="button" aria-label="Switch between light and dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header>
+<main id="main">
+<div class="page-head"><div class="container"><h1>Quick start</h1><p class="lead">From nothing to your first run in about five minutes, on any machine with Docker.</p></div></div>
+<div class="container doc">
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#before">Before you start</a></li><li><a href="#get">1. Get the files</a></li><li><a href="#password">2. Set a password</a></li><li><a href="#start">3. Start</a></li><li><a href="#signin">4. Sign in and add languages</a></li><li><a href="#first-run">5. Run your first file</a></li><li><a href="#remote">Use it from another computer</a></li><li><a href="#shortcuts">Keyboard shortcuts</a></li><li><a href="#update">Update</a></li><li><a href="#uninstall">Uninstall</a></li></ul></nav>
+<div class="prose">
+<h2 id="before">Before you start</h2>
+<ul><li><strong>Docker Engine 24 or later</strong> with cgroup v2, and Docker Compose. Every current Linux distribution qualifies. Check with <code>docker info --format '{{.CgroupVersion}}'</code>: it should print <code>2</code>.</li>
+<li><strong>Disk space</strong> for the languages you install: a few hundred megabytes each.</li>
+<li><strong>Git</strong>, to fetch the configuration files.</li></ul>
+<ol class="steps">
+<li><h2 id="get">Get the files</h2>
+<pre data-copy><code>git clone https://github.com/erwansturzenegger/All-Lang-Playground.git
+cd All-Lang-Playground</code></pre></li>
+<li><h2 id="password">Set a password</h2>
+<p>Copy the example settings, then open <code>.env</code> in an editor.</p>
+<pre data-copy><code>cp .env.example .env</code></pre>
+<p>Set <code>PG_PASSWORD</code> to at least 8 characters. The core refuses to start with a shorter one or with the example value. Set <code>PG_SECRET</code> too, so you stay signed in when the core restarts: <code>openssl rand -hex 32</code> gives a good value.</p>
+<pre data-copy><code>PG_PASSWORD=a-long-password-of-yours
+PG_SECRET=paste-the-64-characters-here</code></pre></li>
+<li><h2 id="start">Start</h2>
+<pre data-copy><code>docker compose up -d</code></pre>
+<p>Docker downloads the core image (Intel and ARM) and starts it. <code>docker compose ps</code> should list <code>pg-core</code> as running. If it stops at once, see <a href="troubleshooting.html#core-stops">the core stops right after starting</a>.</p>
+<p>To stay on one version, set <code>PG_VERSION</code> in <code>.env</code> to a number from the <a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">releases page</a>. Without it you get the latest.</p></li>
+<li><h2 id="signin">Sign in and add languages</h2>
+<p>Open <a href="http://127.0.0.1:7000">http://127.0.0.1:7000</a> and sign in with your password. The first-run wizard offers the core alone (Bash only) or ready-made sets: web, systems, JVM, .NET, data, logic, scripting, mobile and legacy.</p>
+<p>Each language downloads its image, which takes from a few seconds to a minute. Add or remove languages later from the <strong>Extensions</strong> panel.</p></li>
+<li><h2 id="first-run">Run your first file</h2>
+<p>In the explorer, create <code>hello.py</code>, type <code>print("Hello")</code> and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd>. The output opens in a terminal below the editor and the status bar shows the memory in use.</p>
+<p>In a project folder (<code>package.json</code>, <code>pom.xml</code>, <code>Cargo.toml</code>…) the same key runs the project. The run bar shows the command before it starts, and you can change it.</p></li>
+</ol>
+<h2 id="remote">Use it from another computer</h2>
+<p>The core only listens on <code>127.0.0.1</code>, so nothing is reachable from the network by default. For occasional use, open an SSH tunnel from your computer, then browse to <a href="http://127.0.0.1:7000">http://127.0.0.1:7000</a> as before:</p>
+<pre data-copy><code>ssh -L 7000:127.0.0.1:7000 you@your-server</code></pre>
+<p>For permanent access, put it behind an HTTPS reverse proxy: ready-made Caddy and nginx settings are in the <a href="docs.html#deploy">technical docs</a>.</p>
+<div class="warn"><p>Never publish port 7000 without HTTPS. The password gives control of the host.</p></div>
+<h2 id="shortcuts">Keyboard shortcuts</h2>
+<p>On macOS, use <kbd>Cmd</kbd> where the table says <kbd>Ctrl</kbd>.</p>
+<div class="tbl"><table><thead><tr><th>Shortcut</th><th>Action</th></tr></thead><tbody><tr><td><kbd>Ctrl</kbd>+<kbd>Enter</kbd></td><td>Run the file or the project</td></tr><tr><td><kbd>Shift</kbd>+<kbd>F5</kbd></td><td>Run again</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td><td>Open a file by name</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd></td><td>Command palette</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td><td>Search in every file</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd></td><td>Format the file</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td><td>Show or hide the sidebar</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>`</kbd></td><td>Show or hide the terminals</td></tr><tr><td><kbd>Alt</kbd>+<kbd>W</kbd></td><td>Close the tab</td></tr><tr><td><kbd>Ctrl</kbd>+<kbd>Tab</kbd></td><td>Next tab</td></tr></tbody></table></div>
+<h2 id="update">Update</h2>
+<p>Change <code>PG_VERSION</code> in <code>.env</code> if you pinned one, then:</p>
+<pre data-copy><code>docker compose pull
+docker compose up -d</code></pre>
+<p>Your files and caches live in Docker volumes and are kept.</p>
+<h2 id="uninstall">Uninstall</h2>
+<p>Remove your languages from the <strong>Extensions</strong> panel first to free their images, then stop the core and any language container left over:</p>
+<pre data-copy><code>docker compose down
+docker rm -f $(docker ps -aq --filter name=alllang-sc-)</code></pre>
+<p>The next command <strong>permanently deletes your files</strong> and caches. Download what you want to keep first (right-click a folder, then Download).</p>
+<pre data-copy><code>docker volume rm alllang-workspace alllang-cache</code></pre>
+</div>
+</div>
+</main>
+<footer class="site"><div class="container">
+<p class="mark">allLang Playground</p>
+<nav aria-label="Footer"><a href="quickstart.html">Quick start</a><a href="troubleshooting.html">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="roadmap.html">Roadmap</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Releases</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Security</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">License</a></nav>
+<p class="legal">MIT licensed. Not affiliated with the language and tool vendors mentioned; names and logos belong to their owners.</p>
+</div></footer>
+<script src="assets/app.js" defer></script></body></html>

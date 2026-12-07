@@ -1,68 +1,87 @@
 <!doctype html>
 <html lang="en" data-copy="Copy" data-copied="Copied">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>allLang Playground - lightweight self-hosted web IDE for 25 languages</title>
-<meta name="description" content="A lightweight self-hosted web IDE: write, build, run and test code in 25 languages. ~10 MB core, one on-demand Docker container per language, hard memory limits, reliable kill.">
+<title>allLang Playground: a self-hosted web IDE for 25 languages</title>
 <meta name="color-scheme" content="light dark">
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
+<meta name="description" content="A self-hosted web IDE: write, run and test code in 25 languages from your browser. About 10 MB of RAM for the core, one on-demand Docker container per language.">
 <link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/">
 <link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/">
 <link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/">
 <link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/">
 <meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
-<meta property="og:title" content="allLang Playground - lightweight self-hosted web IDE for 25 languages"><meta property="og:description" content="A lightweight self-hosted web IDE: write, build, run and test code in 25 languages. ~10 MB core, one on-demand Docker container per language, hard memory limits, reliable kill.">
+<meta property="og:title" content="allLang Playground: a self-hosted web IDE for 25 languages"><meta property="og:description" content="A self-hosted web IDE: write, run and test code in 25 languages from your browser. About 10 MB of RAM for the core, one on-demand Docker container per language.">
 <meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="fr_FR">
 <meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
 <meta name="twitter:card" content="summary_large_image">
-</head><body><a class="skip" href="#main">Skip to content</a><div class="banner" id="fr-banner" hidden lang="fr"><div class="wrap"><span>Cette page est aussi disponible en français. <a href="fr/">Voir en français</a></span><button type="button" aria-label="Fermer">&times;</button></div></div>
-<header class="top"><div class="wrap bar">
-<a class="brand" href="./"><img src="assets/favicon.svg" alt="" width="22" height="22">allLang Playground</a>
-<nav class="main" aria-label="Main"><a href="./" aria-current="page">Home</a><a href="docs.html">Docs</a><a href="plugins.html">Plugins</a><a href="roadmap.html">Roadmap</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Releases</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+</head><body><a class="skip" href="#main">Skip to content</a>
+<div class="banner" id="fr-banner" hidden lang="fr"><div class="container"><span>Cette page existe aussi en français. <a href="fr/">Voir en français</a></span><button type="button" aria-label="Fermer">&times;</button></div></div>
+<header class="top"><div class="container bar">
+<a class="brand" href="./" aria-label="allLang Playground, home"><img src="assets/favicon.svg" alt="" width="24" height="24">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="quickstart.html">Quick start</a><a href="plugins.html">Languages</a><a href="troubleshooting.html">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
 <div class="tools"><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="fr/" hreflang="fr" lang="fr" aria-label="Français">FR</a></div>
-<button class="icon" id="theme" type="button" aria-label="Toggle dark/light theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
-</div></header><main id="main">
-<section class="hero first"><div class="wrap">
-<p class="eyebrow">allLang Playground</p>
-<h1>Code in 25 languages.<br>Pay for none of the RAM.</h1><p class="lead">A self-hosted web IDE that costs about 10 MB of memory. Every language lives in its own Docker container, created only when you need it, with a real kernel memory limit and a kill button that actually kills.</p>
-<div class="btns"><a class="btn primary" href="#quickstart">Quick start</a><a class="btn" href="https://github.com/erwansturzenegger/All-Lang-Playground">View on GitHub</a></div>
-<figure class="shot"><img src="assets/screenshot-run.png" width="1440" height="900" alt="Running a Java file: editor, terminal, live RAM in the status bar."><figcaption>Running a Java file: editor, terminal, live RAM in the status bar.</figcaption></figure>
+<button class="icon" id="theme" type="button" aria-label="Switch between light and dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header>
+<main id="main">
+<section class="hero"><div class="container">
+<div class="intro">
+<h1>25 languages, one browser tab.</h1>
+<p class="lead">A self-hosted web IDE whose core needs about 10&nbsp;MB.</p>
+<div class="btns"><a class="btn primary" href="quickstart.html">Get started</a><a class="btn" href="https://github.com/erwansturzenegger/All-Lang-Playground">Source on GitHub</a></div>
+<p class="note">Free and open source (MIT). Runs on any machine with Docker.</p>
+</div>
+<figure class="shot"><img src="assets/screenshot-run.png" width="1440" height="900" alt="Running a Java file: the editor, the terminal and the live memory use in the status bar."></figure>
 </div></section>
-<section><div class="wrap"><div class="stats"><div class="stat"><b>~10 MB</b><span>RAM for the core (static Go binary)</span></div><div class="stat"><b>170-330 ms</b><span>to start a run once the language is installed</span></div><div class="stat"><b>27 + Bash</b><span>languages, one container each</span></div><div class="stat"><b>~460 KB</b><span>initial bundle, no framework, no CDN</span></div></div>
-<div class="compare" role="img" aria-label="Typical server-side IDEs: 300 MB or more (figure from the project README)."><h3>Memory before you type a line</h3>
-<div class="row"><span>allLang core</span><div class="track"><div class="fill me" style="width:3.3%"></div></div></div>
-<div class="row"><span>Typical server IDE</span><div class="track"><div class="fill" style="width:100%"></div></div></div>
-<small>Typical server-side IDEs: 300 MB or more (figure from the project README).</small></div></div></section>
-<section id="features"><div class="wrap"><h2>Features</h2><div class="grid"><div class="card"><h3>Editor</h3><p>CodeMirror 6: tabs, lazy-loaded highlighting for ~25 languages, search, multi-cursor, autosave.</p></div><div class="card"><h3>Terminals</h3><p>xterm.js: one per run, plus free terminals in any language, resizable.</p></div><div class="card"><h3>One-key run</h3><p>Ctrl/Cmd+Enter. The command is detected (single file or project with pom.xml, package.json, Cargo.toml, go.mod...) and stays editable.</p></div><div class="card"><h3>Zero-config dependencies</h3><p>JBang //DEPS, uv with PEP 723, npm/pnpm, go mod, cargo, composer, bundler, NuGet. Persistent shared caches.</p></div><div class="card"><h3>Port proxy</h3><p>An app listening on 8080 appears at /8080/ or 8080.your-domain, with a built-in preview.</p></div><div class="card"><h3>Control panels</h3><p>Languages (install, start, stop, RAM limit), Processes (RSS, CPU, kill), Ports.</p></div><div class="card"><h3>Navigation</h3><p>Quick open (Ctrl+P), command palette (Ctrl+Shift+P), global search with ripgrep (Ctrl+Shift+F).</p></div><div class="card"><h3>Files</h3><p>Drag and drop whole folders, download files or folders as .tar.gz.</p></div><div class="card"><h3>Live status</h3><p>Core and per-language memory in the status bar, updated live.</p></div></div></div></section>
-<section id="languages"><div class="wrap"><h2>Supported languages</h2><p class="muted">Each toolchain is a separate image you install in one click from the UI. Its container stops by itself after 10 minutes of inactivity.</p><div class="langs" id="langs-live" data-base=""><div><b>🐍 Python</b><span>Python with uv and pip (PEP 723 for inline dependencies)</span></div><div><b>⚙️ C / C++</b><span>GCC (gcc/g++), make, CMake, GDB, clang-format</span></div><div><b>☕ Java</b><span>Temurin JDK with JBang (//DEPS) and Maven</span></div><div><b>🟣 .NET (C#)</b><span>.NET SDK (C#); single .cs files run through csrun</span></div><div><b>🥟 Bun</b><span>Bun (runtime, bundler, package manager)</span></div><div><b>🦕 Deno</b><span>Deno (native TypeScript, npm:/jsr: imports)</span></div><div><b>🟩 Node.js</b><span>Node.js with npm, pnpm, tsx and TypeScript</span></div><div><b>🗃️ SQL</b><span>SQL with SQLite 3 (default) and DuckDB; pick the engine with a first-line '-- engine: duckdb' comment.</span></div><div><b>🦀 Rust</b><span>rustc and cargo (rustup channels), shared target dir in /cache</span></div><div><b>🐘 PHP</b><span>PHP CLI with Composer</span></div><div><b>🔷 Visual Basic .NET</b><span>Visual Basic (.NET) on the .NET SDK; single .vb files run through vbrun.</span></div><div><b>🐹 Go</b><span>Go toolchain (GOPATH and caches in /cache/go)</span></div><div><b>🧮 MATLAB (GNU Octave)</b><span>MATLAB-compatible scripting with GNU Octave (.m files).</span></div><div><b>🐪 Perl</b><span>Perl with cpanm and local::lib (modules cached in /cache/perl).</span></div><div><b>🐦 Swift</b><span>Swift 6 toolchain (script mode, SwiftPM).</span></div><div><b>🧪 Fortran</b><span>Fortran with GNU gfortran; single files run through frun.</span></div><div><b>🎯 Dart</b><span>Dart SDK (stable) with pub (package cache in /cache/pub).</span></div><div><b>⚙️ Assembly</b><span>Assembly with GNU as (x86-64 and AArch64) and NASM (x86-64 only), via asmrun.</span></div><div><b>🦅 Object Pascal (Free Pascal)</b><span>Delphi-compatible Object Pascal with Free Pascal; single files run through pasrun.</span></div><div><b>🌙 Lua</b><span>Lua (ultra lightweight): 5.4, 5.1 and LuaJIT</span></div><div><b>🛫 Ada</b><span>Ada with GNAT and gprbuild; single files run through adarun.</span></div><div><b>🍏 Objective-C</b><span>Objective-C with GCC gobjc and GNUstep Base (Foundation); run through objcrun.</span></div><div><b>🏛️ COBOL</b><span>COBOL with GnuCOBOL; run through cobrun (fixed or free format).</span></div><div><b>🔎 Prolog</b><span>SWI-Prolog with packs (cache in /cache/swipl); REPL via the terminal, files run with plrun.</span></div><div><b>💎 Ruby</b><span>Ruby with Bundler</span></div><div><b>Bash</b><span>built into the core, nothing to install</span></div></div>
-<figure class="shot"><img src="assets/screenshot-langs.png" width="1440" height="900" loading="lazy" alt="The Languages panel: install, start, stop, set RAM limits."><figcaption>The Languages panel: install, start, stop, set RAM limits.</figcaption></figure></div></section>
-<section id="architecture"><div class="wrap"><h2>Architecture</h2><p class="muted">The core is one static Go binary. Language containers share its network and PID namespaces, so localhost is the same everywhere and the core can see and kill every process.</p><div class="arch"><svg viewBox="0 0 760 400" role="img" aria-labelledby="archT archD">
-<title id="archT">Architecture diagram</title><desc id="archD">A browser reaches pg-core through a reverse proxy. pg-core drives Docker to create one sidecar container per language, sharing its network and PID namespaces.</desc>
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs>
-<rect class="b" x="10" y="20" width="130" height="54" rx="8"/><text class="t" x="75" y="52" text-anchor="middle">Browser</text>
-<rect class="b" x="215" y="20" width="150" height="54" rx="8"/><text class="t" x="290" y="45" text-anchor="middle">Reverse proxy</text><text class="s" x="290" y="62" text-anchor="middle">Caddy / nginx</text>
-<path class="ln" d="M140 47H213" marker-end="url(#ar)"/><text class="s" x="177" y="40" text-anchor="middle">HTTPS</text>
-<path class="ln" d="M365 47H438" marker-end="url(#ar)"/>
-<rect class="core" x="440" y="10" width="310" height="140" rx="10"/>
-<text class="t" x="460" y="36">pg-core :7000</text><text class="s" x="460" y="54">single static Go binary, ~10 MB RAM</text>
-<text class="s" x="460" y="78">embedded UI + REST API + WebSockets</text><text class="s" x="460" y="96">port proxy  /8080/  or  8080.domain</text><text class="s" x="460" y="114">drives Docker via docker.sock</text><text class="s" x="460" y="132">volumes: /workspace, /cache</text>
-<path class="ln dash" d="M595 150V196"/>
-<path class="ln" d="M120 196H700"/><path class="ln" d="M120 196V222M400 196V222M700 196V222" marker-end="url(#ar)"/>
-<text class="s" x="595" y="186" text-anchor="end">created on demand</text>
-<rect class="b" x="30" y="224" width="180" height="62" rx="8"/><text class="t" x="120" y="250" text-anchor="middle">alllang-sc-java</text><text class="s" x="120" y="269" text-anchor="middle">--memory 1024m</text>
-<rect class="b" x="310" y="224" width="180" height="62" rx="8"/><text class="t" x="400" y="250" text-anchor="middle">alllang-sc-python</text><text class="s" x="400" y="269" text-anchor="middle">--memory 256m</text>
-<rect class="b" x="590" y="224" width="180" height="62" rx="8"/><text class="t" x="680" y="250" text-anchor="middle">alllang-sc-node ...</text><text class="s" x="680" y="269" text-anchor="middle">--memory N</text>
-<text class="s" x="10" y="322">--network container:pg-core  same localhost: /8080/ just works</text>
-<text class="s" x="10" y="342">--pid container:pg-core      core sees and kills every process</text>
-<text class="s" x="10" y="362">--memory N                   real kernel RAM limit per language</text>
-<text class="s" x="10" y="388">Stopped automatically after 10 min idle; caches survive.</text>
-</svg></div>
-<ul class="tight" style="margin-top:1.2em"><li>Runs go through the Docker Engine API (exec + hijack): no client process stays in the core during a run.</li><li>Each session is tagged with <code>PG_SESSION</code>; the core finds all its processes through <code>/proc</code> for memory, CPU and kill (SIGTERM, then SIGKILL after 2 s).</li></ul><p><a href="docs.html#architecture">Full details</a></p></div></section>
-<section id="security"><div class="wrap narrow"><h2>Security in brief</h2><div class="warn"><p><strong>The Docker socket is mounted into the core, which is equivalent to root access on the host.</strong> Anyone who can log in to the IDE can run code and control the machine. This is a personal, single-user tool, not a multi-tenant sandbox.</p></div><ul class="tight" style="margin-top:1.2em"><li>The core refuses to start without a password of 8+ characters (except <code>PG_INSECURE=1</code>, local dev only).</li><li>Always put it behind HTTPS. The port is bound to <code>127.0.0.1</code> by default.</li><li>The port proxy uses the same authentication.</li></ul><p><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Reporting a vulnerability</a></p></div></section>
-<section id="quickstart"><div class="wrap narrow"><h2>Quick start</h2><p>Requires Docker (Engine 24+, cgroup v2) and Docker Compose.</p><pre data-copy><code>git clone https://github.com/erwansturzenegger/All-Lang-Playground.git
+
+<section class="section"><div class="container">
+<div class="head"><h2>Light until you press Run</h2><p class="lead">Typical server-side IDEs use 300&nbsp;MB or more before you type a line.</p></div>
+<dl class="figures">
+<div><dt>~10&nbsp;MB</dt><dd>of RAM for the core, a single static Go binary</dd></div>
+<div><dt>170 to 330&nbsp;ms</dt><dd>to start a run once the language is installed</dd></div>
+<div><dt>25 + Bash</dt><dd>languages, each in its own container with its own memory limit</dd></div>
+</dl>
+</div></section>
+
+<section class="section" id="features"><div class="container">
+<div class="head"><h2>What you do in it</h2></div>
+<dl class="rows">
+<div><dt>Write</dt><dd>A CodeMirror editor with tabs, search, multi-cursor and autosave. The explorer sorts naturally, selects several files at once and formats them with <kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>.</dd></div>
+<div><dt>Run</dt><dd><kbd>Ctrl</kbd>+<kbd>Enter</kbd> detects the command for a single file or a whole project (<code>pom.xml</code>, <code>package.json</code>, <code>Cargo.toml</code>, <code>go.mod</code>…) and leaves it editable.</dd></div>
+<div><dt>Terminals</dt><dd>One per run, plus free terminals inside any language. They survive a page reload.</dd></div>
+<div><dt>Versions</dt><dd>Several versions per language, picked in the run bar and remembered per project.</dd></div>
+<div><dt>Preview and control</dt><dd>An app listening on port 8080 opens at <code>/8080/</code>. Panels list every process and port and the memory of each language, and stopping a process really stops it.</dd></div>
+</dl>
+</div></section>
+
+<section class="section" id="languages"><div class="container showcase">
+<figure class="shot"><img src="assets/screenshot-langs.png" width="1440" height="900" loading="lazy" alt="The Languages panel: install, start, stop and set a memory limit per language and version."></figure>
+<div>
+<div class="head"><h2>Install only what you use</h2><p class="lead">Each language is an image you add in one click. Its container stops after 10 idle minutes.</p></div>
+<ul class="langs" id="langs-live" data-base=""><li>Python</li><li>C / C++</li><li>Java</li><li>.NET (C#)</li><li>Bun</li><li>Deno</li><li>Node.js</li><li>SQL</li><li>Rust</li><li>PHP</li><li>Visual Basic .NET</li><li>Go</li><li>MATLAB (GNU Octave)</li><li>Perl</li><li>Swift</li><li>Fortran</li><li>Dart</li><li>Assembly</li><li>Object Pascal</li><li>Lua</li><li>Ada</li><li>Objective-C</li><li>COBOL</li><li>Prolog</li><li>Ruby</li><li>Bash <span>built in</span></li></ul>
+<p class="after-list"><a href="plugins.html">Versions and details for each language</a></p>
+</div>
+</div></section>
+
+<section class="section" id="security"><div class="container split">
+<div class="head"><h2>Single-user by design</h2><p class="lead">It is your own machine in a browser tab. Treat the password that way.</p></div>
+<div class="warn"><p><strong>The core controls Docker, which is equivalent to root access on the host.</strong> Anyone who can sign in can run code and control the machine. This is a personal tool, not a shared sandbox.</p>
+<ul class="tight"><li>The core refuses to start without a password of 8 characters or more.</li><li>It listens on <code>127.0.0.1</code> only; put it behind HTTPS before exposing it.</li><li>Previews of your apps ask for the same password.</li></ul>
+<p><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Report a vulnerability</a></p></div>
+</div></section>
+
+<section class="band" id="quickstart"><div class="container">
+<div class="intro"><h2>Running in five minutes</h2><p class="lead">Docker and Docker Compose are all you need.</p><a class="btn primary" href="quickstart.html">Follow the quick start</a></div>
+<pre data-copy><code>git clone https://github.com/erwansturzenegger/All-Lang-Playground.git
 cd All-Lang-Playground
-cp .env.example .env
-# edit .env: PG_PASSWORD (8+ chars) and PG_SECRET (openssl rand -hex 32)
-make up            # build + start the core on http://127.0.0.1:7000</code></pre><p>Open <code>http://127.0.0.1:7000</code>, log in, then install the languages you want from the <strong>Languages</strong> panel. Prebuild them with <code>make langs</code> (all) or <code>make lang L=java</code> (one).</p><p><a href="docs.html">Production setup and configuration</a> &middot; <a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></p></div></section>
-</main><footer><div class="wrap"><span>MIT licensed. Not affiliated with the language and tool vendors mentioned; names and logos belong to their owners.</span><nav aria-label="Footer"><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Security</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">License</a></nav></div></footer><script src="assets/app.js" defer></script><script src="assets/plugins.js" defer></script></body></html>
+cp .env.example .env        <span class="c"># then set PG_PASSWORD</span>
+docker compose up -d        <span class="c"># http://127.0.0.1:7000</span></code></pre>
+</div></section>
+</main>
+<footer class="site"><div class="container">
+<p class="mark">allLang Playground</p>
+<nav aria-label="Footer"><a href="quickstart.html">Quick start</a><a href="troubleshooting.html">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="roadmap.html">Roadmap</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Releases</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Security</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">License</a></nav>
+<p class="legal">MIT licensed. Not affiliated with the language and tool vendors mentioned; names and logos belong to their owners.</p>
+</div></footer>
+<script src="assets/app.js" defer></script><script src="assets/plugins.js" defer></script></body></html>

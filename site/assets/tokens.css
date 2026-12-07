@@ -1,0 +1,44 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* brand: the teal of the project's logo (assets/favicon.svg) and of the previous site */
+  --color-paper: oklch(98.6% 0.005 180); --color-paper-2: oklch(96% 0.008 180); --color-paper-3: oklch(92.5% 0.011 180);
+  --color-ink: oklch(21% 0.012 180); --color-ink-2: oklch(33% 0.012 180); --color-muted: oklch(46% 0.013 180);
+  --color-rule: oklch(87% 0.011 180);
+  --color-accent: oklch(47% 0.1 182); --color-accent-ink: oklch(98.6% 0.005 180); --color-focus: oklch(49% 0.13 182);
+  --color-code: oklch(19% 0.012 180); --color-code-ink: oklch(92% 0.01 180); --color-code-rule: oklch(31% 0.012 180); --color-code-muted: oklch(72% 0.012 180);
+  --color-warn: oklch(96.5% 0.035 82); --color-warn-rule: oklch(74% 0.12 75);
+  --font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-outlier: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-card: 8px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.025em;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-paper: oklch(16.5% 0.01 180); --color-paper-2: oklch(20.5% 0.012 180); --color-paper-3: oklch(24.5% 0.012 180);
+    --color-ink: oklch(93% 0.01 180); --color-ink-2: oklch(84% 0.01 180); --color-muted: oklch(72% 0.012 180);
+    --color-rule: oklch(31% 0.012 180);
+    --color-accent: oklch(85% 0.12 178); --color-accent-ink: oklch(19% 0.03 180); --color-focus: oklch(86% 0.14 178);
+    --color-code: oklch(12.5% 0.01 180); --color-code-rule: oklch(27% 0.012 180);
+    --color-warn: oklch(24% 0.035 75); --color-warn-rule: oklch(55% 0.1 75);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --color-paper: oklch(16.5% 0.01 180); --color-paper-2: oklch(20.5% 0.012 180); --color-paper-3: oklch(24.5% 0.012 180);
+  --color-ink: oklch(93% 0.01 180); --color-ink-2: oklch(84% 0.01 180); --color-muted: oklch(72% 0.012 180);
+  --color-rule: oklch(31% 0.012 180);
+  --color-accent: oklch(85% 0.12 178); --color-accent-ink: oklch(19% 0.03 180); --color-focus: oklch(86% 0.14 178);
+  --color-code: oklch(12.5% 0.01 180); --color-code-rule: oklch(27% 0.012 180);
+  --color-warn: oklch(24% 0.035 75); --color-warn-rule: oklch(55% 0.1 75);
+  color-scheme: dark;
+}
