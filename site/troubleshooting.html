@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-copy="Copy" data-copied="Copied">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troubleshooting - allLang Playground</title>
+<meta name="color-scheme" content="light dark">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="stylesheet" href="assets/style.css">
+<meta name="description" content="Fixes for common allLang Playground problems: start-up, sign-in, language installs, memory, previews and proxies.">
+<link rel="canonical" href="https://erwansturzenegger.github.io/All-Lang-Playground/troubleshooting.html">
+<link rel="alternate" hreflang="en" href="https://erwansturzenegger.github.io/All-Lang-Playground/troubleshooting.html">
+<link rel="alternate" hreflang="fr" href="https://erwansturzenegger.github.io/All-Lang-Playground/fr/troubleshooting.html">
+<link rel="alternate" hreflang="x-default" href="https://erwansturzenegger.github.io/All-Lang-Playground/troubleshooting.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="allLang Playground">
+<meta property="og:title" content="Troubleshooting - allLang Playground"><meta property="og:description" content="Fixes for common allLang Playground problems: start-up, sign-in, language installs, memory, previews and proxies.">
+<meta property="og:url" content="https://erwansturzenegger.github.io/All-Lang-Playground/troubleshooting.html"><meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="fr_FR">
+<meta property="og:image" content="https://erwansturzenegger.github.io/All-Lang-Playground/assets/screenshot-run.png"><meta property="og:image:width" content="1440"><meta property="og:image:height" content="900">
+<meta name="twitter:card" content="summary_large_image">
+</head><body><a class="skip" href="#main">Skip to content</a>
+<div class="banner" id="fr-banner" hidden lang="fr"><div class="container"><span>Cette page existe aussi en français. <a href="fr/troubleshooting.html">Voir en français</a></span><button type="button" aria-label="Fermer">&times;</button></div></div>
+<header class="top"><div class="container bar">
+<a class="brand" href="./" aria-label="allLang Playground, home"><img src="assets/favicon.svg" alt="" width="24" height="24">allLang Playground</a>
+<nav class="main" aria-label="Main"><a href="quickstart.html">Quick start</a><a href="plugins.html">Languages</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">GitHub</a></nav>
+<div class="tools"><div class="lang" role="group" aria-label="Language"><span aria-current="true">EN</span><a href="fr/troubleshooting.html" hreflang="fr" lang="fr" aria-label="Français">FR</a></div>
+<button class="icon" id="theme" type="button" aria-label="Switch between light and dark theme"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4z" fill="currentColor"/></svg></button></div>
+</div></header>
+<main id="main">
+<div class="page-head"><div class="container"><h1>Troubleshooting</h1><p class="lead">Common problems and how to fix them. Start with the logs of the core: <code>docker compose logs core</code>.</p></div></div>
+<div class="container doc">
+<nav class="toc" aria-label="On this page"><p>On this page</p><ul><li><a href="#start">Installing and starting</a></li><li><a href="#access">Signing in and access</a></li><li><a href="#languages">Languages</a></li><li><a href="#running">Running code</a></li><li><a href="#network">Previews and proxies</a></li><li><a href="#data">Updates and data</a></li><li><a href="#still-stuck">Still stuck?</a></li></ul></nav>
+<div class="prose"><div class="finder" id="finder" hidden><label for="finder-q">Search the answers</label><input id="finder-q" type="search" placeholder="e.g. password, OOM, proxy" autocomplete="off"><output for="finder-q" aria-live="polite" data-n="{n} matching answers" data-none="No answer matches. Try another word, or open an issue."></output></div>
+<section data-group><h2 id="start">Installing and starting</h2>
+<details class="qa" id="core-stops"><summary>The core stops right after starting</summary><div><p>Read the reason with <code>docker compose logs core</code>. The usual one is the password:</p><pre data-copy><code>FATAL: PG_PASSWORD is too short (minimum 8 characters)</code></pre><p>Set <code>PG_PASSWORD</code> in <code>.env</code> to 8 characters or more, different from the example <code>change-me</code>, then run <code>docker compose up -d</code> again.</p></div></details>
+<details class="qa" id="compose-env"><summary>Docker Compose says “set PG_PASSWORD in .env”</summary><div><p>The <code>.env</code> file is missing or its <code>PG_PASSWORD</code> line is empty. Create it from the example in the folder holding <code>docker-compose.yml</code>:</p><pre data-copy><code>cp .env.example .env</code></pre></div></details>
+<details class="qa" id="port-used"><summary>Port 7000 is already in use</summary><div><p>Change the left-hand port in <code>docker-compose.yml</code>, for example <code>"127.0.0.1:7100:7000"</code>, then open <code>http://127.0.0.1:7100</code>.</p></div></details>
+<details class="qa" id="cgroup"><summary>Languages do not start, or memory limits are ignored</summary><div><p>Memory limits need cgroup v2 and Docker Engine 24 or later. <code>docker info --format '{{.CgroupVersion}}'</code> must print <code>2</code>. On an older system, update Docker or the distribution.</p></div></details>
+</section>
+<section data-group><h2 id="access">Signing in and access</h2>
+<details class="qa" id="remote"><summary>I cannot open the page from another computer</summary><div><p>That is on purpose: the core only listens on <code>127.0.0.1</code>. Open an SSH tunnel from your computer:</p><pre data-copy><code>ssh -L 7000:127.0.0.1:7000 you@your-server</code></pre><p>For permanent access, use an HTTPS reverse proxy as described in the <a href="docs.html#deploy">technical docs</a>. Never publish port 7000 without HTTPS.</p></div></details>
+<details class="qa" id="signed-out"><summary>I am signed out every time the core restarts</summary><div><p>Without <code>PG_SECRET</code>, the core picks a new session key at each start. Set it once in <code>.env</code> (<code>openssl rand -hex 32</code> gives a good value) and run <code>docker compose up -d</code>.</p></div></details>
+<details class="qa" id="password"><summary>I forgot the password</summary><div><p>It is the <code>PG_PASSWORD</code> line of <code>.env</code> on the server. Change it if you like, then run <code>docker compose up -d</code>.</p></div></details>
+</section>
+<section data-group><h2 id="languages">Languages</h2>
+<details class="qa" id="install-slow"><summary>Installing a language is slow or fails</summary><div><p>A language normally downloads a ready-made image in seconds. When no image exists for your processor or the download fails, it is built on your machine instead, which can take several minutes. To always build locally, set <code>PG_PREFER_BUILD=1</code>. Without internet access, mirror the registry and point <code>PG_PLUGIN_REGISTRY</code> to a <code>file:///</code> path (see the <a href="docs.html#plugins">technical docs</a>).</p></div></details>
+<details class="qa" id="signature"><summary>The install fails with “bad signature” or “sha256 mismatch”</summary><div><p>The language list did not match its signature, so nothing was installed. With the official list, update the core to the latest release. With your own list, set <code>PG_REGISTRY_PUBKEY</code> to its public key.</p></div></details>
+<details class="qa" id="missing-lang"><summary>The language I need is not in the list</summary><div><p>The <a href="plugins.html">Languages page</a> shows every language available. Ask for another one in the <a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">issues</a>.</p></div></details>
+</section>
+<section data-group><h2 id="running">Running code</h2>
+<details class="qa" id="oom"><summary>My program was killed and the state says OOM</summary><div><p>It went over the memory limit of its language. Raise that limit in the <strong>Languages</strong> panel, or the MB field of the run bar for a single run. The language container itself keeps running.</p></div></details>
+<details class="qa" id="wrong-command"><summary>Run uses the wrong command or version</summary><div><p>The command comes from the nearest project file above the open file (<code>package.json</code>, <code>pom.xml</code>…). Edit it in the run bar before running. Pick the version in the run bar too; <strong>Use for this project</strong> remembers it in the project folder.</p></div></details>
+<details class="qa" id="slow-first"><summary>The first run after a pause is slower</summary><div><p>A language container stops after 10 idle minutes to free memory, and starts again on the next run. Your caches are kept. Change the delay with <code>PG_IDLE_STOP_MIN</code>.</p></div></details>
+<details class="qa" id="no-formatter"><summary>Format says there is no formatter</summary><div><p>Formatting works for Go, Rust, Python, Node.js, Deno, C and C++, Dart, Swift and C#, when that language is installed. If it is installed but still not offered, update it from the <strong>Extensions</strong> panel.</p></div></details>
+</section>
+<section data-group><h2 id="network">Previews and proxies</h2>
+<details class="qa" id="preview-blank"><summary>My web app at /8080/ is blank or has no styles</summary><div><p>In path mode the app sits under <code>/8080/</code>, so links written as <code>/static/app.js</code> miss it. Give the app a base path, or switch to subdomain mode (<code>8080.code.example.com</code>) by setting <code>PG_DOMAIN</code>, with a wildcard DNS record and certificate.</p></div></details>
+<details class="qa" id="ws"><summary>Terminals freeze or disconnect behind my proxy</summary><div><p>Terminals use WebSockets. The proxy must forward the upgrade headers, turn buffering off and allow long timeouts. Start from the ready-made <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/deploy/Caddyfile">Caddyfile</a> or <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/deploy/nginx.conf">nginx.conf</a>.</p></div></details>
+</section>
+<section data-group><h2 id="data">Updates and data</h2>
+<details class="qa" id="update"><summary>How do I update?</summary><div><p>Change <code>PG_VERSION</code> in <code>.env</code> if you pinned one, then:</p><pre data-copy><code>docker compose pull
+docker compose up -d</code></pre></div></details>
+<details class="qa" id="backup"><summary>Where are my files, and how do I back them up?</summary><div><p>They live in the <code>alllang-workspace</code> Docker volume. Download a folder from the explorer, or archive the whole volume into the current directory:</p><pre data-copy><code>docker run --rm -v alllang-workspace:/w -v "$PWD":/b alpine tar czf /b/workspace.tgz -C /w .</code></pre></div></details>
+</section>
+<h2 id="still-stuck">Still stuck?</h2>
+<p>Open an <a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">issue</a> with the version you run, what you did, and the output of <code>docker compose logs core</code>. Report security problems privately as described in <a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+</div>
+</div>
+</main>
+<footer class="site"><div class="container">
+<p class="mark">allLang Playground</p>
+<nav aria-label="Footer"><a href="quickstart.html">Quick start</a><a href="troubleshooting.html">Troubleshooting</a><a href="docs.html">Technical docs</a><a href="roadmap.html">Roadmap</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/releases">Releases</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground">Source</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/issues">Issues</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/SECURITY.md">Security</a><a href="https://github.com/erwansturzenegger/All-Lang-Playground/blob/main/LICENSE">License</a></nav>
+<p class="legal">MIT licensed. Not affiliated with the language and tool vendors mentioned; names and logos belong to their owners.</p>
+</div></footer>
+<script src="assets/app.js" defer></script></body></html>

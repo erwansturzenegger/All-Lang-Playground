@@ -24,7 +24,7 @@
   var label = h.getAttribute('data-copy') || 'Copy', done = h.getAttribute('data-copied') || 'Copied';
   d.querySelectorAll('pre[data-copy]').forEach(function (pre) {
     var btn = d.createElement('button');
-    btn.type = 'button'; btn.className = 'copy'; btn.textContent = label;
+    btn.type = 'button'; btn.className = 'copy-btn'; btn.textContent = label;
     pre.classList.add('has-copy');
     btn.addEventListener('click', function () {
       var text = pre.querySelector('code').innerText;
@@ -38,4 +38,28 @@
     });
     pre.appendChild(btn);
   });
+
+  // troubleshooting: open the answer a link points to, filter answers by text
+  function openHash() {
+    var el = location.hash && d.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (el && el.tagName === 'DETAILS') el.open = true;
+  }
+  openHash();
+  window.addEventListener('hashchange', openHash);
+  var f = d.getElementById('finder');
+  if (f) {
+    var inp = f.querySelector('input'), out = f.querySelector('output');
+    var items = [].slice.call(d.querySelectorAll('.qa')), groups = [].slice.call(d.querySelectorAll('[data-group]'));
+    f.hidden = false;
+    inp.addEventListener('input', function () {
+      var q = inp.value.trim().toLowerCase(), n = 0;
+      items.forEach(function (it) {
+        var hit = !q || it.textContent.toLowerCase().indexOf(q) >= 0;
+        it.hidden = !hit;
+        if (hit) { n++; if (q) it.open = true; }
+      });
+      groups.forEach(function (g) { g.hidden = !g.querySelector('.qa:not([hidden])'); });
+      out.textContent = !q ? '' : n ? out.getAttribute('data-n').replace('{n}', n) : out.getAttribute('data-none');
+    });
+  }
 })();
