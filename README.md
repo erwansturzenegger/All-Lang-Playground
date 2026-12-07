@@ -35,7 +35,8 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 - **Zero-config dependency management**: JBang `//DEPS` for Java, PEP 723 + `uv` for Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet and more, with shared, persistent caches.
 - **Port proxy**: an app listening on `8080` is reachable at `https://your-domain/8080/` (or `https://8080.your-domain/`), with a built-in preview.
 - **Languages**, **Processes** (RSS, CPU, kill) and **Ports** panels.
-- **Quick open** (`Ctrl+P`), **command palette** (`Ctrl+Shift+P`), **global search** (`Ctrl+Shift+F`, ripgrep).
+- **Quick open** (`Ctrl+P`), **command palette** (`F1` or `Ctrl+Shift+P`), **global search** (`Ctrl+Shift+F`, ripgrep).
+- Editor: language-aware completion (keywords, built-ins and snippets for about 30 languages), a full context menu (line, selection, transform and folding submenus), word wrap (`Alt+Z`) and zoom (`Ctrl+=`/`Ctrl+-`). Switch tabs with `Alt+PageDown`/`Alt+PageUp` (browsers keep `Ctrl+Tab` for themselves).
 - **Upload of files and whole folders** (drag and drop or button, tree preserved), download of files or folders as `.tar.gz`.
 - Status bar with live RAM usage (core + each language).
 - No framework, no external font or CDN; the initial bundle stays under 500 KiB (checked in CI).

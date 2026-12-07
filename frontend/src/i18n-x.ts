@@ -46,6 +46,18 @@ const en = {
   'dbg.editCond': 'Edit condition…', 'dbg.addHit': 'Hit count…', 'dbg.addLog': 'Add logpoint…',
   'dbg.editLog': 'Edit logpoint…', 'dbg.enableBp': 'Enable breakpoint', 'dbg.disableBp': 'Disable breakpoint',
   'dbg.askCond': 'Pause only when this expression is true (empty to remove)', 'dbg.askHit': 'Pause from this hit count on, e.g. 5 (empty to remove)', 'dbg.askLog': 'Log this message instead of pausing; {expression} parts are evaluated (empty to remove)',
+  'ed.undo': 'Undo', 'ed.redo': 'Redo', 'ed.cut': 'Cut', 'ed.copy': 'Copy', 'ed.paste': 'Paste', 'ed.selectAll': 'Select all',
+  'ed.clipDenied': 'Clipboard access denied by the browser: use {key}', 'ed.find': 'Find and replace…', 'ed.gotoLine': 'Go to line…', 'ed.complete': 'Trigger suggestions',
+  'ed.selection': 'Selection', 'ed.nextOcc': 'Add next occurrence', 'ed.allOcc': 'Select all occurrences', 'ed.selectLine': 'Select line', 'ed.expand': 'Expand selection', 'ed.bracket': 'Go to matching bracket',
+  'ed.comment': 'Toggle line comment', 'ed.blockComment': 'Toggle block comment', 'ed.line': 'Line',
+  'ed.dupDown': 'Duplicate down', 'ed.dupUp': 'Duplicate up', 'ed.moveUp': 'Move up', 'ed.moveDown': 'Move down', 'ed.insertAbove': 'Insert line above', 'ed.insertBelow': 'Insert line below',
+  'ed.join': 'Join lines', 'ed.indent': 'Indent', 'ed.outdent': 'Outdent', 'ed.deleteLine': 'Delete line',
+  'ed.transform': 'Transform', 'ed.upper': 'UPPERCASE', 'ed.lower': 'lowercase', 'ed.title': 'Title Case', 'ed.sortAsc': 'Sort lines ascending', 'ed.sortDesc': 'Sort lines descending',
+  'ed.dedupe': 'Remove duplicate lines', 'ed.trim': 'Trim trailing whitespace',
+  'ed.folding': 'Folding', 'ed.fold': 'Fold', 'ed.unfold': 'Unfold', 'ed.foldAll': 'Fold all', 'ed.unfoldAll': 'Unfold all',
+  'ed.run': 'Run file', 'ed.debug': 'Start debugging', 'ed.toggleBp': 'Toggle breakpoint', 'ed.format': 'Format document',
+  'ed.view': 'View', 'ed.wrap': 'Word wrap', 'ed.zoomIn': 'Zoom in', 'ed.zoomOut': 'Zoom out', 'ed.zoomReset': 'Reset zoom',
+  'ed.copyPath': 'Copy path', 'ed.copyRef': 'Copy path:line', 'ed.palette': 'Command palette…',
 } as const;
 
 export type XKey = keyof typeof en;
@@ -94,6 +106,18 @@ const fr: Record<XKey, string> = {
   'dbg.editCond': 'Modifier la condition…', 'dbg.addHit': 'Nombre de passages…', 'dbg.addLog': 'Ajouter un logpoint…',
   'dbg.editLog': 'Modifier le logpoint…', 'dbg.enableBp': 'Activer le point d’arrêt', 'dbg.disableBp': 'Désactiver le point d’arrêt',
   'dbg.askCond': 'Ne s’arrêter que si cette expression est vraie (vide pour retirer)', 'dbg.askHit': 'S’arrêter à partir de ce passage, par ex. 5 (vide pour retirer)', 'dbg.askLog': 'Afficher ce message au lieu de s’arrêter ; les parties {expression} sont évaluées (vide pour retirer)',
+  'ed.undo': 'Annuler', 'ed.redo': 'Rétablir', 'ed.cut': 'Couper', 'ed.copy': 'Copier', 'ed.paste': 'Coller', 'ed.selectAll': 'Tout sélectionner',
+  'ed.clipDenied': 'Accès au presse-papiers refusé par le navigateur : utilisez {key}', 'ed.find': 'Rechercher et remplacer…', 'ed.gotoLine': 'Aller à la ligne…', 'ed.complete': 'Afficher les suggestions',
+  'ed.selection': 'Sélection', 'ed.nextOcc': 'Ajouter l’occurrence suivante', 'ed.allOcc': 'Sélectionner toutes les occurrences', 'ed.selectLine': 'Sélectionner la ligne', 'ed.expand': 'Étendre la sélection', 'ed.bracket': 'Aller au crochet correspondant',
+  'ed.comment': 'Commenter / décommenter la ligne', 'ed.blockComment': 'Commentaire de bloc', 'ed.line': 'Ligne',
+  'ed.dupDown': 'Dupliquer vers le bas', 'ed.dupUp': 'Dupliquer vers le haut', 'ed.moveUp': 'Monter', 'ed.moveDown': 'Descendre', 'ed.insertAbove': 'Insérer une ligne au-dessus', 'ed.insertBelow': 'Insérer une ligne en dessous',
+  'ed.join': 'Joindre les lignes', 'ed.indent': 'Indenter', 'ed.outdent': 'Désindenter', 'ed.deleteLine': 'Supprimer la ligne',
+  'ed.transform': 'Transformer', 'ed.upper': 'MAJUSCULES', 'ed.lower': 'minuscules', 'ed.title': 'Casse De Titre', 'ed.sortAsc': 'Trier les lignes (croissant)', 'ed.sortDesc': 'Trier les lignes (décroissant)',
+  'ed.dedupe': 'Supprimer les lignes en double', 'ed.trim': 'Supprimer les espaces de fin',
+  'ed.folding': 'Repli', 'ed.fold': 'Replier', 'ed.unfold': 'Déplier', 'ed.foldAll': 'Tout replier', 'ed.unfoldAll': 'Tout déplier',
+  'ed.run': 'Exécuter le fichier', 'ed.debug': 'Démarrer le débogage', 'ed.toggleBp': 'Basculer le point d’arrêt', 'ed.format': 'Formater le document',
+  'ed.view': 'Affichage', 'ed.wrap': 'Retour à la ligne', 'ed.zoomIn': 'Zoom avant', 'ed.zoomOut': 'Zoom arrière', 'ed.zoomReset': 'Réinitialiser le zoom',
+  'ed.copyPath': 'Copier le chemin', 'ed.copyRef': 'Copier chemin:ligne', 'ed.palette': 'Palette de commandes…',
 };
 
 const dicts: Record<Lang, Record<XKey, string>> = { en, fr };

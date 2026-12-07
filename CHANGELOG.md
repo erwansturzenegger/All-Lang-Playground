@@ -4,6 +4,11 @@ All notable changes are listed here. The detailed release notes (images, depende
 
 ## Unreleased
 
+- **Editor**: clearer caret (thicker, smooth movement and blink), visible current line and selection (the selection now shows on the current line), refreshed dark and light palettes, larger editor font, thin scrollbars.
+- **Editor context menu**: undo/redo, clipboard, find, go to line, comments, and Selection, Line, Transform (case, sort, dedupe, trim), Folding and View (word wrap, zoom) submenus; run, debug, breakpoint, format. Context menus support submenus everywhere.
+- **Language-aware completion**: keywords, built-ins and snippets for about 30 languages, merged with the words of the file.
+- Shortcuts: `Alt+PageDown`/`Alt+PageUp` switch tabs and `F1` opens the command palette (browsers keep `Ctrl+Tab` and, in Firefox, `Ctrl+Shift+P`); `Ctrl+Shift+S` saves all; shortcuts use physical keys, so ``Ctrl+` `` works on AZERTY and `Alt+W` on macOS.
+
 - **Debugger for Node.js and TypeScript** (Node.js plugin 1.2.0, vscode-js-debug): breakpoints, stepping, variables you can change while paused, with source maps for `.ts` files run by tsx. Runtime frames fold in the call stack.
 - **Debugger** (`F5`): breakpoints with conditions, hit counts and logpoints, stepping, variables you can change while paused, watch expressions, call stack, exception breakpoints, debug console and values on hover. Python first (debugpy); other languages declare it with the new optional manifest field `debug` (Debug Adapter Protocol relayed by the core).
 - The Search, Processes and Ports panels and the terminal styles now load on demand, keeping the initial bundle small.

@@ -116,28 +116,10 @@ export const promptDlg = (msg: string, value = '') => modal<string | null>((done
     h('button', { onClick: () => done(null) }, t('common.cancel')), h('button', { class: 'primary', onClick: () => done(inp.value) }, t('common.ok'))));
 }, null);
 
-export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean }
+export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean; sub?: MenuItem[] }
 export const SEP: MenuItem = { label: '', sep: true, run: () => undefined };
-export function contextMenu(x: number, y: number, items: MenuItem[]): void {
-  document.getElementById('ctx')?.remove();
-  const m = h('div', { id: 'ctx', class: 'ctx', role: 'menu' });
-  // no separator at the edges or twice in a row
-  const list = items.filter((it, i, a) => !it.sep || (i > 0 && i < a.length - 1 && !a[i - 1].sep && a.slice(i + 1).some((n) => !n.sep)));
-  for (const it of list) m.append(it.sep ? h('div', { class: 'sep', role: 'separator' }) :
-    h('button', { class: it.danger ? 'danger' : '', role: it.checked === undefined ? 'menuitem' : 'menuitemcheckbox', 'aria-checked': it.checked === undefined ? null : String(it.checked),
-      disabled: it.disabled, onClick: () => { close(); it.run(); } },
-    h('span', { class: 'ck' }, it.checked ? '✓' : ''), h('span', { class: 'ml' }, it.label), it.hint ? h('span', { class: 'mk' }, it.hint) : null));
-  m.addEventListener('keydown', (e) => {
-    const bs = [...m.querySelectorAll<HTMLButtonElement>('button:not([disabled])')]; const i = bs.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length]?.focus(); }
-  });
-  document.body.append(m);
-  const r = m.getBoundingClientRect(); m.style.left = Math.min(x, innerWidth - r.width - 4) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 4) + 'px';
-  const close = () => { m.remove(); removeEventListener('mousedown', away, true); removeEventListener('blur', close); removeEventListener('keydown', key, true); };
-  const away = (e: Event) => { if (!m.contains(e.target as Node)) close(); };
-  const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
-  addEventListener('mousedown', away, true); addEventListener('blur', close); addEventListener('keydown', key, true);
-}
+/** Context menu; items with `sub` open a nested menu. The implementation is loaded on first use. */
+export function contextMenu(x: number, y: number, items: MenuItem[]): void { void import('./menu').then((m) => m.openMenu(x, y, items)); }
 /** Make a splitter: drags and calls onMove(delta from start). */
 export function dragger(el: HTMLElement, onStart: () => number, onMove: (start: number, dx: number, dy: number) => void, onEnd?: () => void): void {
   el.addEventListener('pointerdown', (e) => {
