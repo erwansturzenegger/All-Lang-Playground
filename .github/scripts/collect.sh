@@ -54,6 +54,7 @@ jq -n --arg release "$tag" --arg repo "$repo" --arg commit "$sha" --arg date "$(
 plugintool notes --meta "$work/release-meta.json" --commits "$commits" --out "$out/notes.md"
 if [ "${CHANNEL:-release}" = nightly ]; then
   {
+    # shellcheck disable=SC2016
     printf '> [!WARNING]\n> **Nightly build of `%s`, not a release.** Images are tagged `nightly` (core) and `<line>-nightly` (languages); stable tags are untouched. To try it: `docker pull %s`, and point `PG_PLUGIN_REGISTRY` at the extracted `registry.tar.gz` to test changed plugins.\n\n' \
       "${sha:0:12}" "$(jq -r '.[] | select(.name == "core") | .ref' "$work/images.json")"
     cat "$out/notes.md"
