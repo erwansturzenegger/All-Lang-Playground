@@ -1,8 +1,14 @@
-.cm-tooltip-autocomplete .cm-completionIcon{width:1.2em;opacity:.9;padding-right:.5em}
-.cm-completionIcon-keyword::after{content:'⚑'!important;color:var(--syn-kw)}.cm-completionIcon-snippet::after{content:'⌘'!important;color:var(--accent)}.cm-completionIcon-function::after,.cm-completionIcon-method::after{content:'ƒ'!important;color:var(--syn-fn)}.cm-completionIcon-type::after,.cm-completionIcon-class::after{content:'◆'!important;color:var(--syn-type)}.cm-completionIcon-variable::after{content:'𝑥'!important;color:var(--syn-prop)}.cm-completionIcon-text::after{content:'abc'!important;font-size:.7em;color:var(--fg-dim)}
-.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul{font-family:var(--mono);font-size:13px;max-height:18em;padding:4px}
-.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li{padding:3px 8px 3px 4px;border-radius:4px;line-height:1.5}
-.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent-soft);color:var(--fg)}
+/* Completion list: letter badges per kind (no glyph icons), tokens only. Loaded with lang-complete.ts. */
+.cm-tooltip-autocomplete .cm-completionIcon{--ci:var(--label-2);display:inline-grid;place-items:center;width:18px;height:18px;padding:0;margin-right:6px;border-radius:4px;opacity:1;font-size:11px;background:color-mix(in srgb,var(--ci) 16%,transparent)}
+.cm-completionIcon::after{content:'a'!important;font:600 11px var(--mono);color:var(--ci)}
+.cm-completionIcon-keyword{--ci:var(--syn-kw)}.cm-completionIcon-keyword::after{content:'K'!important}
+.cm-completionIcon-snippet{--ci:var(--accent)}.cm-completionIcon-snippet::after{content:'S'!important}
+.cm-completionIcon-function,.cm-completionIcon-method{--ci:var(--syn-fn)}.cm-completionIcon-function::after,.cm-completionIcon-method::after{content:'f'!important}
+.cm-completionIcon-type,.cm-completionIcon-class{--ci:var(--syn-type)}.cm-completionIcon-type::after,.cm-completionIcon-class::after{content:'T'!important}
+.cm-completionIcon-variable{--ci:var(--syn-prop)}.cm-completionIcon-variable::after{content:'x'!important}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul{font-family:var(--mono);font-size:var(--editor-fs,13px);max-height:18em;padding:4px}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li{display:flex;align-items:center;padding:3px 8px 3px 4px;border-radius:var(--r-item);line-height:1.5}
+.cm-editor .cm-tooltip.cm-tooltip-autocomplete>ul>li[aria-selected]{background:var(--accent-soft);color:var(--label)}
 .cm-editor .cm-completionMatchedText{text-decoration:none;color:var(--accent);font-weight:600}
-.cm-editor .cm-completionDetail{color:var(--fg-dim);font-style:normal;margin-left:1em;font-size:12px}
-.cm-editor .cm-tooltip .cm-completionInfo{padding:6px 10px;font-family:var(--mono);font-size:12px}
+.cm-editor .cm-completionDetail{color:var(--label-2);font-style:normal;margin-left:1em;font-size:var(--fs-sm)}
+.cm-editor .cm-tooltip .cm-completionInfo{padding:6px 10px;font-family:var(--mono);font-size:var(--fs-sm)}

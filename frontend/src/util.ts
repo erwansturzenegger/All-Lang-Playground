@@ -1,4 +1,5 @@
 import { t, lang } from './i18n';
+import { recordNote } from './notifications';
 
 type Child = Node | string | null | undefined | false;
 type Props = { [k: string]: unknown };
@@ -44,6 +45,16 @@ const P: Record<string, string> = {
   bug: 'M9 7a3 3 0 0 1 6 0M7 9h10v5a5 5 0 0 1-10 0zM12 11v8M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2',
   pause: 'M7 5h3v14H7zM14 5h3v14h-3z', stepover: 'M4 12a7 7 0 0 1 14-2M18 4v6h-6M11 19a1.5 1.5 0 1 0 0 .01',
   stepin: 'M12 3v11M7 9l5 5 5-5M12 20a1.5 1.5 0 1 0 0 .01', stepout: 'M12 15V4M7 9l5-5 5 5M12 20a1.5 1.5 0 1 0 0 .01',
+  gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  more: 'M5 12h.01M12 12h.01M19 12h.01', chevdown: 'M7 10l5 5 5-5', chevup: 'M7 14l5-5 5 5', chevleft: 'M15 6l-6 6 6 6',
+  sidebar: 'M4 5h16v14H4zM9 5v14', panel: 'M4 5h16v14H4zM4 14h16', bell: 'M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01', warn: 'M12 4l9 16H3zM12 10v4M12 17h.01',
+  error: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9l6 6M15 9l-6 6', okc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12l3 3 5-6',
+  keyboard: 'M3 7h18v10H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
+  edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4', copy: 'M9 9h10v10H9zM5 15V5h10', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',
+  filter: 'M4 5h16l-6 7v6l-4 2v-8z', home: 'M4 11l8-7 8 7M6 9.5V20h12V9.5', minus: 'M5 12h14', dup: 'M8 8h11v11H8zM5 16V5h11',
+  configs: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M7 15v4', layout: 'M4 5h16v14H4zM4 9h16M10 9v10', fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  logo: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14', record: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10z',
   skull: 'M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14zM9 12h.01M15 12h.01',
 };
 export function icon(name: string, size = 16): SVGSVGElement {
@@ -69,6 +80,8 @@ export const fmtMB = (b: number) => b >= 1 << 30 ? num(b / (1 << 30), 2) + ' ' +
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
   let t: number | undefined; return (...a: A) => { clearTimeout(t); t = window.setTimeout(() => fn(...a), ms); };
 }
+/** The URL resolved against the page when it is http(s), else null: never navigate to javascript:, data: or similar. */
+export const safeUrl = (v: string): string | null => { try { const u = new URL(v, location.href); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; } catch { return null; } };
 export const basename = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 export const dirname = (p: string) => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 export const join = (a: string, b: string) => a ? a + '/' + b : b;
@@ -87,39 +100,36 @@ export function fileBadge(name: string): HTMLElement {
   return h('span', { class: 'fb', style: `color:${c}` }, t || '·');
 }
 
-export function toast(msg: string, kind: 'info' | 'ok' | 'err' = 'info', ms = 3500): void {
-  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
-  const t = h('div', { class: 'toast ' + kind }, msg); box.append(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, ms);
+const TOAST_ICON = { info: 'info', ok: 'okc', err: 'error' } as const;
+/** Shows a toast element in the stack (bottom right): slides in, pauses its timer on hover, slides out. Returns its dismiss function. */
+function showToast(kind: 'info' | 'ok' | 'err', body: Node[], ms: number): { el: HTMLElement; dismiss(): void } {
+  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.append(box); }
+  const el = h('div', { class: 'toast material ' + kind, role: kind === 'err' ? 'alert' : 'status' }, h('span', { class: 'ti' }, icon(TOAST_ICON[kind], 18)), h('div', { class: 'tb' }, body));
+  while (box.children.length >= 4) box.firstElementChild?.remove();
+  box.append(el);
+  let left = ms, from = 0, timer = 0;
+  const dismiss = () => { clearTimeout(timer); if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 120); };
+  const start = () => { if (ms <= 0) return; from = Date.now(); timer = window.setTimeout(dismiss, left); };
+  const stop = () => { clearTimeout(timer); left -= Date.now() - from; };
+  el.addEventListener('mouseenter', stop); el.addEventListener('mouseleave', start); el.addEventListener('focusin', stop); el.addEventListener('focusout', start);
+  start(); return { el, dismiss };
+}
+/** Toast with an optional action button; every toast is also kept in the notification history. */
+export function toast(msg: string, kind: 'info' | 'ok' | 'err' = 'info', ms = 3500, action?: { label: string; run: () => void }): void {
+  recordNote(kind, msg);
+  const { el, dismiss } = showToast(kind, [h('div', { class: 'tm' }, msg)], action ? Math.max(ms, 6000) : ms);
+  if (action) el.querySelector('.tb')!.append(h('button', { class: 'btn sm quiet', type: 'button', onClick: () => { dismiss(); action.run(); } }, action.label));
 }
 
-export function modal<T>(build: (done: (v: T) => void) => HTMLElement, cancelVal: T): Promise<T> {
-  return new Promise((res) => {
-    const prev = document.activeElement as HTMLElement | null;
-    const back = h('div', { class: 'modal-back' });
-    const done = (v: T) => { back.remove(); prev?.focus?.(); res(v); };
-    back.append(build(done));
-    back.addEventListener('mousedown', (e) => { if (e.target === back) done(cancelVal); });
-    back.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); done(cancelVal); } });
-    document.body.append(back);
-    (back.querySelector('input,button.primary') as HTMLElement | null)?.focus();
-  });
-}
-export const confirmDlg = (msg: string, ok = t('common.ok'), danger = false) => modal<boolean>((done) =>
-  h('div', { class: 'modal', role: 'dialog' }, h('p', null, msg), h('div', { class: 'row end' },
-    h('button', { onClick: () => done(false) }, t('common.cancel')),
-    h('button', { class: 'primary ' + (danger ? 'danger' : ''), onClick: () => done(true) }, ok))), false);
-export const promptDlg = (msg: string, value = '') => modal<string | null>((done) => {
-  const inp = h('input', { value, spellcheck: 'false', onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter') done(inp.value); } });
-  setTimeout(() => { inp.focus(); inp.setSelectionRange(0, inp.value.lastIndexOf('.') > 0 ? inp.value.lastIndexOf('.') : inp.value.length); });
-  return h('div', { class: 'modal', role: 'dialog' }, h('label', null, msg), inp, h('div', { class: 'row end' },
-    h('button', { onClick: () => done(null) }, t('common.cancel')), h('button', { class: 'primary', onClick: () => done(inp.value) }, t('common.ok'))));
-}, null);
+/** Dialogs live in dialog.ts (native <dialog>); re-exported here for existing callers. */
+export { confirmDlg, promptDlg, alertDlg, openDialog } from './dialog';
 
-export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean; sub?: MenuItem[] }
+/** `id` = command id: label, shortcut, enabled and checked state come from the registry unless set explicitly. */
+export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean; sub?: MenuItem[]; id?: string; icon?: string }
 export const SEP: MenuItem = { label: '', sep: true, run: () => undefined };
-/** Context menu; items with `sub` open a nested menu. The implementation is loaded on first use. */
-export function contextMenu(x: number, y: number, items: MenuItem[]): void { void import('./menu').then((m) => m.openMenu(x, y, items)); }
+export interface MenuOpts { anchor?: DOMRect; showKeys?: boolean; onClose?: () => void; onNavigate?: (dir: -1 | 1) => void }
+/** Context menu (no shortcuts shown, per HIG); items with `sub` open a nested menu. The implementation is loaded on first use. */
+export function contextMenu(x: number, y: number, items: MenuItem[], opts?: MenuOpts): void { void import('./menu').then((m) => m.openMenu(x, y, items, opts)); }
 /** Make a splitter: drags and calls onMove(delta from start). */
 export function dragger(el: HTMLElement, onStart: () => number, onMove: (start: number, dx: number, dy: number) => void, onEnd?: () => void): void {
   el.addEventListener('pointerdown', (e) => {
@@ -137,7 +147,6 @@ export const store = {
 export const visible = () => document.visibilityState === 'visible';
 
 export function progressToast(msg: string): { set(msg: string, pct: number): void; close(delay?: number): void } {
-  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
-  const bar = h('i'); const txt = h('div', null, msg); const t = h('div', { class: 'toast' }, txt, h('div', { class: 'gauge' }, bar)); box.append(t);
-  return { set(m, p) { txt.textContent = m; bar.style.width = Math.round(p * 100) + '%'; }, close(d = 1200) { setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, d); } };
+  const bar = h('i'); const txt = h('div', { class: 'tm' }, msg); const { dismiss } = showToast('info', [txt, h('div', { class: 'gauge' }, bar)], 0);
+  return { set(m, p) { txt.textContent = m; bar.style.width = Math.round(p * 100) + '%'; }, close(d = 1200) { recordNote('info', txt.textContent ?? msg); setTimeout(dismiss, d); } };
 }

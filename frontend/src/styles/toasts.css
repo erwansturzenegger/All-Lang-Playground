@@ -1,0 +1,11 @@
+/* Toasts. Owner: editor area. Stack at the bottom right, above the status bar. */
+#toasts{position:fixed;right:12px;bottom:calc(var(--status-h) + 12px);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;max-width:380px;padding:12px;border-radius:10px;font-size:var(--fs);line-height:1.4;animation:toast-in 180ms var(--ease)}
+.toast.out{opacity:0;transform:translateY(6px);transition:opacity 120ms,transform 120ms}
+.toast .ti{flex:none;display:grid;place-items:center;height:20px;color:var(--info)}.toast.ok .ti{color:var(--ok)}.toast.err .ti{color:var(--danger)}
+.toast .tb{min-width:0;flex:1;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.toast .tm{white-space:pre-line;overflow-wrap:anywhere;color:var(--label);padding-top:1px;max-width:100%}
+.toast .btn{margin:-2px 0 -4px -9px;color:var(--accent)}
+.toast .gauge{width:240px;max-width:100%}
+@keyframes toast-in{from{opacity:0;transform:translateY(8px)}}
+@media (max-width:760px){#toasts{left:12px}.toast{max-width:none}}

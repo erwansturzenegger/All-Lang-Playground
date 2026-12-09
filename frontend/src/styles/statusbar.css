@@ -1,0 +1,12 @@
+/* Status bar. Owner: editor area. Flat buttons separated by gaps, never pipes. */
+.statusbar{grid-area:st;display:flex;align-items:center;gap:2px;min-width:0;padding:0 6px;overflow:hidden;white-space:nowrap;background:var(--bg-chrome);border-top:1px solid var(--sep);color:var(--label-2);font-size:var(--fs-sm)}
+.statusbar>*,.sb-langs>*{flex:none}
+.sb-item{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px;border:none;border-radius:var(--r-item);background:none;color:inherit;font:inherit;transition:background var(--t-fast),color var(--t-fast)}
+button.sb-item:hover{background:var(--fill-hover);color:var(--label)}button.sb-item:active{background:var(--fill-press)}
+button.sb-item:focus-visible{box-shadow:var(--focus-ring)}
+button.sb-item.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.sb-langs{display:inline-flex;gap:2px;min-width:0}
+.statusbar .gauge{width:44px;height:4px}
+.statusbar .icon-btn.sm{width:24px;height:20px;position:relative}
+.sb-bell.unseen::after{content:"";position:absolute;top:3px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 1.5px var(--bg-chrome)}
+@media (max-width:760px){.sb-langs,.sb-enc,.sb-eol{display:none}}

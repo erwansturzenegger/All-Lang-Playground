@@ -12,7 +12,7 @@ export async function terminalHere(x: number, y: number, dir: string): Promise<v
   all.sort((a, b) => Number(b.id === det) - Number(a.id === det));
   contextMenu(x, y, all.map((l) => {
     const vs = (l.versions ?? []).filter((v) => v.installed); const known = state.langs.some((k) => k.id === l.id);
-    const label = `${l.icon ? l.icon + ' ' : ''}${l.name}${vs.length > 1 ? ' ▸' : ''}${l.id === det ? ' · ' + tx('tm.detected') : known ? '' : ' · ' + tx('tm.notInstalled')}`;
+    const label = `${l.icon ? l.icon + ' ' : ''}${l.name}${l.id === det ? ' · ' + tx('tm.detected') : known ? '' : ' · ' + tx('tm.notInstalled')}`;
     return { label, run: () => {
       if (vs.length < 2) { void newTerminal(l.id, dir); return; }
       contextMenu(x, y, vs.map((v) => ({ label: `${l.name} ${v.version}${v.isDefault ? ' · ' + tx('tm.default') : ''}`, run: () => void newTerminal(l.id, dir, v.version) })));

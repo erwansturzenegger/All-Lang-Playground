@@ -1,0 +1,14 @@
+/* Quick open, command palette and quick pick. */
+.pal-scrim{position:fixed;inset:0;z-index:190;display:flex;justify-content:center;align-items:flex-start;padding-top:calc(var(--title-h) + 2px)}
+.palette{width:min(640px,92vw);border-radius:var(--r-dlg);overflow:hidden;display:flex;flex-direction:column;max-height:min(70vh,520px);animation:pop-in var(--t-pop) var(--ease);box-shadow:var(--shadow-dlg),inset 0 0 0 .5px var(--sep-strong)}
+.pal-title{padding:10px 14px 0;font-size:var(--fs-xs);font-weight:600;color:var(--label-3)}
+.palette input.pal-in{height:40px;width:100%;padding:0 14px;border-radius:0;background:none;box-shadow:none;border-bottom:1px solid var(--sep);font-size:var(--fs-md)}
+.palette input.pal-in:focus{box-shadow:none}
+.pal-list{flex:1;min-height:0;overflow:auto;padding:5px;display:flex;flex-direction:column}
+.pi{display:flex;align-items:center;gap:8px;height:28px;flex:none;padding:0 8px;border-radius:var(--r-item);color:var(--label);white-space:nowrap}
+.pi-t{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}.pi-d{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--label-3);font-size:var(--fs-sm)}
+.pi-r{margin-left:auto;color:var(--label-3);flex:none}
+.pi-ck,.pi-ic{display:grid;place-items:center;width:14px;flex:none}.pi .fb{flex:none}
+.pal-list.q .pi-t{color:var(--label-2)}.pi .m{color:var(--label);font-weight:600}
+.pi.sel{background:var(--accent);color:var(--on-accent)}.pi.sel .pi-t,.pi.sel .m{color:var(--on-accent)}.pi.sel .pi-d,.pi.sel .pi-r{color:var(--on-accent);opacity:.85}
+.pal-empty{padding:14px;text-align:center;color:var(--label-3)}

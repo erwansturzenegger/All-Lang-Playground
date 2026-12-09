@@ -1,0 +1,19 @@
+/* Run capsule in the title bar: configuration pop-up | Run | Debug | Stop. */
+.run-capsule{display:inline-flex;align-items:center;height:26px;max-width:360px;border-radius:7px;background:var(--fill-ctl);box-shadow:inset 0 0 0 .5px var(--sep-strong);-webkit-app-region:no-drag;app-region:no-drag;flex:none}
+.run-capsule button{display:inline-flex;align-items:center;justify-content:center;border:none;background:none;color:var(--label-2);height:26px;padding:0;transition:background var(--t-fast),color var(--t-fast)}
+.run-capsule button:hover:not(:disabled){background:var(--fill-hover);color:var(--label)}
+.run-capsule button:active:not(:disabled),.run-capsule button[aria-expanded=true]{background:var(--fill-press);color:var(--label)}
+.run-capsule button:disabled{color:var(--label-4)}
+.run-capsule button:focus-visible{box-shadow:var(--focus-ring);position:relative;z-index:1}
+.rc-config{gap:6px;padding:0 7px 0 9px;min-width:0;max-width:240px;border-radius:7px 0 0 7px;color:var(--label)!important;font-size:var(--fs-sm);font-weight:500}
+.rc-name{min-width:0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-glyph{display:inline-grid;place-items:center;width:14px;flex:none}
+.rc-glyph.ok{color:var(--ok)}.rc-glyph.bad{color:var(--danger)}.rc-glyph.warn{color:var(--warn)}
+.rc-time{flex:none;font-variant-numeric:tabular-nums;color:var(--label-2);font-weight:400}.rc-time.bad{color:var(--danger)}
+.rc-chev{flex:none;color:var(--label-3);display:inline-grid}
+.rc-sep{width:1px;height:14px;background:var(--sep-strong);flex:none}
+.rc-btn{width:28px}.rc-stop{border-radius:0 7px 7px 0}
+.rc-run.ready:not(:disabled){color:var(--label)}
+.rc-dbg.paused{color:var(--warn)!important}
+.rc-stop:not(:disabled){color:var(--danger)}
+.rc-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

@@ -78,91 +78,55 @@ const en = {
   'run.verMissing': '{name} is not installed.', 'run.installVersion': 'Install {name}', 'tab.rename': 'Double-click to rename', 'sb.verTitle': 'Language version (click to change)',
   'panel.debug': 'Run and debug', 'run.debug': 'Debug', 'run.noDebugger': 'No debugger for {name}', 'run.debugTitle': 'Debug (F5)', 'cmd.debug': 'Start debugging', 'cmd.toggleBp': 'Toggle breakpoint',
   'cmd.stopDebug': 'Stop debugging', 'dbg.bp': 'Breakpoint', 'dbg.bpCond': 'Breakpoint, when {cond}', 'dbg.bpHit': 'Breakpoint, hit count {n}', 'dbg.bpLog': 'Logpoint: {msg}',
+  // ---- menu bar (titles) and commands (labels: title-style capitalization, ellipsis when more input follows) ----
+  'm.app': 'allLang', 'm.file': 'File', 'm.edit': 'Edit', 'm.selection': 'Selection', 'm.view': 'View', 'm.go': 'Go', 'm.run': 'Run',
+  'm.terminal': 'Terminal', 'm.window': 'Window', 'm.help': 'Help', 'm.openRecent': 'Open Recent', 'm.clearRecent': 'Clear Menu',
+  'm.openView': 'Open View', 'm.appearance': 'Appearance', 'm.configurations': 'Run Configuration', 'm.newTerminalWith': 'New Terminal With',
+  'm.noRecent': 'No Recent Files', 'm.noTabs': 'No Open Tabs', 'm.menubar': 'Menu bar',
+  'c.app.about': 'About allLang Playground', 'c.app.settings': 'Settings…', 'c.app.shortcuts': 'Keyboard Shortcuts', 'c.app.signOut': 'Sign Out',
+  'c.file.newFile': 'New File…', 'c.file.newFolder': 'New Folder…', 'c.file.quickOpen': 'Open File…', 'c.file.importFiles': 'Import Files…',
+  'c.file.importFolder': 'Import Folder…', 'c.file.downloadWorkspace': 'Download Workspace', 'c.file.save': 'Save', 'c.file.saveAll': 'Save All',
+  'c.file.autoSave': 'Auto Save', 'c.file.revert': 'Revert File', 'c.file.closeTab': 'Close Tab', 'c.file.closeOthers': 'Close Other Tabs', 'c.file.closeAll': 'Close All Tabs',
+  'c.edit.undo': 'Undo', 'c.edit.redo': 'Redo', 'c.edit.cut': 'Cut', 'c.edit.copy': 'Copy', 'c.edit.paste': 'Paste', 'c.edit.selectAll': 'Select All',
+  'c.edit.find': 'Find', 'c.edit.replace': 'Replace', 'c.edit.findInFiles': 'Find in Files', 'c.edit.lineComment': 'Toggle Line Comment',
+  'c.edit.blockComment': 'Toggle Block Comment', 'c.edit.format': 'Format Document',
+  'c.sel.expand': 'Expand Selection', 'c.sel.line': 'Select Line', 'c.sel.nextOccurrence': 'Add Next Occurrence', 'c.sel.allOccurrences': 'Select All Occurrences',
+  'c.sel.copyLineUp': 'Copy Line Up', 'c.sel.copyLineDown': 'Copy Line Down', 'c.sel.moveLineUp': 'Move Line Up', 'c.sel.moveLineDown': 'Move Line Down',
+  'c.view.palette': 'Command Palette…', 'c.view.explorer': 'Explorer', 'c.view.search': 'Search', 'c.view.debug': 'Run and Debug', 'c.view.langs': 'Languages',
+  'c.view.plugins': 'Extensions', 'c.view.procs': 'Processes', 'c.view.ports': 'Ports', 'c.view.sidebar': 'Show Sidebar', 'c.view.panel': 'Show Panel',
+  'c.view.statusBar': 'Show Status Bar', 'c.view.sidebarHide': 'Hide Sidebar', 'c.view.panelHide': 'Hide Panel', 'c.view.statusBarHide': 'Hide Status Bar', 'c.view.fullScreenExit': 'Exit Full Screen', 'c.view.wordWrap': 'Word Wrap', 'c.view.zoomIn': 'Zoom In', 'c.view.zoomOut': 'Zoom Out', 'c.view.zoomReset': 'Actual Size',
+  'c.view.themeSystem': 'Match System', 'c.view.themeLight': 'Light', 'c.view.themeDark': 'Dark', 'c.view.fullScreen': 'Enter Full Screen',
+  'c.go.line': 'Go to Line…', 'c.go.bracket': 'Go to Bracket', 'c.go.nextTab': 'Next Tab', 'c.go.prevTab': 'Previous Tab', 'c.go.reveal': 'Reveal in Explorer',
+  'c.run.run': 'Run', 'c.run.runFile': 'Run Current File', 'c.run.stop': 'Stop', 'c.run.restart': 'Restart', 'c.run.editConfigs': 'Edit Configurations…',
+  'c.run.pickConfig': 'Select Run Configuration…', 'c.run.saveConfig': 'Save as Run Configuration…', 'c.run.projectVersion': 'Language Version for Project…',
+  'c.run.fileLanguage': 'Language for This File…',
+  'c.debug.start': 'Start Debugging', 'c.debug.continue': 'Continue', 'c.debug.stepOver': 'Step Over', 'c.debug.stepInto': 'Step Into', 'c.debug.stepOut': 'Step Out',
+  'c.debug.toggleBreakpoint': 'Toggle Breakpoint',
+  'c.term.new': 'New Terminal', 'c.term.newWith': 'New Terminal With Language…', 'c.term.toggle': 'Show Terminal', 'c.term.clear': 'Clear Terminal',
+  'c.term.kill': 'Kill Session', 'c.term.restart': 'Restart Session', 'c.term.rename': 'Rename Session…',
+  'c.help.welcome': 'Welcome', 'c.help.docs': 'Documentation', 'c.help.issue': 'Report an Issue', 'c.help.licenses': 'Third-Party Licenses',
+  'cat.app': 'Application', 'cat.file': 'File', 'cat.edit': 'Edit', 'cat.selection': 'Selection', 'cat.view': 'View', 'cat.go': 'Go', 'cat.run': 'Run',
+  'cat.debug': 'Debug', 'cat.terminal': 'Terminal', 'cat.help': 'Help',
+  'tb.search': 'Search files and commands', 'tb.more': 'More', 'qp.files': 'Search files by name', 'qp.cmds': 'Type a command', 'qp.goLine': 'Go to line {n}', 'qp.lineHint': 'Type a line number', 'qp.noEditor': 'Open a file to go to a line',
+  'pn.workspace': 'Workspace', 'pn.more': 'More Actions', 'pn.emptyTitle': 'This workspace is empty', 'pn.emptyHint': 'Create a file or import a folder to get started.',
+  'pn.examples': 'Create example files', 'pn.exists': '"{name}" already exists in this folder.', 'pn.nameEmpty': 'Enter a name.',
+  'pn.maximize': 'Maximize Panel', 'pn.restore': 'Restore Panel Size', 'pn.hide': 'Hide Panel', 'pn.noTerm': 'No terminal open', 'pn.noTermHint': 'Open a terminal to run commands in your workspace.',
+  'pn.pickLang': 'Choose a language', 'pn.pickVersion': 'Choose a version of {name}', 'pn.termCore': 'Shell (core)', 'pn.default': 'default', 'pn.notInstalled': 'not installed', 'pn.detected': 'detected here',
+  'pn.langVersion': '{name} {version}', 'pn.sessions': 'Terminal sessions', 'pn.newTermWith': 'New terminal with a language', 'pn.noLangs': 'No language installed', 'pn.openFirst': 'Open a file first.',
+  'rc.currentFile': 'Current File', 'rc.workspace': 'Workspace', 'rc.browser': 'This Browser', 'rc.config': 'Run configuration', 'rc.pickTitle': 'Select a run configuration',
+  'rc.run': 'Run', 'rc.debug': 'Debug', 'rc.stop': 'Stop', 'rc.running': 'Running', 'rc.succeeded': 'Finished successfully', 'rc.failed': 'Failed', 'rc.exit': 'exit {n}',
+  'rc.debugging': 'Debugging', 'rc.paused': 'Paused at a breakpoint', 'rc.noFile': 'Open a file to run it', 'rc.noPath': 'The run configuration "{name}" has no file',
+  'rc.noCommand': 'The run configuration "{name}" has no command', 'rc.noDebug': 'This run configuration cannot be debugged', 'rc.runTip': 'Run "{name}"', 'rc.debugTip': 'Debug "{name}"',
+  'rc.sharedOff': 'Workspace configurations are unavailable', 'rc.saveTitle': 'Save as Run Configuration', 'rc.saveName': 'Name of the new run configuration', 'rc.save': 'Save',
+  'rc.nameTaken': 'A run configuration with this name already exists', 'rc.nameEmpty': 'Enter a name', 'rc.saved': 'Run configuration "{name}" saved',
+  'rc.autoLang': 'Detect Automatically', 'rc.pickLang': 'Language for this file', 'rc.pickVersion': 'Version of {name}', 'rc.defaultVersion': 'Default', 'rc.langSet': 'Language set to {name}',
+  'rc.noActiveFile': 'Open a file first',
+  'sb.wsOn': 'Connected', 'sb.wsWait': 'Connecting…', 'sb.wsOff': 'Offline', 'sb.spaces': 'Spaces: {n}', 'sb.indentTitle': 'Select indentation', 'sb.encTitle': 'File encoding', 'sb.eolTitle': 'Line endings', 'sb.notif': 'Notifications', 'sb.notifNew': 'Notifications (new errors)', 'tab.list': 'All open tabs', 'tab.breadcrumb': 'File path',
 } as const;
 export type Key = keyof typeof en;
 export type Lang = 'en' | 'fr';
 export const LANGS: Record<Lang, string> = { en: 'English', fr: 'Français' };
-const fr: Record<Key, string> = {
-  'common.ok': 'OK', 'common.cancel': 'Annuler', 'common.close': 'Fermer', 'common.delete': 'Supprimer', 'common.ignore': 'Ignorer',
-  'common.refresh': 'Rafraîchir', 'common.noResults': 'Aucun résultat',
-  'unit.b': 'o', 'unit.kb': 'Ko', 'unit.mb': 'Mo', 'unit.gb': 'Go',
-  'panel.explorer': 'Explorateur', 'panel.search': 'Recherche', 'panel.langs': 'Langages', 'panel.procs': 'Processus', 'panel.ports': 'Ports',
-  'aria.sidebar': 'Panneau latéral', 'aria.activities': 'Activités', 'aria.files': 'Fichiers',
-  'sash.side': 'Redimensionner le panneau latéral', 'sash.bottom': 'Redimensionner le panneau bas',
-  'act.theme': 'Thème clair/sombre', 'act.themeAria': 'Changer de thème', 'act.licenses': 'Licences tierces', 'act.logout': 'Déconnexion',
-  'act.language': 'Langue : passer en {name}',
-  'key.ctrlEnter': 'Ctrl+Entrée',
-  'cmd.run': 'Exécuter le fichier', 'cmd.stop': "Arrêter l'exécution", 'cmd.restart': 'Relancer', 'cmd.save': 'Enregistrer', 'cmd.saveAll': 'Tout enregistrer',
-  'cmd.autosave': "Basculer l'enregistrement automatique", 'cmd.closeTab': "Fermer l'onglet", 'cmd.openFile': 'Ouvrir un fichier…', 'cmd.grep': 'Rechercher dans les fichiers',
-  'cmd.newFile': 'Nouveau fichier', 'cmd.importFolder': 'Importer un dossier…', 'cmd.refreshTree': "Rafraîchir l'explorateur", 'cmd.newTerm': 'Nouveau terminal (core)',
-  'cmd.toggleBottom': 'Afficher/masquer le panneau bas', 'cmd.toggleSide': 'Afficher/masquer le panneau latéral', 'cmd.showPanel': 'Afficher : {name}',
-  'cmd.preview': 'Ouvrir un aperçu', 'cmd.nextTab': 'Onglet suivant', 'cmd.prevTab': 'Onglet précédent', 'cmd.language': 'Langue : {name}',
-  'palette.placeholder': 'Commande…', 'palette.fileAria': 'Ouvrir un fichier', 'palette.cmdAria': 'Palette de commandes',
-  'toast.autosaveOn': 'Enregistrement automatique activé', 'toast.autosaveOff': 'Enregistrement automatique désactivé',
-  'toast.deleted': 'Supprimé', 'toast.examplesCreated': 'Exemples créés dans examples/', 'toast.limitSaved': 'Limite mémoire enregistrée',
-  'toast.noLang': 'Aucun langage détecté pour ce fichier', 'toast.notInstalled': "{name} n'est pas installé",
-  'toast.installed': '{id} installé', 'toast.installFailed': "Installation de {id} échouée",
-  'editor.empty': "Ouvrez un fichier depuis l'explorateur",
-  'editor.hint': 'Ctrl+P ouvrir · F1 commandes · Ctrl+Entrée exécuter · Ctrl+` terminal · Alt+PageSuiv onglet suivant',
-  'err.network': 'Réseau indisponible', 'err.401': 'Non authentifié', 'err.403': 'Permission refusée', 'err.404': 'Introuvable',
-  'err.413': 'Fichier trop volumineux', 'err.500': 'Erreur serveur', 'err.50x': 'Serveur indisponible',
-  'err.tooBig': 'Fichier trop volumineux (> 5 Mo)', 'err.openFailed': 'Ouverture impossible : {err}', 'err.binary': 'Fichier binaire : ouverture refusée',
-  'err.saveFailed': 'Échec sauvegarde {name} : {err}', 'err.readDir': 'Lecture de "{dir}" : {err}',
-  'confirm.unsaved': '{name} a des modifications non enregistrées. Fermer sans sauvegarder ?',
-  'confirm.deleteFile': 'Supprimer le fichier "{name}" ?', 'confirm.deleteFolder': 'Supprimer le dossier "{name}" ?',
-  'confirm.skipIgnored': '{n} fichier(s) dans {names}. Les ignorer ? (Annuler = les envoyer quand même)',
-  'confirm.killSession': 'Cette session tourne encore. La tuer et la fermer ?',
-  'confirm.installNow': "{name} n'est pas installé. L'installer maintenant ?",
-  'confirm.uninstall': "Désinstaller {name} ? L'image Docker sera supprimée.",
-  'preview.title': 'Aperçu', 'preview.url': 'URL', 'preview.reload': 'Recharger', 'preview.newTab': 'Ouvrir dans un nouvel onglet',
-  'tab.closeOthers': 'Fermer les autres', 'tab.closeAll': 'Tout fermer',
-  'tree.newFileName': 'Nom du nouveau fichier', 'tree.newFolderName': 'Nom du nouveau dossier', 'tree.rename': 'Renommer',
-  'tip.newFile': 'Nouveau fichier', 'tip.newFolder': 'Nouveau dossier', 'tip.importFiles': 'Importer des fichiers', 'tip.importFolder': 'Importer un dossier',
-  'menu.newFile': 'Nouveau fichier…', 'menu.newFolder': 'Nouveau dossier…', 'menu.importFiles': 'Importer des fichiers…', 'menu.importFolder': 'Importer un dossier…',
-  'menu.rename': 'Renommer', 'menu.download': 'Télécharger', 'menu.copyPath': 'Copier le chemin', 'menu.terminalHere': 'Terminal ici',
-  'menu.open': 'Ouvrir', 'menu.format': 'Formater', 'menu.formatAll': 'Formater les fichiers', 'menu.cut': 'Couper', 'menu.copy': 'Copier', 'menu.paste': 'Coller',
-  'menu.pasteN_one': 'Coller {n} élément', 'menu.pasteN_other': 'Coller {n} éléments', 'menu.duplicate': 'Dupliquer',
-  'menu.downloadN_one': 'Télécharger {n} élément', 'menu.downloadN_other': 'Télécharger {n} éléments (.tar.gz)', 'menu.downloadAll': 'Télécharger le workspace (.tar.gz)',
-  'menu.copyPaths': 'Copier les chemins', 'menu.deleteN_one': 'Supprimer {n} élément', 'menu.deleteN_other': 'Supprimer {n} éléments',
-  'menu.collapseAll': 'Tout replier', 'menu.autoRefresh': 'Rafraîchir automatiquement', 'key.del': 'Suppr', 'tree.copySuffix': 'copie',
-  'confirm.deleteMany_one': 'Supprimer {n} élément ?', 'confirm.deleteMany_other': 'Supprimer {n} éléments ?',
-  'toast.deletedMany_one': '{n} élément supprimé', 'toast.deletedMany_other': '{n} éléments supprimés', 'toast.copied': 'Copié dans le presse-papiers',
-  'toast.cut_one': '{n} élément coupé', 'toast.cut_other': '{n} éléments coupés', 'toast.copiedItems_one': '{n} élément copié', 'toast.copiedItems_other': '{n} éléments copiés',
-  'toast.autoRefreshOn': "L'explorateur se rafraîchit automatiquement", 'toast.autoRefreshOff': 'Rafraîchissement automatique désactivé',
-  'toast.changedOnDisk': "{name} a changé sur le disque, mais a des modifications non enregistrées ici : enregistrer écrasera l'autre version.",
-  'err.clipboard': 'Presse-papiers indisponible', 'err.409': 'La destination existe déjà',
-  'fmt.running': 'Formatage…', 'fmt.failed': 'Échec du formatage : {err}', 'fmt.langFailed': 'Formateur ({lang}) : {err}',
-  'fmt.done_one': '{n} fichier formaté', 'fmt.done_other': '{n} fichiers formatés', 'fmt.nothing': 'Rien à formater',
-  'fmt.unsupported': 'Aucun formateur pour {exts} (installez un langage qui en fournit un)', 'cmd.format': 'Formater le document',
-  'upload.sending': 'Envoi de {n} fichier(s)…', 'upload.progress': 'Envoi… {sent}/{total}', 'upload.done': '{n} fichier(s) envoyé(s)',
-  'welcome.empty': 'Workspace vide.', 'welcome.offer': 'Créer des exemples (JS, Python, Java, Go, Rust, C) ?', 'welcome.create': 'Créer les exemples',
-  'example.greeting': 'Bonjour', 'example.world': 'monde', 'example.bang': ' !',
-  'lang.text': 'Texte', 'lang.notInstalled': 'non installé', 'lang.installed': 'installé', 'lang.active': 'actif', 'lang.building': 'build…',
-  'lang.install': 'Installer', 'lang.uninstall': 'Désinstaller', 'lang.uninstalling': 'Désinstallation', 'lang.start': 'Démarrer', 'lang.stop': 'Arrêter',
-  'lang.starting': 'Démarrage', 'lang.stopping': 'Arrêt', 'lang.limit': 'Limite', 'lang.memMax': 'Mém. max', 'lang.memLimit': 'Limite mémoire (Mo)',
-  'lang.image': 'Image', 'lang.stopped': 'arrêté', 'lang.buildLogs': 'Logs du build', 'lang.buildRunning': 'Build en cours…',
-  'search.searching': 'Recherche…', 'search.placeholder': 'Rechercher…', 'search.names': 'Noms', 'search.content': 'Contenu',
-  'procs.session': 'session', 'procs.filter': 'Filtrer…', 'procs.filterAria': 'Filtrer les processus', 'procs.command': 'Commande', 'procs.langSession': 'Lang · session',
-  'ports.open': 'Ouvrir', 'ports.preview': 'Aperçu', 'ports.none': 'Aucun port en écoute', 'ports.placeholder': 'Port (ex. 8080)',
-  'ports.manual': 'Port manuel', 'ports.invalid': 'Port invalide',
-  'run.lang': 'Langage', 'run.langEditable': 'Langage (modifiable)', 'run.langNotInstalled': 'Langage non installé', 'run.command': 'Commande',
-  'run.memTitle': 'Limite mémoire (Mo, optionnel)', 'run.run': 'Exécuter', 'run.runTitle': 'Exécuter (Ctrl+Entrée)', 'run.stop': 'Arrêter',
-  'sess.running': 'en cours', 'sess.exited': 'terminé (code {code})', 'sess.killed': 'tué', 'sess.oom': 'OOM : mémoire dépassée', 'sess.error': 'erreur',
-  'sess.none': 'Aucune session', 'sess.peak': 'pic', 'sess.wsDown': 'WS déconnecté', 'sess.kill': 'Tuer', 'sess.restart': 'Relancer',
-  'sess.close': 'Fermer la session', 'sess.killClose': 'Tuer et fermer', 'sess.shell': 'shell',
-  'term.new': 'Nouveau terminal (choix du langage)', 'term.label': 'Terminal', 'bottom.collapse': 'Replier (Ctrl+`)',
-  'sb.memTitle': 'Mémoire du conteneur', 'sb.sessions_one': '{n} session', 'sb.sessions_other': '{n} sessions',
-  'sb.tabs_one': '{n} onglet', 'sb.tabs_other': '{n} onglets', 'sb.pos': 'Ln {line}, Col {col}', 'sb.sel': '({n} sél.)',
-  'sb.live': 'live', 'sb.connecting': 'connexion…', 'sb.offline': 'hors ligne',
-  'panel.plugins': 'Extensions', 'cmd.projectVersion': 'Changer de version pour ce projet',
-  'run.version': 'Version', 'run.verTitle': 'Version du langage (release line)', 'run.useProject': 'Utiliser pour ce projet',
-  'run.useProjectTitle': 'Enregistrer cette version dans .alllang.json pour ce projet', 'run.projSaved': 'Version enregistrée pour ce projet',
-  'run.src.request': 'choisie', 'run.src.default': 'défaut', 'run.src.alllang.json': 'projet', 'run.noVersions': 'Aucune version disponible',
-  'run.verMissing': "{name} n'est pas installé.", 'run.installVersion': 'Installer {name}', 'tab.rename': 'Double-clic pour renommer', 'sb.verTitle': 'Version du langage (cliquer pour changer)',
-  'panel.debug': 'Exécuter et déboguer', 'run.debug': 'Déboguer', 'run.noDebugger': 'Pas de débogueur pour {name}', 'run.debugTitle': 'Déboguer (F5)', 'cmd.debug': 'Démarrer le débogage', 'cmd.toggleBp': 'Basculer le point d’arrêt',
-  'cmd.stopDebug': 'Arrêter le débogage', 'dbg.bp': 'Point d’arrêt', 'dbg.bpCond': 'Point d’arrêt, si {cond}', 'dbg.bpHit': 'Point d’arrêt, au passage {n}', 'dbg.bpLog': 'Logpoint : {msg}',
-};
-const dicts: Record<Lang, Record<Key, string>> = { en, fr };
+
 type Vars = Record<string, string | number>;
 type PluralBase = Key extends infer K ? K extends `${infer B}_one` ? B : never : never;
 function detect(): Lang {
@@ -172,13 +136,22 @@ function detect(): Lang {
 }
 export const lang: Lang = detect();
 document.documentElement.lang = lang;
+// Only the active language is downloaded (top-level await: every importer sees the right dictionary).
+const dict: Record<Key, string> = lang === 'fr' ? (await import('./i18n-fr')).fr : en;
 export const fill = (s: string, v?: Vars) => v ? s.replace(/\{(\w+)\}/g, (m, k: string) => k in v ? String(v[k]) : m) : s;
 /** Translate a key, interpolating `{name}` placeholders. */
-export const t = (key: Key, vars?: Vars): string => fill(dicts[lang][key], vars);
+export const t = (key: Key, vars?: Vars): string => fill(dict[key] ?? en[key], vars);
 /** Plural form: looks up `<base>_one` / `<base>_other`; `{n}` is filled automatically. */
 export const tn = (base: PluralBase, n: number, vars?: Vars): string =>
-  fill(dicts[lang][`${base}_${new Intl.PluralRules(lang).select(n) === 'one' ? 'one' : 'other'}` as Key], { n, ...vars });
+  fill(dict[`${base}_${new Intl.PluralRules(lang).select(n) === 'one' ? 'one' : 'other'}` as Key], { n, ...vars });
 /** Persist the language (localStorage + cookie shared with the login page) and reload to re-render everything. */
+/**
+ * Dictionary for a lazily loaded feature: English and French side by side in the feature's own chunk,
+ * so a screen loaded on demand carries its strings with it. Returns a typed translate function.
+ */
+export function defineDict<K extends string>(en: Record<K, string>, fr: Record<K, string>): (key: K, vars?: Vars) => string {
+  const d = lang === 'fr' ? fr : en; return (key, vars) => fill(d[key] ?? en[key], vars);
+}
 export function setLang(l: Lang): void {
   try { localStorage.setItem('pg.lang', l); } catch { /* ignore */ }
   document.cookie = `pg_lang=${l}; path=/; max-age=31536000; samesite=lax`;

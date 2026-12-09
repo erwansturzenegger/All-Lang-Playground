@@ -19,6 +19,9 @@ export interface StatEntry { path: string; exists: boolean; dir: boolean; size: 
 export interface FormatResult { formatted: string[]; failed: { lang: string; files: string[]; error: string }[]; unsupported: string[] }
 export interface DebugStart { session: SessionInfo; request: 'attach' | 'launch'; config: Record<string, unknown> }
 export interface GrepHit { path: string; line: number; text: string }
+/** Named run configuration. Shared ones live in the workspace (.alllang/run.json), local ones in the browser. */
+export interface RunConfig { id: string; name: string; kind: 'file' | 'command'; path?: string; lang?: string; version?: string; cwd?: string; command?: string; args?: string;
+  env?: Record<string, string>; memLimitMB?: number }
 export interface LiveMsg { type: 'live'; stats: Stats; sessions: SessionInfo[]; ports: PortInfo[]; langs: LangInfo[] }
 
 export class ApiError extends Error { constructor(public status: number, msg: string) { super(msg); } }
@@ -59,8 +62,8 @@ export const api = {
   grep: (qq: string, limit = 500) => json<GrepHit[]>('GET', `${A}/fs/grep?${q({ q: qq, limit })}`),
   langs: () => json<LangInfo[]>('GET', `${A}/langs`),
   detect: (path: string, lang?: string, version?: string, debug = false) => json<Detect>('GET', `${A}/detect?${q({ path, ...(lang ? { lang } : {}), ...(version ? { version } : {}), ...(debug ? { debug: 1 } : {}) })}`),
-  debugStart: (b: { lang: string; cwd: string; command: string; memLimitMB?: number; version?: string; cols: number; rows: number }) => json<DebugStart>('POST', `${A}/debug`, b),
-  createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; version?: string; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
+  debugStart: (b: { lang: string; cwd: string; command: string; memLimitMB?: number; version?: string; env?: Record<string, string>; cols: number; rows: number }) => json<DebugStart>('POST', `${A}/debug`, b),
+  createSession: (b: { kind: 'run' | 'term'; lang: string; cwd: string; command?: string; memLimitMB?: number; version?: string; env?: Record<string, string>; title?: string; cols: number; rows: number }) => json<SessionInfo>('POST', `${A}/sessions`, b),
   sessions: () => json<SessionInfo[]>('GET', `${A}/sessions`),
   renameSession: (id: string, title: string) => json<SessionInfo>('PATCH', `${A}/sessions/${id}`, { title }),
   kill: (id: string) => json<void>('POST', `${A}/sessions/${id}/kill`),
@@ -70,6 +73,8 @@ export const api = {
   killPid: (pid: number, signal: 'TERM' | 'KILL') => json<void>('POST', `${A}/procs/${pid}/kill`, { signal }),
   stats: () => json<Stats>('GET', `${A}/stats`),
   ports: () => json<PortInfo[]>('GET', `${A}/ports`),
+  runConfigs: () => json<{ configs: RunConfig[] }>('GET', `${A}/runconfigs`),
+  saveRunConfigs: (configs: RunConfig[]) => json<{ configs: RunConfig[] }>('PUT', `${A}/runconfigs`, { configs }),
   logout: () => json<void>('POST', `${A}/logout`),
 };
 /** User-facing message for an error: translated by HTTP status when meaningful, else the (English) server message. */

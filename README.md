@@ -25,20 +25,22 @@ Online IDEs are either heavy (server-side VS Code, ~300 MB+ of RAM before you ty
 
 ## Features
 
+- **A desktop-class workbench in a browser tab**: a menu bar (File, Edit, Selection, View, Go, Run, Terminal, Window, Help) where every command shows its shortcut, context menus everywhere, a command center, native dialogs and a Settings window (appearance, accent color, editor, run defaults and **rebindable keyboard shortcuts**). Shortcuts and dialog button order follow the operating system (`⌘` on macOS, `Ctrl` elsewhere); in full screen the browser hands over `Ctrl/⌘+W`, `N` and `T` too.
+- **Run configurations**: run the current file with zero setup, or save named configurations (file or command, language and version, working directory, arguments, environment variables, memory limit) for this browser or for the workspace in `.alllang/run.json`. The run control in the title bar shows the running time and the exit status.
 - **CodeMirror 6** editor: tabs, lazy-loaded syntax highlighting, search, multi-cursor, autosave.
 - **Explorer**: natural sort (`#2` before `#10`), multi-selection (`Ctrl/Cmd+click`, `Shift+click`, `Ctrl+A`), cut/copy/paste/duplicate, drag and drop (hold `Ctrl` to copy), download a selection as `.tar.gz`, **Format** (`Shift+Alt+F`) with the formatter of each language, automatic refresh when files change on disk (open files reload too).
 - **Run with one shortcut** (`Ctrl/Cmd+Enter`): the command is detected (single file or project with `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) and stays editable.
 - **Debugger** (`F5`, Python, Node.js and TypeScript): breakpoints in the gutter (`F9`) with conditions, hit counts and logpoints, step over/into/out (`F10`, `F11`, `Shift+F11`), variables you can change while paused, watch expressions, call stack, exception breakpoints, a debug console and values on hover. Built on the Debug Adapter Protocol, so more languages can follow.
-- **Language version manager**: pick a version in the run bar, per project. See [Language versions](#language-versions).
+- **Language version manager**: pick a version from the status bar or the Run menu, per file or per project. See [Language versions](#language-versions).
 - **Terminals** (xterm.js): one per run plus free terminals in any language container, **Terminal here** per language from the explorer, reattach after a page reload, search (`Ctrl/Cmd+F`, regex and case toggles), rename a tab (double-click), copy/paste (`Ctrl+Shift+C/V`, context menu), clickable `file:line:col` and URL links.
 - **Extensions panel** and **first-run wizard**: install, update and remove languages from a static registry. See [Plugins](#plugins).
 - **Zero-config dependency management**: JBang `//DEPS` for Java, PEP 723 + `uv` for Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet and more, with shared, persistent caches.
 - **Port proxy**: an app listening on `8080` is reachable at `https://your-domain/8080/` (or `https://8080.your-domain/`), with a built-in preview.
 - **Languages**, **Processes** (RSS, CPU, kill) and **Ports** panels.
-- **Quick open** (`Ctrl+P`), **command palette** (`F1` or `Ctrl+Shift+P`), **global search** (`Ctrl+Shift+F`, ripgrep).
+- **Quick open** (`Ctrl+P`, `>` for commands, `:` for a line), **command palette** (`F1` or `Ctrl+Shift+P`), **global search** (`Ctrl+Shift+F`, ripgrep).
 - Editor: language-aware completion (keywords, built-ins and snippets for about 30 languages), a full context menu (line, selection, transform and folding submenus), word wrap (`Alt+Z`) and zoom (`Ctrl+=`/`Ctrl+-`). Switch tabs with `Alt+PageDown`/`Alt+PageUp` (browsers keep `Ctrl+Tab` for themselves).
 - **Upload of files and whole folders** (drag and drop or button, tree preserved), download of files or folders as `.tar.gz`.
-- Status bar with live RAM usage (core + each language).
+- Status bar with live RAM usage (core + each language), cursor position, indentation, language and version, and a notification history.
 - No framework, no external font or CDN; the initial bundle stays under 500 KiB (checked in CI).
 
 ### Languages
@@ -118,9 +120,9 @@ Every language is a plugin (`plugins/lang-<id>/`: manifest, Dockerfile, smoke te
 ## Language versions
 
 - Several versions per language, each its own image (`alllang-<lang>:<version>`) and its own sidecar with its own memory limit. Only **release lines** are offered (Java `21`, Node `24`, Python `3.13`...); an image always contains the latest minor/patch of its line at build time. Rust offers `stable`, `beta` and `nightly`.
-- A project can pin versions in a `.alllang.json` file: `{"versions": {"java": "17", "node": "22"}}` (nearest parent wins). The run bar picker has a "use for this project" button that writes it.
+- A project can pin versions in a `.alllang.json` file: `{"versions": {"java": "17", "node": "22"}}` (nearest parent wins). **Run > Language Version for Project…** writes it.
 - Existing files are detected too (`.tool-versions`, `.nvmrc`, `.python-version`, `pom.xml`, `go.mod`... depending on the language; see `versionFiles` in each manifest). `17.0.2` maps to the `17` line.
-- Resolution order: explicit choice in the run bar, `.alllang.json`, detected version file, then the language default. If the needed version is not installed, the run bar offers to install it.
+- Resolution order: the version of the run configuration (or the one chosen with **Run > Language for This File…**), `.alllang.json`, detected version file, then the language default. If the needed version is not installed, the IDE offers to install it.
 - The **Languages** panel lists each version as a sub-row: install, uninstall, start, stop, RAM limit and default per version.
 
 ## Releases and verification
@@ -168,7 +170,7 @@ browser ──HTTPS──> reverse proxy ──> pg-core :7000  (Go binary, ~10 
 |---|---|
 | `mem_limit: 256m` on the core | the core itself uses ~10 MB |
 | `--memory` per language (adjustable in the UI) | kernel limit; a run that exceeds it is killed → `OOM` state, the container survives |
-| Per-run limit (the "MB" field of the run bar) | 1 s watchdog on the session's cumulative RSS |
+| Per-run limit (the memory limit of a run configuration, or the default in Settings > Run) | 1 s watchdog on the session's cumulative RSS |
 | Stop after inactivity (`PG_IDLE_STOP_MIN`, 10 min) | the language container is removed, the caches stay |
 | JVM | `jrun` starts with `-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75` (overridable via `PG_JVM_OPTS`) |
 | .NET / Node | `DOTNET_gcServer=0`, capped heap; `--max-old-space-size` |
@@ -176,6 +178,28 @@ browser ──HTTPS──> reverse proxy ──> pg-core :7000  (Go binary, ~10 
 ## Dependencies per language
 
 Rule: if a marker file (`pom.xml`, `package.json`, `Cargo.toml`...) exists when walking up the directories, the project command runs in the marker's folder; otherwise the file is run on its own. A `.alllang.json` file in a folder can force the command (`{"lang":"java","command":"..."}`, plus `"debug"` for the command started by **Debug**, which must contain `{port}`) and pin versions (`{"versions":{"java":"17"}}`).
+
+**Run configurations** (the pop-up next to Run) are stored in the workspace in `.alllang/run.json`, so they can be committed with the project. `kind` is `file` (a file run with its detected command) or `command`; `path` and `cwd` are relative to the workspace; `env` sets environment variables for the run (up to 64; `TERM`, `COLUMNS`, `LINES` and `PG_SESSION` are reserved); `memLimitMB` is the per-run limit (0 = none).
+
+```json
+{
+  "configs": [
+    {
+      "id": "api",
+      "name": "API",
+      "kind": "file",
+      "path": "src/Main.java",
+      "lang": "java",
+      "version": "21",
+      "cwd": "src",
+      "args": "--port 8080",
+      "env": { "LOG": "debug" },
+      "memLimitMB": 512
+    },
+    { "id": "tests", "name": "Tests", "kind": "command", "command": "mvn test" }
+  ]
+}
+```
 
 | Language | Single file | Project (marker → command) | Caches |
 |---|---|---|---|

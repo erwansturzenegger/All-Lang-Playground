@@ -4,7 +4,11 @@ import { api, wsUrl, errText, ApiError } from '../api';
 import { Dap, type DapMessage } from '../dap';
 import { t } from '../i18n';
 import { tx } from '../i18n-x';
-import { h, icon, iconBtn, toast, store, basename } from '../util';
+import { h, icon, toast, store, basename } from '../util';
+import { ibtn, panelHead, section, tip } from './ui';
+import { ps } from './strings';
+import { commandKeys, runCommand } from '../commands';
+import { keyLabel } from '../platform';
 import { refreshSessions, langName } from '../state';
 import { openFile, save, saveAll } from '../editor';
 import { showPanel } from '../layout';
@@ -244,18 +248,6 @@ async function repl(expr: string): Promise<void> {
 // ---- view ------------------------------------------------------------------------------------
 
 let body: HTMLElement, bar: HTMLElement, stateEl: HTMLElement, consoleEl: HTMLElement;
-const collapsed = new Set<string>(store.get<string[]>('dbg.closed', []));
-
-function section(id: string, title: string, content: HTMLElement[], actions: HTMLElement[] = []): HTMLElement {
-  const open = !collapsed.has(id);
-  const head = h('div', { class: 'dbg-sh', role: 'button', tabindex: '0', 'aria-expanded': String(open) },
-    h('span', { class: 'tw' + (open ? ' open' : '') }, icon('chev', 12)), h('span', { class: 'grow' }, title), ...actions);
-  const toggle = () => { if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id); store.set('dbg.closed', [...collapsed]); render(); };
-  head.addEventListener('click', (e) => { if (!(e.target as Element).closest('.ib')) toggle(); });
-  head.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
-  return h('div', { class: 'dbg-sec' }, head, open ? h('div', { class: 'dbg-sb' }, ...content) : null);
-}
-
 function valueEl(v: { value: string; type?: string }, onEdit?: (val: string) => void): HTMLElement {
   const span = h('span', { class: 'dv-val', title: v.type ? `${v.type}: ${v.value}` : v.value }, v.value);
   if (onEdit) {
@@ -288,7 +280,8 @@ function varTree(ref: number, path: string, depth: number, out: HTMLElement[]): 
 }
 
 function variablesView(): HTMLElement[] {
-  if (!s || s.state !== 'paused') return [h('div', { class: 'empty' }, tx(s ? 'dbg.notPaused' : 'dbg.notRunning'))];
+  if (!s) return [h('div', { class: 'empty' }, ps('db.idleHint', { keys: keyLabel(commandKeys('debug.start')) }))];
+  if (s.state !== 'paused') return [h('div', { class: 'empty' }, tx('dbg.notPaused'))];
   const out: HTMLElement[] = [];
   for (const sc of s.scopes) {
     const key = 's:' + sc.name; const open = expanded.has(key);
@@ -305,7 +298,7 @@ function watchView(): HTMLElement[] {
     const row = h('div', { class: 'dv' }, h('span', { class: 'tw' + (open ? ' open' : '') + (r?.ref ? '' : ' leaf') }, icon('chev', 11)),
       h('span', { class: 'dv-name' }, w), h('span', { class: 'dim' }, ': '),
       r ? h('span', { class: 'dv-val' + (r.err ? ' err' : ''), title: r.value }, r.value) : h('span', { class: 'dim' }, s?.state === 'paused' ? '…' : tx('dbg.notAvailable')),
-      iconBtn('x', tx('dbg.removeWatch'), (e) => { e.stopPropagation(); watches.splice(i, 1); store.set('dbg.watch', watches); render(); }, 'dv-x'));
+      ibtn('x', tx('dbg.removeWatch'), (e) => { e.stopPropagation(); watches.splice(i, 1); store.set('dbg.watch', watches); render(); }, 'dv-x'));
     if (r?.ref) row.addEventListener('click', () => { if (open) expanded.delete(key); else expanded.add(key); render(); });
     const out = [row]; if (r?.ref && open) varTree(r.ref, key, 1, out);
     return out;
@@ -362,7 +355,7 @@ function breakpointsView(): HTMLElement[] {
     const row = h('div', { class: 'dbp' + (b.verified === false ? ' unverified' : ''), title: b.verified === false ? tx('dbg.unverified') : p },
       cb, h('span', { class: 'cm-bp' + (b.logMessage ? ' log' : b.condition || b.hitCondition ? ' cond' : '') + (b.disabled ? ' off' : '') }),
       h('span', { class: 'grow dbp-loc' }, basename(p), h('span', { class: 'dim' }, ` ${p.includes('/') ? p.slice(0, p.lastIndexOf('/')) + ' ' : ''}`), h('b', null, String(b.line)), detail ? h('span', { class: 'dim' }, ' ' + detail) : null),
-      iconBtn('x', tx('dbg.removeBp'), (e) => { e.stopPropagation(); setBreakpoints(p, breakpointsOf(p).filter((x) => x.line !== b.line)); render(); }, 'dv-x'));
+      ibtn('x', tx('dbg.removeBp'), (e) => { e.stopPropagation(); setBreakpoints(p, breakpointsOf(p).filter((x) => x.line !== b.line)); render(); }, 'dv-x'));
     row.addEventListener('click', (e) => { if ((e.target as Element).closest('input,.ib')) return; void openFile(p, b.line, 1); });
     out.push(row);
   }
@@ -380,26 +373,26 @@ function render(): void {
   if (!el) return;
   const st = debugState();
   stateEl.textContent = st === 'idle' ? '' : tx(('dbg.st.' + st) as 'dbg.st.running');
-  stateEl.className = 'dbg-state ' + st;
-  const btn = (ic: string, title: string, f: () => void, on: boolean, cls = '') => { const b = iconBtn(ic, title, f, cls); b.disabled = !on; return b; };
+  stateEl.className = 'badge ' + (st === 'paused' ? 'warn' : st === 'running' ? 'ok' : '') + (st === 'idle' ? ' hidden' : '');
+  const btn = (ic: string, title: string, f: () => void, on: boolean, cls = '') => { const b = ibtn(ic, title, f, cls); b.disabled = !on; return b; };
   const paused = st === 'paused', running = st === 'running', live = !!s;
   bar.replaceChildren(
-    live ? (paused ? btn('play', tx('dbg.continue'), () => void control('continue'), true, 'ok') : btn('pause', tx('dbg.pause'), () => void control('pause'), running))
-      : btn('bug', t('cmd.debug'), () => void import('./runbar').then((m) => m.debug()), true, 'ok'),
-    btn('stepover', tx('dbg.stepOver'), () => void control('next'), paused), btn('stepin', tx('dbg.stepIn'), () => void control('stepIn'), paused),
-    btn('stepout', tx('dbg.stepOut'), () => void control('stepOut'), paused),
-    btn('restart', tx('dbg.restart'), () => void restartDebug(), live), btn('stop', tx('dbg.stop'), () => void stopDebug(), live, 'danger'),
+    live ? (paused ? btn('play', tip('debug.continue', ps('db.continue')), () => void control('continue'), true, 'ok') : btn('pause', ps('db.pause'), () => void control('pause'), running))
+      : btn('bug', tip('debug.start', ps('db.start')), () => void runCommand('debug.start'), true, 'ok'),
+    btn('stepover', tip('debug.stepOver', ps('db.stepOver')), () => void control('next'), paused), btn('stepin', tip('debug.stepInto', ps('db.stepInto')), () => void control('stepIn'), paused),
+    btn('stepout', tip('debug.stepOut', ps('db.stepOut')), () => void control('stepOut'), paused),
+    btn('restart', tip('run.restart', ps('db.restart')), () => void restartDebug(), live), btn('stop', tip('run.stop', ps('db.stop')), () => void stopDebug(), live, 'danger'),
   );
   const replIn = h('input', { class: 'dbg-in', placeholder: tx('dbg.replPh'), spellcheck: 'false', 'aria-label': tx('dbg.repl') });
   replIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && replIn.value.trim()) { const v = replIn.value.trim(); replIn.value = ''; void repl(v); } });
   const ae = document.activeElement as HTMLInputElement | null; const keep = ae?.classList.contains('dbg-in') ? { ph: ae.placeholder, v: ae.value } : null;
   consoleEl = h('div', { class: 'dc', role: 'log' });
   body.replaceChildren(
-    section('vars', tx('dbg.variables'), variablesView()),
-    section('watch', tx('dbg.watch'), watchView()),
-    section('stack', tx('dbg.callStack'), stackView()),
-    section('bps', tx('dbg.breakpoints'), breakpointsView(), [iconBtn('trash', tx('dbg.removeAll'), () => { for (const p of breakpointFiles()) setBreakpoints(p, []); render(); })]),
-    section('console', tx('dbg.console'), [consoleEl, replIn]),
+    section('dbg.vars', tx('dbg.variables'), variablesView),
+    section('dbg.watch', tx('dbg.watch'), watchView),
+    section('dbg.stack', tx('dbg.callStack'), stackView),
+    section('dbg.bps', tx('dbg.breakpoints'), breakpointsView, { actions: [ibtn('trash', tx('dbg.removeAll'), () => { for (const p of breakpointFiles()) setBreakpoints(p, []); render(); })] }),
+    section('dbg.console', tx('dbg.console'), () => [consoleEl, replIn]),
   );
   renderConsole();
   const back = keep && body.querySelector<HTMLInputElement>(`input[placeholder="${CSS.escape(keep.ph)}"]`); if (back) { back.value = keep.v; back.focus(); }
@@ -408,9 +401,9 @@ function render(): void {
 export function mountDebug(root: HTMLElement): void {
   useExtCss();
   el = root;
-  stateEl = h('span', { class: 'dbg-state' }); bar = h('div', { class: 'dbg-bar', role: 'toolbar', 'aria-label': tx('dbg.controls') });
+  stateEl = h('span', { class: 'badge hidden', 'aria-label': ps('db.state') }); bar = h('div', { class: 'dbg-bar', role: 'toolbar', 'aria-label': tx('dbg.controls') });
   body = h('div', { class: 'dbg-body' });
-  root.append(h('div', { class: 'ph' }, h('span', { class: 'grow' }, t('panel.debug').toUpperCase()), stateEl), bar, body);
+  root.append(panelHead(t('panel.debug'), stateEl), bar, body);
   onBreakpoints(() => render());
   render();
 }

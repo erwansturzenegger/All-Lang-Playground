@@ -86,15 +86,16 @@ type SessionInfo struct {
 }
 
 type sessionParams struct {
-	Kind       string `json:"kind"`
-	Lang       string `json:"lang"`
-	Version    string `json:"version"`
-	Cwd        string `json:"cwd"`
-	Command    string `json:"command"`
-	MemLimitMB int    `json:"memLimitMB"`
-	Cols       int    `json:"cols"`
-	Rows       int    `json:"rows"`
-	Title      string `json:"title"`
+	Kind       string            `json:"kind"`
+	Lang       string            `json:"lang"`
+	Version    string            `json:"version"`
+	Cwd        string            `json:"cwd"`
+	Command    string            `json:"command"`
+	MemLimitMB int               `json:"memLimitMB"`
+	Cols       int               `json:"cols"`
+	Rows       int               `json:"rows"`
+	Title      string            `json:"title"`
+	Env        map[string]string `json:"env"`
 }
 
 type sub struct {
@@ -276,6 +277,9 @@ func (a *App) startSession(p sessionParams) (*Session, error) {
 	if p.Kind == "run" && strings.TrimSpace(p.Command) == "" {
 		return nil, badReq("command required")
 	}
+	if err := validateEnv(p.Env); err != nil {
+		return nil, err
+	}
 	p.Cwd = cleanRel(p.Cwd)
 	if p.Cols <= 0 || p.Cols > 1000 {
 		p.Cols = 120
@@ -321,6 +325,7 @@ func (a *App) startSession(p sessionParams) (*Session, error) {
 	s := &Session{p: p, done: make(chan struct{}),
 		ring: &ring{max: ringMax}, subs: map[*sub]struct{}{}}
 	env := []string{"TERM=xterm-256color", "PG_SESSION=" + id, "COLUMNS=" + cols, "LINES=" + rows}
+	env = append(env, envList(p.Env)...) // after the server's keys; reserved ones were rejected above
 	if p.Lang == "core" {
 		cmd := exec.Command(shell[0], shell[1:]...)
 		cmd.Dir = abs

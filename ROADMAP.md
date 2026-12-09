@@ -8,7 +8,7 @@ Possible improvements for allLang Playground, prioritized. Effort: **S** (days) 
 
 ## Where we are today
 
-Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one per run, free terminals in any language container, **Terminal here** per language, reattach after reload, search, rename, copy/paste, `file:line` links); run detection, dependency caches, port proxy; **language version manager** (release lines, latest minor tracked automatically, `.alllang.json`, detected version files, run-bar picker, per-version sub-rows); **plugin system** (core only by default, first-run wizard, Extensions panel, static registry on GitHub Pages with sha256 and optional ed25519 signature, custom or offline registry, `make plugin-new`); **27 language plugins** from the TIOBE top 30 plus Prolog, pre-built multi-arch images on GHCR pulled by digest (with local build fallback); a release pipeline with signed, attested and scanned images; Processes / Ports panels, quick open, command palette, global search (ripgrep), upload/download, live RAM status bar, per-version memory limits, idle-stop after 10 min, 1 MB session replay buffer. Bash is built into the core.
+Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one per run, free terminals in any language container, **Terminal here** per language, reattach after reload, search, rename, copy/paste, `file:line` links); run detection, dependency caches, port proxy; **language version manager** (release lines, latest minor tracked automatically, `.alllang.json`, detected version files, version picker (Run menu and status bar), per-version sub-rows); **plugin system** (core only by default, first-run wizard, Extensions panel, static registry on GitHub Pages with sha256 and optional ed25519 signature, custom or offline registry, `make plugin-new`); **27 language plugins** from the TIOBE top 30 plus Prolog, pre-built multi-arch images on GHCR pulled by digest (with local build fallback); a release pipeline with signed, attested and scanned images; Processes / Ports panels, quick open, command palette, global search (ripgrep), upload/download, live RAM status bar, per-version memory limits, idle-stop after 10 min, 1 MB session replay buffer. Bash is built into the core.
 
 ## Summary
 
@@ -45,7 +45,7 @@ Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one
 | <img src="docs/assets/done.svg" alt="Done" width="14"> | Sidecar per `(lang, version)` *(v1.0.0)* | Naming `alllang-sc-java-21`; memory limit and idle-stop per sidecar; status bar shows the version | M |
 | <img src="docs/assets/done.svg" alt="Done" width="14"> | Per-project version file `.alllang.json` *(v1.0.0)* | `{"java":"17","node":"22"}` at the project root; read by `/api/detect`; nearest parent wins | S |
 | <img src="docs/assets/done.svg" alt="Done" width="14"> | Detect existing version files *(v1.0.0)* | `.tool-versions` (asdf/mise), `.nvmrc`, `.node-version`, `.python-version`, `rust-toolchain(.toml)`, `go.mod` (`go 1.22`), `pom.xml` (`maven.compiler.release`), `.sdkmanrc`, `global.json`, `composer.json` (`require.php`), `.ruby-version`, `Gemfile` | M |
-| <img src="docs/assets/done.svg" alt="Done" width="14"> | Version picker in the Run bar *(v1.0.0)* | Dropdown next to the command; "Use for this project" writes `.alllang.json` | S |
+| <img src="docs/assets/done.svg" alt="Done" width="14"> | Version picker *(v1.0.0)* | Run > Language for This File… and the status bar chip; Run > Language Version for Project… writes `.alllang.json` | S |
 | <img src="docs/assets/done.svg" alt="Done" width="14"> | Languages panel: versions as sub-rows *(v1.0.0)* | Install/uninstall per version, size and RAM per version, "default" radio | M |
 | <img src="docs/assets/done.svg" alt="Done" width="14"> | Auto-install prompt *(v1.0.0)* | Opening a project that needs Node 24 offers a one-click install with live build log | S |
 | <img src="docs/assets/p-later.svg" alt="Later" width="12"> | mise fallback for non-prebuilt versions | `mise use node@23.1` inside the sidecar, cached in `/cache/mise` | M |
@@ -59,7 +59,7 @@ Shipped up to **v1.0.0**: CodeMirror 6 editor with tabs; xterm.js terminals (one
 
 - **Disk:** a JDK image is ~400 MB; four JDKs share the base OS layer (~100 MB) so expect ~1.4 GB. Mitigate with GHCR pre-built images, `--squash`-free multi-stage builds, prune view.
 - **RAM:** unchanged per running sidecar (cgroup limit per `(lang, version)`); the cost is only when two versions run at once. Idle-stop keeps it bounded; surface a warning when the sum of limits exceeds host RAM.
-- **UI:** version chip in the status bar and run bar; sub-rows in the Languages panel; palette command "Switch version for this project".
+- **UI:** version chip in the status bar; sub-rows in the Languages panel; palette command "Switch version for this project".
 
 ---
 
@@ -465,8 +465,8 @@ Everything below ships as a plugin (types: `ui`, `tool`, `theme`, `template`). <
 
 | Pri | Item | Why / idea | Effort |
 |---|---|---|---|
-| <img src="docs/assets/p-now.svg" alt="Now" width="12"> | Settings UI | Editor, terminal, run, memory, theme settings with JSON schema; stored in `/workspace/.alllang/settings.json`; per-project override | M |
-| <img src="docs/assets/p-now.svg" alt="Now" width="12"> | Configurable keyboard shortcuts | Keybindings editor, import presets (VS Code, JetBrains, Vim) | M |
+| <img src="docs/assets/p-now.svg" alt="Now" width="12"> | Settings UI <img src="docs/assets/done.svg" alt="Done" width="14"> *partly: Settings window (Ctrl/⌘+,) with General, Editor, Run, Keyboard* | Editor, terminal, run, memory, theme settings with JSON schema; stored in `/workspace/.alllang/settings.json`; per-project override | M |
+| <img src="docs/assets/p-now.svg" alt="Now" width="12"> | Configurable keyboard shortcuts <img src="docs/assets/done.svg" alt="Done" width="14"> *partly: rebindable shortcuts in Settings > Keyboard* | Keybindings editor, import presets (VS Code, JetBrains, Vim) | M |
 | <img src="docs/assets/p-next.svg" alt="Next" width="12"> | Split editor | Side-by-side and grid editors, drag a tab to split | M |
 | <img src="docs/assets/p-next.svg" alt="Next" width="12"> | Minimap and breadcrumbs | Scroll overview, path/symbol breadcrumbs | S |
 | <img src="docs/assets/p-next.svg" alt="Next" width="12"> | **PWA offline** | Service worker caches the UI shell, installable on desktop/mobile, offline banner | M |

@@ -1,2 +1,4 @@
 /* xterm styles, injected when the first terminal opens (keeps them out of the initial CSS) */
 @import "@xterm/xterm/css/xterm.css";
+.term-el .xterm{height:100%;padding:0}.term-el .xterm-viewport{background:var(--term-bg)!important;scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+.term-el .xterm-screen{cursor:text}

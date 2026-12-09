@@ -1,0 +1,13 @@
+/* Popovers of the editor area (notifications, indentation). Loaded with editor-ui.ts. */
+.ed-pop{position:fixed;z-index:400;border-radius:var(--r-menu);padding:10px;font-size:var(--fs);color:var(--label);animation:ed-pop-in var(--t-pop) var(--ease);transform-origin:bottom right}
+.ed-pop.out{opacity:0;transform:scale(.98);transition:opacity var(--t-fast),transform var(--t-fast)}
+@keyframes ed-pop-in{from{opacity:0;transform:scale(.98)}}
+.ed-pop .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 2px 8px;font-weight:600}
+.ed-pop .segmented{display:flex}.ed-pop .segmented>button{flex:1;min-width:44px;font-variant-numeric:tabular-nums}
+.ed-pop.np{width:360px;padding:0}.np .hd{padding:8px 8px 8px 14px;border-bottom:1px solid var(--sep);min-height:44px}
+.np ul{list-style:none;margin:0;padding:6px;max-height:340px;overflow:auto}
+.np li{display:flex;gap:10px;align-items:flex-start;padding:8px;border-radius:var(--r-item)}.np li:hover{background:var(--fill-hover)}
+.np .ni{flex:none;display:grid;place-items:center;height:20px;color:var(--info)}.np li.ok .ni{color:var(--ok)}.np li.err .ni{color:var(--danger)}
+.np .nm{flex:1;min-width:0;white-space:pre-line;overflow-wrap:anywhere;max-height:9em;overflow:hidden}
+.np time{flex:none;color:var(--label-3);font-size:var(--fs-sm);padding-top:1px}
+.np .none{padding:28px 12px;text-align:center;color:var(--label-3)}

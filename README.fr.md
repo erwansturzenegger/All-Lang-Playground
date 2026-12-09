@@ -25,20 +25,22 @@ Les IDE en ligne sont soit lourds (VS Code serveur, ~300 Mo+ de RAM avant d'écr
 
 ## Fonctionnalités
 
+- **Un atelier digne d'un IDE de bureau dans un onglet** : barre de menus (Fichier, Édition, Sélection, Affichage, Atteindre, Exécution, Terminal, Fenêtre, Aide) où chaque commande affiche son raccourci, menus contextuels partout, champ de recherche central, dialogues natifs et fenêtre de réglages (apparence, couleur d'accent, éditeur, exécution et **raccourcis clavier modifiables**). Les raccourcis et l'ordre des boutons suivent le système (`⌘` sur macOS, `Ctrl` ailleurs) ; en plein écran, le navigateur laisse aussi passer `Ctrl/⌘+W`, `N` et `T`.
+- **Configurations d'exécution** : lancez le fichier courant sans rien régler, ou enregistrez des configurations nommées (fichier ou commande, langage et version, dossier de travail, arguments, variables d'environnement, limite mémoire) pour ce navigateur ou pour l'espace de travail dans `.alllang/run.json`. Le contrôle d'exécution de la barre de titre affiche la durée et le code de sortie.
 - Éditeur **CodeMirror 6** : onglets, coloration syntaxique chargée à la demande, recherche, multi-curseur, sauvegarde automatique.
 - **Explorateur** : tri naturel (`#2` avant `#10`), sélection multiple (`Ctrl/Cmd+clic`, `Maj+clic`, `Ctrl+A`), couper/copier/coller/dupliquer, glisser-déposer (`Ctrl` enfoncé pour copier), téléchargement d'une sélection en `.tar.gz`, **Formater** (`Maj+Alt+F`) avec le formateur de chaque langage, rafraîchissement automatique quand les fichiers changent sur le disque (les fichiers ouverts sont rechargés aussi).
 - **Run en un raccourci** (`Ctrl/Cmd+Entrée`) : la commande est détectée (fichier seul ou projet avec `pom.xml`, `package.json`, `Cargo.toml`, `go.mod`, `*.csproj`...) et reste modifiable.
 - **Débogueur** (`F5`, Python, Node.js et TypeScript) : points d'arrêt dans la marge (`F9`) avec conditions, nombre de passages et logpoints, pas à pas principal, détaillé et sortant (`F10`, `F11`, `Maj+F11`), variables modifiables pendant la pause, expressions espionnes, pile des appels, arrêt sur exception, console de débogage et valeurs au survol. Basé sur le Debug Adapter Protocol, d'autres langages suivront.
-- **Gestionnaire de versions de langages** : choix de la version dans la barre de run, par projet. Voir [Versions de langages](#versions-de-langages).
+- **Gestionnaire de versions de langages** : choix de la version depuis la barre d'état ou le menu Exécution, par fichier ou par projet. Voir [Versions de langages](#versions-de-langages).
 - **Terminaux** (xterm.js) : un par run plus des terminaux libres dans le conteneur de n'importe quel langage, **Terminal ici** par langage depuis l'explorateur, rattachement après rechargement de la page, recherche (`Ctrl/Cmd+F`, bascules regex et casse), renommage d'un onglet (double-clic), copier/coller (`Ctrl+Maj+C/V`, menu contextuel), liens `fichier:ligne:col` et URL cliquables.
 - **Panneau Extensions** et **assistant de premier lancement** : installer, mettre à jour et retirer des langages depuis un registre statique. Voir [Plugins](#plugins).
 - **Gestion des dépendances** sans configuration : JBang `//DEPS` pour Java, PEP 723 + `uv` pour Python, npm/pnpm, go mod, cargo, composer, bundler, NuGet et d'autres, avec des caches partagés et persistants.
 - **Proxy de ports** : une app qui écoute sur `8080` est visible sur `https://votre-domaine/8080/` (ou `https://8080.votre-domaine/`), avec un aperçu intégré.
 - Panneaux **Langages**, **Processus** (RSS, CPU, kill) et **Ports**.
-- **Quick open** (`Ctrl+P`), **palette de commandes** (`F1` ou `Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
+- **Quick open** (`Ctrl+P`, `>` pour les commandes, `:` pour une ligne), **palette de commandes** (`F1` ou `Ctrl+Shift+P`), **recherche globale** (`Ctrl+Shift+F`, ripgrep).
 - Éditeur : complétion adaptée au langage (mots-clés, fonctions natives et snippets pour une trentaine de langages), menu contextuel complet (sous-menus ligne, sélection, transformation et repli), retour à la ligne (`Alt+Z`) et zoom (`Ctrl+=`/`Ctrl+-`). Changement d'onglet avec `Alt+PageSuiv`/`Alt+PagePréc` (les navigateurs se réservent `Ctrl+Tab`).
 - **Upload de fichiers et de dossiers complets** (glisser-déposer ou bouton, arborescence conservée), téléchargement de fichiers ou dossiers en `.tar.gz`.
-- Barre de statut avec la RAM en direct (core + chaque langage).
+- Barre de statut avec la RAM en direct (core + chaque langage), position du curseur, indentation, langage et version, et historique des notifications.
 - Aucun framework, aucune police ni CDN externe ; le bundle initial reste sous 500 Kio (contrôlé en CI).
 
 ### Langages
@@ -118,9 +120,9 @@ Chaque langage est un plugin (`plugins/lang-<id>/` : manifeste, Dockerfile, test
 ## Versions de langages
 
 - Plusieurs versions par langage, chacune dans sa propre image (`alllang-<lang>:<version>`) et son propre sidecar avec sa propre limite mémoire. Seules les **release lines** sont proposées (Java `21`, Node `24`, Python `3.13`...) ; une image contient toujours la dernière mineure/patch de sa ligne au moment du build. Rust propose `stable`, `beta` et `nightly`.
-- Un projet peut épingler des versions dans un fichier `.alllang.json` : `{"versions": {"java": "17", "node": "22"}}` (le parent le plus proche l'emporte). Le sélecteur de la barre de run a un bouton « utiliser pour ce projet » qui l'écrit.
+- Un projet peut épingler des versions dans un fichier `.alllang.json` : `{"versions": {"java": "17", "node": "22"}}` (le parent le plus proche l'emporte). **Exécution > Version du langage pour le projet…** l'écrit.
 - Les fichiers existants sont aussi détectés (`.tool-versions`, `.nvmrc`, `.python-version`, `pom.xml`, `go.mod`... selon le langage ; voir `versionFiles` dans chaque manifeste). `17.0.2` correspond à la ligne `17`.
-- Ordre de résolution : choix explicite dans la barre de run, `.alllang.json`, fichier de version détecté, puis le défaut du langage. Si la version voulue n'est pas installée, la barre de run propose de l'installer.
+- Ordre de résolution : version de la configuration d'exécution (ou celle choisie avec **Exécution > Langage de ce fichier…**), `.alllang.json`, fichier de version détecté, puis le défaut du langage. Si la version voulue n'est pas installée, l'IDE propose de l'installer.
 - Le panneau **Langages** liste chaque version en sous-ligne : installer, désinstaller, démarrer, arrêter, limite RAM et défaut par version.
 
 ## Releases et vérification
@@ -168,7 +170,7 @@ navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~
 |---|---|
 | `mem_limit: 256m` sur le core | le core lui-même consomme ~10 Mo |
 | `--memory` par langage (réglable dans l'UI) | limite noyau ; un run qui la dépasse est tué → état `OOM`, le conteneur survit |
-| Limite par run (champ « Mo » de la barre de run) | watchdog 1 s sur la RSS cumulée de la session |
+| Limite par run (limite mémoire d'une configuration d'exécution, ou valeur par défaut dans Réglages > Exécution) | watchdog 1 s sur la RSS cumulée de la session |
 | Arrêt après inactivité (`PG_IDLE_STOP_MIN`, 10 min) | le conteneur du langage est supprimé, les caches restent |
 | JVM | `jrun` lance avec `-XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MaxRAMPercentage=75` (surchargeable via `PG_JVM_OPTS`) |
 | .NET / Node | `DOTNET_gcServer=0`, heap limité ; `--max-old-space-size` |
@@ -176,6 +178,28 @@ navigateur ──HTTPS──> reverse proxy ──> pg-core :7000  (binaire Go ~
 ## Dépendances par langage
 
 Règle : si un fichier marqueur (`pom.xml`, `package.json`, `Cargo.toml`...) existe en remontant les dossiers, la commande projet s'exécute dans le dossier du marqueur ; sinon, le fichier est exécuté seul. Un fichier `.alllang.json` dans un dossier peut forcer la commande (`{"lang":"java","command":"..."}`, plus `"debug"` pour la commande lancée par **Déboguer**, qui doit contenir `{port}`) et épingler des versions (`{"versions":{"java":"17"}}`).
+
+Les **configurations de run** (le menu à côté de Run) sont enregistrées dans le workspace, dans `.alllang/run.json`, et peuvent donc être versionnées avec le projet. `kind` vaut `file` (un fichier lancé avec sa commande détectée) ou `command` ; `path` et `cwd` sont relatifs au workspace ; `env` définit des variables d'environnement pour le run (64 au plus ; `TERM`, `COLUMNS`, `LINES` et `PG_SESSION` sont réservées) ; `memLimitMB` est la limite par run (0 = aucune).
+
+```json
+{
+  "configs": [
+    {
+      "id": "api",
+      "name": "API",
+      "kind": "file",
+      "path": "src/Main.java",
+      "lang": "java",
+      "version": "21",
+      "cwd": "src",
+      "args": "--port 8080",
+      "env": { "LOG": "debug" },
+      "memLimitMB": 512
+    },
+    { "id": "tests", "name": "Tests", "kind": "command", "command": "mvn test" }
+  ]
+}
+```
 
 | Langage | Fichier seul | Projet (marqueur → commande) | Caches |
 |---|---|---|---|

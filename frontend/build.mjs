@@ -51,14 +51,18 @@ writeLicenses();
 const res = await esbuild.build(opts);
 const outs = res.metafile.outputs; const rel = (k) => k.split('server/web')[1] ?? '/' + k.replace(/^.*?_\/assets/, '_/assets');
 let js, css;
-for (const [k, o] of Object.entries(outs)) { if (o.entryPoint && o.entryPoint.endsWith('src/main.ts')) js = k; if (k.endsWith('.css')) css = k; }
+// the app stylesheet is the entry's cssBundle (lazy chunks that import CSS get their own .css files)
+for (const [k, o] of Object.entries(outs)) if (o.entryPoint && o.entryPoint.endsWith('src/main.ts')) { js = k; css = o.cssBundle; }
+// a .css imported from a non-entry chunk is never linked: import startup CSS from main.ts, lazy CSS as .xcss
+const strayCss = Object.keys(outs).filter((k) => k.endsWith('.css') && k !== css);
+if (strayCss.length) { console.error('CSS outside the app stylesheet (never loaded): ' + strayCss.join(', ')); process.exit(1); }
 const url = (k) => '/_/assets/' + k.split('/').pop();
 writeFileSync(out + '/index.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>allLang Playground</title><meta name="color-scheme" content="dark light">
+<title>allLang Playground</title><meta name="color-scheme" content="dark light"><meta name="theme-color" content="#26272b" media="(prefers-color-scheme: dark)"><meta name="theme-color" content="#e9eaed" media="(prefers-color-scheme: light)">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%234f8cff'/%3E%3Cpath d='M5 5l-3 3 3 3M11 5l3 3-3 3' stroke='%23fff' fill='none' stroke-width='1.6'/%3E%3C/svg%3E">
 ${css ? `<link rel="stylesheet" href="${url(css)}">` : ''}
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('pg.theme')||'dark'}catch(e){document.documentElement.dataset.theme='dark'}</script>
+<script>try{var d=document.documentElement,t=(localStorage.getItem('pg.theme')||'system').replace(/"/g,'');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t;var a=localStorage.getItem('pg.accent');if(a&&a!=='blue')d.dataset.accent=a}catch(e){document.documentElement.dataset.theme='dark'}</script>
 </head><body><div id="app"></div><script type="module" src="${url(js)}"></script></body></html>`);
 // initial size: entry + static import closure + css
 const seen = new Set(); let total = 0;
