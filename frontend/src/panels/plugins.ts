@@ -5,7 +5,7 @@ import { px, type Plugin, type PluginsResp } from '../api-x';
 import { lang, t } from '../i18n';
 import { tx, type XKey } from '../i18n-x';
 import { refreshLangs } from '../state';
-import { h, icon, iconBtn, modal, store, toast } from '../util';
+import { h, icon, iconBtn, openDialog, store, toast } from '../util';
 import { track, getJob, isRunning, onJob, type Job } from './jobs';
 
 useExtCss();
@@ -62,9 +62,9 @@ async function doUpdate(p: Plugin): Promise<void> {
 }
 async function doUninstall(p: Plugin): Promise<void> {
   const rm = h('input', { type: 'checkbox', checked: true });
-  const r = await modal<boolean | null>((done) => h('div', { class: 'modal', role: 'dialog', 'aria-label': tx('ext.uninstall') }, h('p', null, tx('ext.uninstallConfirm', { name: p.name })),
-    h('label', { class: 'chk' }, rm, tx('ext.removeImages')), h('div', { class: 'row end' }, h('button', { onClick: () => done(null) }, t('common.cancel')),
-      h('button', { class: 'primary danger', onClick: () => done(rm.checked) }, tx('ext.uninstall')))), null);
+  const r = await openDialog<boolean | null>({ title: tx('ext.uninstallConfirm', { name: p.name }), cancel: null,
+    body: h('label', { class: 'chk' }, rm, ' ', tx('ext.removeImages')),
+    buttons: [{ label: t('common.cancel'), value: null, role: 'cancel' }, { label: tx('ext.uninstall'), value: true, role: 'destructive' }] }).result.then((v) => (v === null ? null : rm.checked));
   if (r === null) return;
   try { await px.uninstall(p.id, r); toast(tx('ext.uninstalled', { name: p.name }), 'ok'); } catch (e) { toast(errText(e), 'err'); }
   await Promise.all([load(), refreshLangs()]);

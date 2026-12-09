@@ -1,0 +1,13 @@
+/* Bottom panel: session tabs and terminals. Owner: bottom panel. */
+/* terminal extras */
+.btab .tver{font-size:10.5px;color:var(--fg-dim);opacity:.8}.btab .tl{max-width:160px;overflow:hidden;text-overflow:ellipsis}.tren{height:20px;width:130px;padding:0 4px;font-size:12px}
+/* bottom */
+.bottom{height:var(--bottom-h);flex:none;display:flex;flex-direction:column;background:var(--term-bg);min-height:0}
+#app.bottom-collapsed .bottom{height:auto}#app.bottom-collapsed .bbody,#app.bottom-collapsed .sash.h{display:none}
+.bhead{display:flex;align-items:center;gap:6px;background:var(--panel);border-bottom:1px solid var(--border);height:30px;flex:none;padding-right:4px}
+.btabs{display:flex;overflow-x:auto;scrollbar-width:none;min-width:0}.btab{display:flex;align-items:center;gap:6px;padding:0 4px 0 10px;height:30px;cursor:pointer;color:var(--fg-dim);flex:none;border-top:2px solid transparent;white-space:nowrap}
+.btab.active{color:var(--fg);background:var(--term-bg);border-top-color:var(--accent)}.btab:hover{background:var(--hover)}
+.sg{font-size:10px;font-weight:700}.sg.run{color:var(--ok);animation:pulse 1.6s ease-in-out infinite}.sg.ok{color:var(--ok)}.sg.bad{color:var(--danger)}
+@keyframes pulse{50%{opacity:.35}}
+.newterm{display:inline-flex;align-items:center;gap:4px;padding:1px 7px;flex:none}.binfo{color:var(--fg-dim);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.bact{display:flex}
+.bbody{flex:1;min-height:0;position:relative}.term-el{position:absolute;inset:0;padding:4px 0 0 8px;background:var(--term-bg)}.term-el .xterm-viewport{background:var(--term-bg)!important}

@@ -1,0 +1,3 @@
+/* Command palette and quick pick. Owner: title bar. */
+.palette{width:min(600px,92vw);background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45)}.palette input{width:100%;border:none;border-bottom:1px solid var(--border);border-radius:0;padding:10px 12px;font-size:14px}
+.pl{max-height:50vh;overflow:auto}.pi{display:flex;gap:8px;align-items:center;padding:5px 12px;cursor:pointer}.pi.sel{background:var(--accent-soft)}
