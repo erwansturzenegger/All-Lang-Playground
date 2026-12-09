@@ -29,8 +29,11 @@ export interface DialogOpts<T> {
 export interface DialogHandle<T> { el: HTMLDialogElement; close: (v: T) => void; result: Promise<T>; setBusy: (busy: boolean) => void }
 
 /** Opens a dialog; `result` resolves with the chosen value. Only one dialog at a time: a new one replaces the open one. */
+/** Drops the open dialog at once: its node is removed and its result resolves with its cancel value. */
+let replaceOpen: (() => void) | null = null;
+
 export function openDialog<T>(o: DialogOpts<T>): DialogHandle<T> {
-  document.querySelectorAll<HTMLDialogElement>('dialog.dlg[open]').forEach((d) => d.close('replaced'));
+  replaceOpen?.();
   const prev = document.activeElement as HTMLElement | null;
   let resolve!: (v: T) => void; const result = new Promise<T>((r) => { resolve = r; });
   let done = false;
@@ -39,7 +42,7 @@ export function openDialog<T>(o: DialogOpts<T>): DialogHandle<T> {
   const finish = (v: T) => {
     if (done) return; done = true;
     dlg.classList.add('closing');
-    const end = () => { dlg.close(); dlg.remove(); if (prev?.isConnected) prev.focus(); resolve(v); };
+    const end = () => { if (replaceOpen === drop) replaceOpen = null; dlg.close(); dlg.remove(); if (prev?.isConnected) prev.focus(); resolve(v); };
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) end(); else setTimeout(end, 80);
   };
   const close = async (v: T) => { if (done) return; if (o.beforeClose && v !== o.cancel && !(await o.beforeClose(v))) return; finish(v); };
@@ -71,6 +74,9 @@ export function openDialog<T>(o: DialogOpts<T>): DialogHandle<T> {
   });
   // click on the backdrop dismisses alerts only (a window keeps its edits)
   dlg.addEventListener('mousedown', (e) => { if (e.target === dlg && !o.window) { const r = dlg.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) finish(o.cancel); } });
+  // a newer dialog replaces this one: no animation and no focus restore (the new dialog takes focus)
+  const drop = () => { if (replaceOpen === drop) replaceOpen = null; if (done) return; done = true; dlg.close(); dlg.remove(); resolve(o.cancel); };
+  replaceOpen = drop;
   document.body.append(dlg); dlg.showModal();
   const first = o.focus ?? dlg.querySelector<HTMLElement>('.dlg-body input:not([type=hidden]):not([disabled]),.dlg-body select,.dlg-body textarea') ?? btns.find(isDef) ?? btns[0];
   first?.focus();

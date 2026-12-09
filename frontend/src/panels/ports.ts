@@ -2,7 +2,7 @@ import { useExtCss } from '../ext-css';
 import { state, on } from '../state';
 import { t } from '../i18n';
 import { ps } from './strings';
-import { h, icon, toast } from '../util';
+import { h, icon, toast, safeUrl } from '../util';
 import { openPreview } from '../editor';
 import { ibtn, panelHead } from './ui';
 
@@ -10,7 +10,7 @@ let list: HTMLElement;
 function render(): void {
   if (!list) return;
   list.replaceChildren(...(state.ports.length ? state.ports.map((p) => {
-    const url = p.url || `/${p.port}/`;
+    const url = safeUrl(p.url || `/${p.port}/`) ?? `/${p.port}/`;
     return h('div', { class: 'prow' }, h('span', { class: 'state-dot ok', title: ps('po.forwarded') }),
       h('div', { class: 'pr-main' }, h('b', { class: 'mono' }, ':' + p.port), h('span', { class: 'dim pr-sub' }, `${p.comm}${p.session ? ' · ' + p.session : ''} · pid ${p.pid}`)),
       h('div', { class: 'pr-act' }, ibtn('ext', ps('po.openTab'), () => { window.open(url, '_blank', 'noopener'); }), ibtn('globe', ps('po.preview'), () => openPreview(url))));

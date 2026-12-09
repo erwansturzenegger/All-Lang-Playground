@@ -80,6 +80,8 @@ export const fmtMB = (b: number) => b >= 1 << 30 ? num(b / (1 << 30), 2) + ' ' +
 export function debounce<A extends unknown[]>(fn: (...a: A) => void, ms: number) {
   let t: number | undefined; return (...a: A) => { clearTimeout(t); t = window.setTimeout(() => fn(...a), ms); };
 }
+/** The URL resolved against the page when it is http(s), else null: never navigate to javascript:, data: or similar. */
+export const safeUrl = (v: string): string | null => { try { const u = new URL(v, location.href); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; } catch { return null; } };
 export const basename = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 export const dirname = (p: string) => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
 export const join = (a: string, b: string) => a ? a + '/' + b : b;
