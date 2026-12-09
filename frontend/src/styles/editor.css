@@ -1,23 +1,48 @@
-/* Editor area: tabs, editor host, preview, CodeMirror chrome, debugger gutter. Owner: editor area. */
-/* tabs */
-.tabs{display:flex;background:var(--panel);overflow-x:auto;flex:none;scrollbar-width:thin;border-bottom:1px solid var(--border)}
-.tab{display:flex;align-items:center;gap:6px;padding:0 6px 0 12px;height:34px;cursor:pointer;border-right:1px solid var(--border);color:var(--fg-dim);flex:none;max-width:220px;box-shadow:inset 0 2px 0 transparent;user-select:none;transition:background .12s,color .12s}
-.tab:hover{background:var(--hover);color:var(--fg)}.tab.active{background:var(--editor-bg);color:var(--fg);box-shadow:inset 0 2px 0 var(--accent);margin-bottom:-1px}
-.tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tx{background:none;border:none;padding:2px;border-radius:4px;display:grid;place-items:center;width:18px;height:18px;color:var(--fg-dim)}.tx:hover:not(:disabled){background:var(--hover);border:none}
-.tab .tx svg{opacity:0}.tab:hover .tx svg,.tab.active .tx svg{opacity:1}.tab .tx .dot{display:none;grid-area:1/1;width:8px;height:8px;border-radius:50%;background:var(--fg)}
+/* Editor area: tab strip, breadcrumbs, editor host, preview, CodeMirror chrome, debugger gutter. Owner: editor area. */
+/* tab strip: 36px on the sidebar surface; the active tab shares the editor surface and covers the hairline under it */
+.tabs-bar{display:flex;align-items:stretch;flex:none;height:36px;background:var(--bg-side);box-shadow:inset 0 -1px 0 var(--sep)}
+.tabs{display:flex;flex:1;min-width:0;position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:7px;height:36px;min-width:96px;max-width:220px;padding:0 8px 0 12px;flex:none;color:var(--label-2);cursor:default;user-select:none;box-shadow:inset 0 2px 0 transparent;transition:background var(--t-fast),color var(--t-fast)}
+.tab:hover{background:var(--fill-hover);color:var(--label)}
+.tab.active{background:var(--bg-editor);color:var(--label);box-shadow:inset 0 2px 0 var(--label-3)}
+.tabs-bar.focus .tab.active{box-shadow:inset 0 2px 0 var(--accent)}
+.tab:focus-visible{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tx{display:grid;place-items:center;width:18px;height:18px;padding:0;margin-left:auto;border:none;border-radius:var(--r-item);background:none;color:inherit;flex:none}
+.tx:hover{background:var(--fill-press)}
+.tab .tx svg{opacity:0}.tab:hover .tx svg,.tab.active .tx svg,.tab:focus-visible .tx svg{opacity:1}
+.tab .tx .dot{display:none;grid-area:1/1;width:8px;height:8px;border-radius:50%;background:var(--label-2)}
 .tab.dirty .tx .dot{display:block}.tab.dirty .tx svg{display:none}.tab.dirty:hover .tx .dot{display:none}.tab.dirty:hover .tx svg{display:block}
+.tabs-more{align-self:center;margin:0 6px;flex:none}
 .fb{display:inline-grid;place-items:center;min-width:16px;font:700 9px var(--mono);flex:none}.fb.dir{color:var(--accent)}
+/* breadcrumbs: folders > file, each a button that reveals it in the explorer */
+.crumbs{display:flex;align-items:center;gap:1px;height:26px;flex:none;padding:0 10px;overflow:hidden;white-space:nowrap;background:var(--bg-editor);color:var(--label-2);font-size:var(--fs-sm)}
+.crumb{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 5px;min-width:0;flex:0 1 auto;overflow:hidden;border:none;border-radius:var(--r-item);background:none;color:inherit;font:inherit;transition:background var(--t-fast),color var(--t-fast)}
+.crumb:hover{background:var(--fill-hover);color:var(--label)}.crumb.last{color:var(--label);flex:none}
+.cs{display:inline-grid;flex:none;color:var(--label-3)}
 .editor-host{flex:1;min-height:0;position:relative;display:flex;flex-direction:column}
 .cm-holder{flex:1;min-height:0;overflow:hidden}.cm-holder .cm-editor{height:100%}
-.empty-editor{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--fg-dim)}.empty-editor .logo{opacity:.35}.hint{font-size:12px}
-.preview{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--editor-bg)}.pv-bar{display:flex;gap:4px;padding:4px 6px;align-items:center;border-bottom:1px solid var(--border)}.pv-url{flex:1;font-family:var(--mono)}.pv-frame{flex:1;border:0;background:#fff}
+.empty-editor{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;background:var(--bg-editor)}
+.empty-fallback{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--label-2)}.empty-fallback .logo{opacity:.35}.hint{font-size:var(--fs-sm);color:var(--label-3)}
+/* preview tab */
+.preview{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg-editor)}
+.pv-bar{display:flex;gap:4px;align-items:center;flex:none;height:36px;padding:0 8px;background:var(--bg-side);box-shadow:inset 0 -1px 0 var(--sep)}
+.pv-url{flex:1;font-family:var(--mono);font-size:var(--fs-sm)}
+.pv-frame{flex:1;border:0;background:#fff} /* pages without a background of their own expect white */
+/* find and replace panel */
+.cm-editor .cm-panel.cm-search label{display:inline-flex;align-items:center;gap:4px;font-size:var(--fs-sm);color:var(--label-2)}
+.cm-editor .cm-panel.cm-search input.cm-textfield{height:var(--ctl-h-sm);font-size:var(--fs-sm)}
+.cm-editor .cm-panel.cm-search button:not([name=close]){height:var(--ctl-h-sm);padding:0 9px;border:none;border-radius:var(--r-ctl);background:var(--fill-ctl);box-shadow:inset 0 0 0 .5px var(--sep-strong);color:var(--label);font-size:var(--fs-sm);text-transform:none}
+.cm-editor .cm-panel.cm-search button:not([name=close]):hover{background:var(--fill-press)}
+.cm-editor .cm-panel.cm-search button[name=close]{background:none;border:none;color:var(--label-2);font-size:16px;border-radius:var(--r-item)}
+.cm-editor .cm-panel.cm-search button[name=close]:hover{background:var(--fill-hover);color:var(--label)}
+.cm-foldGutter .cm-gutterElement svg{display:block}
 /* debugger: gutter, execution line, hover */
 .cm-bp-gutter{width:16px;cursor:pointer}.cm-bp-gutter .cm-gutterElement{display:grid;place-items:center;padding:0}
 .cm-bp-gutter .cm-gutterElement:hover:not(:has(.cm-bp))::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--danger);opacity:.35}
 .cm-bp{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--danger);flex:none}
 .cm-bp.cond{border-radius:2px;transform:rotate(45deg) scale(.85)}.cm-bp.log{border-radius:2px;background:var(--warn)}
-.cm-bp.off{background:none;border:2px solid var(--fg-dim)}.cm-bp.unverified{background:none;border:2px solid var(--danger)}
+.cm-bp.off{background:none;border:2px solid var(--label-2)}.cm-bp.unverified{background:none;border:2px solid var(--danger)}
 .cm-exec-arrow{display:inline-block;width:0;height:0;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid var(--warn);grid-area:1/1}
 .cm-bp-gutter .cm-gutterElement>*{grid-area:1/1}
 .cm-exec-line{background:color-mix(in srgb,var(--warn) 22%,transparent)!important}

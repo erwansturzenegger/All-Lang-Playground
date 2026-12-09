@@ -107,6 +107,21 @@ const en = {
   'c.help.welcome': 'Welcome', 'c.help.docs': 'Documentation', 'c.help.issue': 'Report an Issue', 'c.help.licenses': 'Third-Party Licenses',
   'cat.app': 'Application', 'cat.file': 'File', 'cat.edit': 'Edit', 'cat.selection': 'Selection', 'cat.view': 'View', 'cat.go': 'Go', 'cat.run': 'Run',
   'cat.debug': 'Debug', 'cat.terminal': 'Terminal', 'cat.help': 'Help',
+  'tb.search': 'Search files and commands', 'tb.more': 'More', 'qp.files': 'Search files by name', 'qp.cmds': 'Type a command', 'qp.goLine': 'Go to line {n}', 'qp.lineHint': 'Type a line number', 'qp.noEditor': 'Open a file to go to a line',
+  'pn.workspace': 'Workspace', 'pn.more': 'More Actions', 'pn.emptyTitle': 'This workspace is empty', 'pn.emptyHint': 'Create a file or import a folder to get started.',
+  'pn.examples': 'Create example files', 'pn.exists': '"{name}" already exists in this folder.', 'pn.nameEmpty': 'Enter a name.',
+  'pn.maximize': 'Maximize Panel', 'pn.restore': 'Restore Panel Size', 'pn.hide': 'Hide Panel', 'pn.noTerm': 'No terminal open', 'pn.noTermHint': 'Open a terminal to run commands in your workspace.',
+  'pn.pickLang': 'Choose a language', 'pn.pickVersion': 'Choose a version of {name}', 'pn.termCore': 'Shell (core)', 'pn.default': 'default', 'pn.notInstalled': 'not installed', 'pn.detected': 'detected here',
+  'pn.langVersion': '{name} {version}', 'pn.sessions': 'Terminal sessions', 'pn.newTermWith': 'New terminal with a language', 'pn.noLangs': 'No language installed', 'pn.openFirst': 'Open a file first.',
+  'rc.currentFile': 'Current File', 'rc.workspace': 'Workspace', 'rc.browser': 'This Browser', 'rc.config': 'Run configuration', 'rc.pickTitle': 'Select a run configuration',
+  'rc.run': 'Run', 'rc.debug': 'Debug', 'rc.stop': 'Stop', 'rc.running': 'Running', 'rc.succeeded': 'Finished successfully', 'rc.failed': 'Failed', 'rc.exit': 'exit {n}',
+  'rc.debugging': 'Debugging', 'rc.paused': 'Paused at a breakpoint', 'rc.noFile': 'Open a file to run it', 'rc.noPath': 'The run configuration "{name}" has no file',
+  'rc.noCommand': 'The run configuration "{name}" has no command', 'rc.noDebug': 'This run configuration cannot be debugged', 'rc.runTip': 'Run "{name}"', 'rc.debugTip': 'Debug "{name}"',
+  'rc.sharedOff': 'Workspace configurations are unavailable', 'rc.saveTitle': 'Save as Run Configuration', 'rc.saveName': 'Name of the new run configuration', 'rc.save': 'Save',
+  'rc.nameTaken': 'A run configuration with this name already exists', 'rc.nameEmpty': 'Enter a name', 'rc.saved': 'Run configuration "{name}" saved',
+  'rc.autoLang': 'Detect Automatically', 'rc.pickLang': 'Language for this file', 'rc.pickVersion': 'Version of {name}', 'rc.defaultVersion': 'Default', 'rc.langSet': 'Language set to {name}',
+  'rc.noActiveFile': 'Open a file first',
+  'sb.wsOn': 'Connected', 'sb.wsWait': 'Connecting…', 'sb.wsOff': 'Offline', 'sb.spaces': 'Spaces: {n}', 'sb.indentTitle': 'Select indentation', 'sb.encTitle': 'File encoding', 'sb.eolTitle': 'Line endings', 'sb.notif': 'Notifications', 'sb.notifNew': 'Notifications (new errors)', 'tab.list': 'All open tabs', 'tab.breadcrumb': 'File path',
 } as const;
 export type Key = keyof typeof en;
 export type Lang = 'en' | 'fr';

@@ -1,8 +1,0 @@
-/* Legacy run bar: removed when run configurations replace it. */
-/* runbar */
-.runbar{display:flex;gap:6px;align-items:center;padding:4px 8px;background:var(--panel);border-bottom:1px solid var(--border);flex:none}
-.rb-lang{max-width:230px;min-width:130px}.rb-lang.warn{border-color:var(--warn);color:var(--warn)}.rb-cmd{flex:1;font-family:var(--mono)}.rb-mem{width:70px}
-.rb-run{display:inline-flex;align-items:center;gap:4px}.runbar button{display:inline-flex;align-items:center;gap:4px}
-/* version select */
-.rb-ver{width:92px;flex:none}.rb-ver.warn{border-color:var(--warn);color:var(--warn)}.rb-src{font-size:11px;white-space:nowrap;flex:none}.rb-pin{flex:none;white-space:nowrap}.rb-inst{flex:none;white-space:nowrap}
-.rb-dbg svg{vertical-align:-2px}

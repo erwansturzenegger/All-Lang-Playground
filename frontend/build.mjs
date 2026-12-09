@@ -51,7 +51,11 @@ writeLicenses();
 const res = await esbuild.build(opts);
 const outs = res.metafile.outputs; const rel = (k) => k.split('server/web')[1] ?? '/' + k.replace(/^.*?_\/assets/, '_/assets');
 let js, css;
-for (const [k, o] of Object.entries(outs)) { if (o.entryPoint && o.entryPoint.endsWith('src/main.ts')) js = k; if (k.endsWith('.css')) css = k; }
+// the app stylesheet is the entry's cssBundle (lazy chunks that import CSS get their own .css files)
+for (const [k, o] of Object.entries(outs)) if (o.entryPoint && o.entryPoint.endsWith('src/main.ts')) { js = k; css = o.cssBundle; }
+// a .css imported from a non-entry chunk is never linked: import startup CSS from main.ts, lazy CSS as .xcss
+const strayCss = Object.keys(outs).filter((k) => k.endsWith('.css') && k !== css);
+if (strayCss.length) { console.error('CSS outside the app stylesheet (never loaded): ' + strayCss.join(', ')); process.exit(1); }
 const url = (k) => '/_/assets/' + k.split('/').pop();
 writeFileSync(out + '/index.html', `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

@@ -1,19 +1,19 @@
-import { EditorState, Compartment, Text, type Extension } from '@codemirror/state';
+import { EditorState, Compartment, Text, Prec, type Extension, type StateEffect } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightSpecialChars } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { indentOnInput, bracketMatching, foldGutter, foldKeymap, syntaxHighlighting, HighlightStyle, indentUnit } from '@codemirror/language';
-import { closeBrackets, closeBracketsKeymap, autocompletion, completionKeymap, completeAnyWord } from '@codemirror/autocomplete';
-import { searchKeymap, highlightSelectionMatches } from '@codemirror/search';
-import { Prec } from '@codemirror/state';
 import { tags as t } from '@lezer/highlight';
 import { api, ApiError, errText } from './api';
 import { t as tr } from './i18n';
-import { h, icon, basename, debounce, store, toast, contextMenu, fileBadge } from './util';
+import { h, icon, basename, debounce, store, toast, fileBadge } from './util';
 import { loadLanguage, langLabel } from './languages';
 import { createPreview, type Preview } from './panels/preview';
 import { debugExtensions, filePath, syncView, setViewGetter, renameBreakpoints } from './breakpoints';
+import { prefs, onPref } from './prefs';
+import { runCommand, commandLabel } from './commands';
+import { pushRecent } from './recent';
 
-export interface Tab { id: string; kind: 'file' | 'preview'; path: string; title: string; dirty: boolean; state?: EditorState; saved?: Text; preview?: Preview; lang: Compartment; pc?: Compartment; wrap?: boolean }
+export interface Tab { id: string; kind: 'file' | 'preview'; path: string; title: string; dirty: boolean; state?: EditorState; saved?: Text; preview?: Preview; lang: Compartment; pc?: Compartment }
 type Cb = () => void;
 const cbs: Record<'tabs' | 'active' | 'cursor' | 'saved', Cb[]> = { tabs: [], active: [], cursor: [], saved: [] };
 export const onEditor = (e: keyof typeof cbs, f: Cb) => { cbs[e].push(f); };
@@ -21,7 +21,6 @@ const fire = (e: keyof typeof cbs) => cbs[e].forEach((f) => f());
 
 export const tabs: Tab[] = [];
 export let active: Tab | null = null;
-export const autosave = { on: store.get('autosave', false) };
 
 const hl = HighlightStyle.define([
   { tag: [t.keyword, t.modifier, t.operatorKeyword, t.controlKeyword], color: 'var(--syn-kw)' },
@@ -38,49 +37,65 @@ const hl = HighlightStyle.define([
   { tag: t.emphasis, fontStyle: 'italic' }, { tag: t.strong, fontWeight: '700' },
   { tag: t.invalid, color: 'var(--danger)' },
 ]);
-// Cursor, selection and current line: see the .cm-* rules of styles.css (they need !important / animations).
+// Cursor, selection and current line: see the .cm-* rules of styles/editor.css (they need !important / animations).
 const theme = EditorView.theme({
-  '&': { height: '100%', color: 'var(--fg)', backgroundColor: 'var(--editor-bg)' },
+  '&': { height: '100%', color: 'var(--label)', backgroundColor: 'var(--bg-editor)' },
   '.cm-content': { caretColor: 'transparent', fontFamily: 'var(--mono)', padding: '6px 0 40vh' },
   '.cm-scroller': { fontFamily: 'var(--mono)', lineHeight: 'var(--editor-lh, 1.6)', fontSize: 'var(--editor-fs, 14px)' },
-  '.cm-gutters': { backgroundColor: 'var(--editor-bg)', color: 'var(--gutter-fg)', border: 'none' },
+  '.cm-gutters': { backgroundColor: 'var(--bg-editor)', color: 'var(--gutter-fg)', border: 'none' },
   '.cm-lineNumbers .cm-gutterElement': { padding: '0 10px 0 14px', minWidth: '44px' },
   '.cm-selectionMatch': { backgroundColor: 'var(--match)', borderRadius: '2px' },
   '&.cm-focused .cm-matchingBracket': { backgroundColor: 'var(--bracket)', outline: '1px solid var(--bracket-bd)', borderRadius: '2px', color: 'inherit' },
   '&.cm-focused .cm-nonmatchingBracket': { backgroundColor: 'transparent', outline: '1px solid var(--danger)' },
-  '.cm-tooltip': { backgroundColor: 'var(--panel)', border: '1px solid var(--border)', color: 'var(--fg)', borderRadius: '8px', boxShadow: 'var(--shadow-md)', overflow: 'hidden' },
-  '.cm-panels': { backgroundColor: 'var(--panel)', color: 'var(--fg)', borderColor: 'var(--border)' },
+  '.cm-tooltip': { backgroundColor: 'var(--bg-raised)', border: 'none', color: 'var(--label)', borderRadius: 'var(--r-menu)', boxShadow: 'var(--shadow-pop)', overflow: 'hidden' },
+  '.cm-panels': { backgroundColor: 'var(--bg-side)', color: 'var(--label)', borderColor: 'var(--sep)' },
   '.cm-searchMatch': { backgroundColor: 'var(--match)', outline: '1px solid var(--match-bd)', borderRadius: '2px' }, '.cm-searchMatch-selected': { backgroundColor: 'var(--accent-soft)' },
   '.cm-panel input, .cm-panel button': { font: 'inherit' },
   '.cm-panel.cm-search': { padding: '6px 10px', display: 'flex', flexWrap: 'wrap', gap: '4px', alignItems: 'center' },
-  '.cm-foldPlaceholder': { backgroundColor: 'var(--hover)', border: '1px solid var(--border)', color: 'var(--fg-dim)', borderRadius: '4px', padding: '0 6px', margin: '0 2px' },
-  '.cm-foldGutter .cm-gutterElement': { color: 'var(--fg-dim)', opacity: '0', transition: 'opacity .15s', cursor: 'pointer' },
+  '.cm-foldPlaceholder': { backgroundColor: 'var(--fill-hover)', border: '1px solid var(--sep-strong)', color: 'var(--label-2)', borderRadius: '4px', padding: '0 6px', margin: '0 2px' },
+  '.cm-foldGutter .cm-gutterElement': { color: 'var(--label-3)', opacity: '0', transition: 'opacity .15s', cursor: 'pointer', display: 'grid', placeItems: 'center' },
   '.cm-gutters:hover .cm-foldGutter .cm-gutterElement': { opacity: '1' },
 });
-/** Actions owned by other modules (run, debug, format, palette), used by the editor context menu. */
-export const editorActions: Partial<Record<'run' | 'debug' | 'format' | 'palette' | 'toggleBp', () => void>> = {};
-export const wrapComp = new Compartment();
-export const wrapPref = { on: store.get('wrap', false) };
-const anyWord = EditorState.languageData.of(() => [{ autocomplete: completeAnyWord }]);
 
-let view: EditorView; let host: HTMLElement; let tabBar: HTMLElement; let holder: HTMLElement; let empty: HTMLElement;
-const sched = debounce(() => { if (autosave.on && active?.dirty) void save(active); }, 1000);
+// Preferences that live in the editor state, reconfigured for every open file when they change.
+const settingsComp = new Compartment();
+const settings = (): Extension => [prefs.wordWrap ? EditorView.lineWrapping : [], EditorState.tabSize.of(prefs.tabSize), indentUnit.of(' '.repeat(prefs.tabSize))];
+
+// Completion, search and closing brackets arrive in a separate chunk (see editor-extras.ts). Until then Mod+F and
+// Ctrl+Space fetch it on demand and run once it is there.
+type Extras = typeof import('./editor-extras');
+const lazyComp = new Compartment();
+let extras: Extras | null = null; let extrasLoad: Promise<Extras> | null = null;
+export function loadExtras(): Promise<Extras> {
+  return extrasLoad ??= import('./editor-extras').then((m) => { extras = m; reconfigureAll(lazyComp.reconfigure(m.extras)); return m; }).catch((e) => { extrasLoad = null; throw e; });
+}
+const later = (f: (m: Extras) => (v: EditorView) => unknown) => (v: EditorView) => { void loadExtras().then((m) => f(m)(v), () => undefined); return true; };
+const early = keymap.of([
+  { key: 'Mod-f', run: later((m) => m.find), preventDefault: true }, { key: 'Mod-h', run: later((m) => m.replace), preventDefault: true },
+  { key: 'Ctrl-Space', run: later((m) => m.startCompletion), preventDefault: true }, { key: 'Mod-d', run: later((m) => m.selectNextOccurrence), preventDefault: true },
+  { key: 'Mod-Shift-l', run: later((m) => m.selectSelectionMatches), preventDefault: true },
+]);
+/** Applies a reconfiguration to the open editor and to the stashed state of every other tab. */
+function reconfigureAll(eff: StateEffect<unknown>): void {
+  for (const x of tabs) if (x.kind === 'file' && x.state) { if (x === active) view.dispatch({ effects: eff }); else x.state = x.state.update({ effects: eff }).state; }
+}
+
+let view: EditorView; let host: HTMLElement; let tabsWrap: HTMLElement; let tabsEl: HTMLElement; let moreBtn: HTMLButtonElement; let crumbs: HTMLElement; let holder: HTMLElement; let empty: HTMLElement;
+const sched = debounce(() => { if (prefs.autoSave && active?.dirty) void save(active); }, 1000);
 
 function extensions(lang: Compartment, pc: Compartment, path: string): Extension[] {
   return [
     pc.of(filePath.of(path)), debugExtensions, lineNumbers(), highlightActiveLineGutter(), highlightSpecialChars(), history(),
-    foldGutter({ openText: '⌄', closedText: '›' }), drawSelection({ cursorBlinkRate: 1100 }), dropCursor(),
-    EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(hl), bracketMatching(), closeBrackets(),
-    autocompletion({ activateOnTyping: true, icons: true, maxRenderedOptions: 80, defaultKeymap: true, closeOnBlur: true }),
-    wrapComp.of(wrapPref.on ? EditorView.lineWrapping : []),
+    foldGutter({ markerDOM: (open) => { const i = icon('chev', 12); if (open) i.style.transform = 'rotate(90deg)'; return i as unknown as HTMLElement; } }),
+    drawSelection({ cursorBlinkRate: 1100 }), dropCursor(),
+    EditorState.allowMultipleSelections.of(true), indentOnInput(), syntaxHighlighting(hl), bracketMatching(),
+    lazyComp.of(extras ? extras.extras : early), settingsComp.of(settings()),
     Prec.low(EditorView.domEventHandlers({ contextmenu: (e, v) => { openMenu(e, v); return true; } })),
-    rectangularSelection(), crosshairCursor(), highlightActiveLine(), highlightSelectionMatches(), indentUnit.of('  '),
-    keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...searchKeymap, ...historyKeymap, ...foldKeymap, ...completionKeymap, indentWithTab,
-      { key: 'Mod-s', preventDefault: true, run: () => { if (active) void save(active); return true; } },
-      { key: 'Alt-z', preventDefault: true, run: () => { setWrap(!wrapPref.on); return true; } },
-      { key: 'Mod-=', preventDefault: true, run: () => { zoomEditor(1); return true; } }, { key: 'Mod-+', preventDefault: true, run: () => { zoomEditor(1); return true; } },
-      { key: 'Mod--', preventDefault: true, run: () => { zoomEditor(-1); return true; } }, { key: 'Mod-0', preventDefault: true, run: () => { zoomEditor(0); return true; } }]),
-    lang.of(anyWord), theme,
+    rectangularSelection(), crosshairCursor(), highlightActiveLine(),
+    keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab,
+      { key: 'Mod-=', preventDefault: true, run: () => runCommand('view.zoomIn') }, { key: 'Mod-+', preventDefault: true, run: () => runCommand('view.zoomIn') },
+      { key: 'Mod--', preventDefault: true, run: () => runCommand('view.zoomOut') }, { key: 'Mod-0', preventDefault: true, run: () => runCommand('view.zoomReset') }]),
+    lang.of([]), theme,
     EditorView.updateListener.of((u) => {
       if (u.docChanged && active?.kind === 'file') {
         const d = !u.state.doc.eq(active.saved!); if (d !== active.dirty) { active.dirty = d; renderTabs(); }
@@ -92,19 +107,32 @@ function extensions(lang: Compartment, pc: Compartment, path: string): Extension
 }
 
 export function mountEditor(root: HTMLElement): void {
-  tabBar = h('div', { class: 'tabs', role: 'tablist' });
-  holder = h('div', { class: 'cm-holder' });
-  empty = h('div', { class: 'empty-editor' }, h('div', { class: 'logo' }, icon('term', 40)), h('div', null, tr('editor.empty')),
-    h('div', { class: 'hint' }, tr('editor.hint')));
+  tabsEl = h('div', { class: 'tabs', role: 'tablist' });
+  moreBtn = h('button', { class: 'icon-btn sm tabs-more hidden', type: 'button', title: tr('tab.list'), 'aria-label': tr('tab.list'), 'aria-haspopup': 'menu',
+    onClick: () => void import('./editor-ui').then((m) => m.tabsMenu(moreBtn)) }, icon('chevdown', 14));
+  tabsWrap = h('div', { class: 'tabs-bar' }, tabsEl, moreBtn);
+  crumbs = h('nav', { class: 'crumbs hidden', 'aria-label': tr('tab.breadcrumb') });
+  holder = h('div', { class: 'cm-holder', style: 'display:none' });
+  empty = h('div', { class: 'empty-editor' });
   host = h('div', { class: 'editor-host' }, holder, empty);
-  root.append(tabBar, host);
-  applyFs(store.get('editorFs', FS_DEF));
+  root.append(tabsWrap, crumbs, host);
   view = new EditorView({ parent: holder, state: EditorState.create({ doc: '', extensions: [] }) });
   setViewGetter(() => active?.kind === 'file' ? view : null);
-  tabBar.addEventListener('dblclick', (e) => { if (e.target === tabBar) { /* noop */ } });
+  // the accent line of the active tab shows where the keyboard is
+  host.addEventListener('focusin', () => tabsWrap.classList.add('focus'));
+  host.addEventListener('focusout', (e) => { if (!host.contains(e.relatedTarget as Node | null)) tabsWrap.classList.remove('focus'); });
+  tabsEl.addEventListener('wheel', (e) => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { tabsEl.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
   window.addEventListener('beforeunload', (e) => { if (tabs.some((x) => x.dirty)) { e.preventDefault(); } });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && autosave.on) for (const x of tabs) if (x.dirty) void save(x); else void 0; });
-  renderTabs();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && prefs.autoSave) void saveAll(); });
+  onPref((k) => {
+    if (k === 'wordWrap' || k === 'tabSize') reconfigureAll(settingsComp.reconfigure(settings()));
+    else if (k === 'editorFontSize' || k === 'editorLineHeight') view.requestMeasure();
+    else if (k === 'autoSave' && prefs.autoSave) void saveAll();
+  });
+  renderTabs(); if (!prefs.restoreTabs) showEmpty();
+}
+function showEmpty(): void {
+  void import('./welcome').then((m) => { m.renderWelcome(empty); if (!empty.firstChild) empty.append(h('div', { class: 'empty-fallback' }, h('div', { class: 'logo' }, icon('term', 40)), h('div', null, tr('editor.empty')), h('div', { class: 'hint' }, tr('editor.hint')))); });
 }
 function openMenu(e: MouseEvent, v: EditorView): void {
   if (e.defaultPrevented || (e.target as Element).closest('.cm-gutters')) return;
@@ -113,19 +141,7 @@ function openMenu(e: MouseEvent, v: EditorView): void {
   const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
   if (pos != null && !v.state.selection.ranges.some((r) => pos >= r.from && pos <= r.to)) v.dispatch({ selection: { anchor: pos } });
   v.focus();
-  void import('./editor-menu').then((m) => m.editorMenu(v, e.clientX, e.clientY, active?.kind === 'file' ? active.path : ''));
-}
-const FS_DEF = 14;
-const applyFs = (n: number) => document.documentElement.style.setProperty('--editor-fs', n + 'px');
-/** Editor font size: +1 / -1 step, 0 resets (remembered). */
-export function zoomEditor(d: number): void {
-  const n = d === 0 ? FS_DEF : Math.min(32, Math.max(9, store.get('editorFs', FS_DEF) + d));
-  store.set('editorFs', n); applyFs(n); view?.requestMeasure();
-}
-/** Word wrap for every open editor (remembered). */
-export function setWrap(on: boolean): void {
-  wrapPref.on = on; store.set('wrap', on); const eff = wrapComp.reconfigure(on ? EditorView.lineWrapping : []);
-  for (const x of tabs) if (x.kind === 'file') { if (x === active) view.dispatch({ effects: eff }); else x.state = x.state!.update({ effects: eff }).state; }
+  void import('./editor-menu').then((m) => m.editorMenu(v, e.clientX, e.clientY));
 }
 export const focusEditor = () => { if (active?.kind === 'file') view.focus(); };
 export const getView = () => view;
@@ -147,11 +163,12 @@ function activate(tab: Tab | null): void {
   empty.style.display = tab ? 'none' : '';
   for (const x of tabs) x.preview?.el.classList.toggle('hidden', x !== tab);
   if (tab?.kind === 'file') { view.setState(tab.state!); syncView(view); view.focus(); view.requestMeasure(); }
+  else if (!tab) showEmpty();
   renderTabs(); persist(); fire('active'); fire('cursor');
 }
 export function activateTab(id: string): void { const t0 = tabs.find((x) => x.id === id); if (t0 && t0 !== active) activate(t0); }
 
-export async function openFile(path: string, line?: number, col?: number): Promise<void> {
+async function open(path: string, line: number | undefined, col: number | undefined, user: boolean): Promise<void> {
   let tab = tabs.find((x) => x.kind === 'file' && x.path === path);
   if (!tab) {
     let text: string;
@@ -159,16 +176,18 @@ export async function openFile(path: string, line?: number, col?: number): Promi
     if (text.includes('\0')) { toast(tr('err.binary'), 'err'); return; }
     const lang = new Compartment(), pc = new Compartment(); const state = EditorState.create({ doc: text, extensions: extensions(lang, pc, path) });
     tab = { id: 'f:' + path, kind: 'file', path, title: basename(path), dirty: false, state, saved: state.doc, lang, pc };
-    tabs.push(tab); fire('tabs');
+    tabs.push(tab); fire('tabs'); void loadExtras().catch(() => undefined);
     void loadLanguage(path).then((ext) => {
       if (!ext || !tabs.includes(tab!)) return;
       const eff = tab!.lang.reconfigure(ext);
       if (active === tab) view.dispatch({ effects: eff }); else tab!.state = tab!.state!.update({ effects: eff }).state;
     });
   }
+  if (user) pushRecent(path);
   if (active !== tab) activate(tab);
   if (line) { const d = view.state.doc; const ln = d.line(Math.min(Math.max(line, 1), d.lines)); view.dispatch({ selection: { anchor: ln.from + Math.min(Math.max((col ?? 1) - 1, 0), ln.length) }, effects: EditorView.scrollIntoView(ln.from, { y: 'center' }) }); view.focus(); }
 }
+export const openFile = (path: string, line?: number, col?: number): Promise<void> => open(path, line, col, true);
 export function openPreview(url: string): void {
   let tab = tabs.find((x) => x.kind === 'preview');
   if (!tab) {
@@ -195,16 +214,16 @@ export async function saveUnder(roots: string[]): Promise<boolean> {
 }
 /**
  * Reloads an open file from disk. Only the changed range is replaced, so the cursor stays put and
- * Ctrl+Z undoes the change. Returns 'conflict' when the tab has unsaved edits (left untouched).
+ * Ctrl+Z undoes the change. Returns 'conflict' when the tab has unsaved edits (left untouched), unless `force` discards them.
  */
-export async function reloadFromDisk(path: string): Promise<'same' | 'reloaded' | 'conflict' | 'closed'> {
+export async function reloadFromDisk(path: string, force = false): Promise<'same' | 'reloaded' | 'conflict' | 'closed'> {
   const tab = tabs.find((x) => x.kind === 'file' && x.path === path); if (!tab) return 'closed';
   let text: string; try { text = (await api.read(path)).replace(/\r\n?/g, '\n'); } catch { return 'same'; }
   if (!tabs.includes(tab) || text.includes('\0')) return tabs.includes(tab) ? 'same' : 'closed';
   // equal to the last save: our own write; otherwise an outside change that would overwrite unsaved edits
-  if (tab.dirty) return text === tab.saved!.toString() ? 'same' : 'conflict';
+  if (tab.dirty && !force) return text === tab.saved!.toString() ? 'same' : 'conflict';
   const cur = tab === active ? view.state.doc : tab.state!.doc; const old = cur.toString();
-  if (old === text) return 'same';
+  if (old === text) { tab.saved = cur; if (tab.dirty) { tab.dirty = false; renderTabs(); } return 'same'; }
   let a = 0; const max = Math.min(old.length, text.length); while (a < max && old.charCodeAt(a) === text.charCodeAt(a)) a++;
   let b = 0; while (b < max - a && old.charCodeAt(old.length - 1 - b) === text.charCodeAt(text.length - 1 - b)) b++;
   const changes = { from: a, to: old.length - b, insert: text.slice(a, text.length - b) };
@@ -213,16 +232,22 @@ export async function reloadFromDisk(path: string): Promise<'same' | 'reloaded' 
   tab.dirty = false; renderTabs(); return 'reloaded';
 }
 
-export async function closeTab(tab: Tab, force = false): Promise<void> {
+/** Closes a tab (asking first when it has unsaved edits). Resolves to false when the user cancelled. */
+export async function closeTab(tab: Tab, force = false): Promise<boolean> {
   if (tab.dirty && !force) {
     const { confirmDlg } = await import('./util');
-    if (!await confirmDlg(tr('confirm.unsaved', { name: tab.title }), tr('common.close'), true)) return;
+    if (!await confirmDlg(tr('confirm.unsaved', { name: tab.title }), tr('common.close'), true)) return false;
   }
-  const i = tabs.indexOf(tab); if (i < 0) return;
+  const i = tabs.indexOf(tab); if (i < 0) return true;
   tabs.splice(i, 1); tab.preview?.dispose(); tab.preview?.el.remove();
   if (active === tab) { active = null; activate(tabs[Math.min(i, tabs.length - 1)] ?? null); } else { renderTabs(); persist(); }
-  fire('tabs');
+  fire('tabs'); return true;
 }
+/** Closes the tabs one after the other; stops when the user cancels one. */
+export async function closeTabs(list: Tab[]): Promise<void> { for (const x of list) if (tabs.includes(x) && !await closeTab(x)) return; }
+export const closeOthers = (keep: Tab | null = active) => closeTabs(tabs.filter((x) => x !== keep));
+export const closeAll = () => closeTabs([...tabs]);
+export const closeRight = (tab: Tab) => closeTabs(tabs.slice(tabs.indexOf(tab) + 1));
 export function closeActive(): void { if (active) void closeTab(active); }
 export function closePath(path: string): void { for (const x of [...tabs]) if (x.kind === 'file' && (x.path === path || x.path.startsWith(path + '/'))) void closeTab(x, true); }
 export function renamePath(from: string, to: string): void {
@@ -235,35 +260,49 @@ export function renamePath(from: string, to: string): void {
   renderTabs(); persist(); fire('active');
 }
 export function nextTab(d: number): void { if (tabs.length) activate(tabs[(tabs.indexOf(active!) + d + tabs.length) % tabs.length]); }
-export function setAutosave(v: boolean): void { autosave.on = v; store.set('autosave', v); renderTabs(); if (v) void saveAll(); }
 
 export async function restoreTabs(): Promise<void> {
   const s = store.get<{ paths: string[]; active: string | null }>('tabs', { paths: [], active: null });
-  for (const p of s.paths) await openFile(p);
+  for (const p of s.paths) await open(p, undefined, undefined, false);
   if (s.active) { const t0 = tabs.find((x) => x.path === s.active); if (t0) activate(t0); }
+  if (!tabs.length) showEmpty();
 }
 
 let dragId = '';
+function renderCrumbs(): void {
+  const p = active?.kind === 'file' ? active.path : '';
+  crumbs.classList.toggle('hidden', !p); if (!p) { crumbs.replaceChildren(); return; }
+  const parts = p.split('/'); let acc = ''; const nodes: Node[] = [];
+  parts.forEach((seg, i) => {
+    acc = acc ? acc + '/' + seg : seg; const at = acc, last = i === parts.length - 1;
+    if (i) nodes.push(h('span', { class: 'cs' }, icon('chev', 10)));
+    nodes.push(h('button', { class: 'crumb' + (last ? ' last' : ''), type: 'button', title: commandLabel('go.reveal'), onClick: () => runCommand('go.reveal', at) }, last ? fileBadge(seg) : null, seg));
+  });
+  crumbs.replaceChildren(...nodes);
+}
 function renderTabs(): void {
-  tabBar.replaceChildren(...tabs.map((tb) => {
-    const el = h('div', { class: 'tab' + (tb === active ? ' active' : '') + (tb.dirty ? ' dirty' : ''), role: 'tab', 'aria-selected': tb === active ? 'true' : 'false', draggable: 'true', tabindex: '0', title: tb.path || tr('preview.title'),
+  const sl = tabsEl.scrollLeft;
+  tabsEl.replaceChildren(...tabs.map((tb) => {
+    const close = h('button', { class: 'tx', type: 'button', 'aria-label': tr('common.close'), title: tr('common.close'), tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); void closeTab(tb); } }, h('span', { class: 'dot' }), icon('x', 12));
+    return h('div', { class: 'tab' + (tb === active ? ' active' : '') + (tb.dirty ? ' dirty' : ''), role: 'tab', 'aria-selected': tb === active ? 'true' : 'false', draggable: 'true', tabindex: '0', title: tb.path || tr('preview.title'),
       onClick: () => activate(tb),
-      onKeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') activate(tb); },
+      onKeydown: (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(tb); }
+        else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); (tabsEl.children[tabs.indexOf(tb) + (e.key === 'ArrowRight' ? 1 : -1)] as HTMLElement | undefined)?.focus(); }
+      },
       onAuxclick: (e: MouseEvent) => { if (e.button === 1) { e.preventDefault(); void closeTab(tb); } },
       onMousedown: (e: MouseEvent) => { if (e.button === 1) e.preventDefault(); },
-      onContextmenu: (e: MouseEvent) => { e.preventDefault(); contextMenu(e.clientX, e.clientY, [
-        { label: tr('common.close'), run: () => void closeTab(tb) },
-        { label: tr('tab.closeOthers'), run: () => { for (const o of tabs.filter((x) => x !== tb)) void closeTab(o); } },
-        { label: tr('tab.closeAll'), run: () => { for (const o of [...tabs]) void closeTab(o); } }]); },
+      onContextmenu: (e: MouseEvent) => { e.preventDefault(); const { clientX: x, clientY: y } = e; void import('./editor-ui').then((m) => m.tabMenu(tb, x, y)); },
       onDragstart: (e: DragEvent) => { dragId = tb.id; e.dataTransfer?.setData('text/x-tab', tb.id); },
       onDragover: (e: DragEvent) => { if (dragId) e.preventDefault(); },
       onDrop: (e: DragEvent) => { if (!dragId || dragId === tb.id) return; e.preventDefault(); const from = tabs.findIndex((x) => x.id === dragId), to = tabs.indexOf(tb);
         const [m] = tabs.splice(from, 1); tabs.splice(to, 0, m); dragId = ''; renderTabs(); persist(); },
       onDragend: () => { dragId = ''; },
-    }, tb.kind === 'file' ? fileBadge(tb.title) : icon('globe', 13), h('span', { class: 'tt' }, tb.title),
-      h('button', { class: 'tx', 'aria-label': tr('common.close'), tabindex: '-1', onClick: (e: Event) => { e.stopPropagation(); void closeTab(tb); } }, h('span', { class: 'dot' }), icon('x', 12)));
-    return el;
+    }, tb.kind === 'file' ? fileBadge(tb.title) : icon('globe', 13), h('span', { class: 'tt' }, tb.title), close);
   }));
-  tabBar.querySelector('.tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  fire('tabs');
+  moreBtn.classList.toggle('hidden', !tabs.length);
+  // keep the active tab in view without scrolling any ancestor
+  tabsEl.scrollLeft = sl; const a = tabsEl.querySelector<HTMLElement>('.tab.active');
+  if (a) { const l = a.offsetLeft, r = l + a.offsetWidth; if (l < tabsEl.scrollLeft) tabsEl.scrollLeft = l; else if (r > tabsEl.scrollLeft + tabsEl.clientWidth) tabsEl.scrollLeft = r - tabsEl.clientWidth; }
+  renderCrumbs(); fire('tabs');
 }

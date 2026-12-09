@@ -1,4 +1,5 @@
 import { t, lang } from './i18n';
+import { recordNote } from './notifications';
 
 type Child = Node | string | null | undefined | false;
 type Props = { [k: string]: unknown };
@@ -97,19 +98,36 @@ export function fileBadge(name: string): HTMLElement {
   return h('span', { class: 'fb', style: `color:${c}` }, t || '·');
 }
 
-export function toast(msg: string, kind: 'info' | 'ok' | 'err' = 'info', ms = 3500): void {
-  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
-  const t = h('div', { class: 'toast ' + kind }, msg); box.append(t);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, ms);
+const TOAST_ICON = { info: 'info', ok: 'okc', err: 'error' } as const;
+/** Shows a toast element in the stack (bottom right): slides in, pauses its timer on hover, slides out. Returns its dismiss function. */
+function showToast(kind: 'info' | 'ok' | 'err', body: Node[], ms: number): { el: HTMLElement; dismiss(): void } {
+  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.append(box); }
+  const el = h('div', { class: 'toast material ' + kind, role: kind === 'err' ? 'alert' : 'status' }, h('span', { class: 'ti' }, icon(TOAST_ICON[kind], 18)), h('div', { class: 'tb' }, body));
+  while (box.children.length >= 4) box.firstElementChild?.remove();
+  box.append(el);
+  let left = ms, from = 0, timer = 0;
+  const dismiss = () => { clearTimeout(timer); if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 120); };
+  const start = () => { if (ms <= 0) return; from = Date.now(); timer = window.setTimeout(dismiss, left); };
+  const stop = () => { clearTimeout(timer); left -= Date.now() - from; };
+  el.addEventListener('mouseenter', stop); el.addEventListener('mouseleave', start); el.addEventListener('focusin', stop); el.addEventListener('focusout', start);
+  start(); return { el, dismiss };
+}
+/** Toast with an optional action button; every toast is also kept in the notification history. */
+export function toast(msg: string, kind: 'info' | 'ok' | 'err' = 'info', ms = 3500, action?: { label: string; run: () => void }): void {
+  recordNote(kind, msg);
+  const { el, dismiss } = showToast(kind, [h('div', { class: 'tm' }, msg)], action ? Math.max(ms, 6000) : ms);
+  if (action) el.querySelector('.tb')!.append(h('button', { class: 'btn sm quiet', type: 'button', onClick: () => { dismiss(); action.run(); } }, action.label));
 }
 
 /** Dialogs live in dialog.ts (native <dialog>); re-exported here for existing callers. */
 export { confirmDlg, promptDlg, alertDlg, openDialog } from './dialog';
 
-export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean; sub?: MenuItem[] }
+/** `id` = command id: label, shortcut, enabled and checked state come from the registry unless set explicitly. */
+export interface MenuItem { label: string; run: () => void; danger?: boolean; sep?: boolean; hint?: string; disabled?: boolean; checked?: boolean; sub?: MenuItem[]; id?: string; icon?: string }
 export const SEP: MenuItem = { label: '', sep: true, run: () => undefined };
-/** Context menu; items with `sub` open a nested menu. The implementation is loaded on first use. */
-export function contextMenu(x: number, y: number, items: MenuItem[]): void { void import('./menu').then((m) => m.openMenu(x, y, items)); }
+export interface MenuOpts { anchor?: DOMRect; showKeys?: boolean; onClose?: () => void; onNavigate?: (dir: -1 | 1) => void }
+/** Context menu (no shortcuts shown, per HIG); items with `sub` open a nested menu. The implementation is loaded on first use. */
+export function contextMenu(x: number, y: number, items: MenuItem[], opts?: MenuOpts): void { void import('./menu').then((m) => m.openMenu(x, y, items, opts)); }
 /** Make a splitter: drags and calls onMove(delta from start). */
 export function dragger(el: HTMLElement, onStart: () => number, onMove: (start: number, dx: number, dy: number) => void, onEnd?: () => void): void {
   el.addEventListener('pointerdown', (e) => {
@@ -127,7 +145,6 @@ export const store = {
 export const visible = () => document.visibilityState === 'visible';
 
 export function progressToast(msg: string): { set(msg: string, pct: number): void; close(delay?: number): void } {
-  let box = document.getElementById('toasts'); if (!box) { box = h('div', { id: 'toasts', role: 'status', 'aria-live': 'polite' }); document.body.append(box); }
-  const bar = h('i'); const txt = h('div', null, msg); const t = h('div', { class: 'toast' }, txt, h('div', { class: 'gauge' }, bar)); box.append(t);
-  return { set(m, p) { txt.textContent = m; bar.style.width = Math.round(p * 100) + '%'; }, close(d = 1200) { setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, d); } };
+  const bar = h('i'); const txt = h('div', { class: 'tm' }, msg); const { dismiss } = showToast('info', [txt, h('div', { class: 'gauge' }, bar)], 0);
+  return { set(m, p) { txt.textContent = m; bar.style.width = Math.round(p * 100) + '%'; }, close(d = 1200) { recordNote('info', txt.textContent ?? msg); setTimeout(dismiss, d); } };
 }

@@ -146,6 +146,9 @@ export function installShortcuts(): void {
     const fn = /^F\d{1,2}$/.test(e.key);
     if (!fn && !e.ctrlKey && !e.metaKey && !e.altKey) return;
     const chord = eventChord(e);
-    for (const c of lookup(chord)) if (runCommand(c.id)) { e.preventDefault(); e.stopPropagation(); return; }
+    const cs = lookup(chord);
+    for (const c of cs) if (runCommand(c.id)) { e.preventDefault(); e.stopPropagation(); return; }
+    // a function key owned by a command never falls through to the browser (F5 would reload the IDE)
+    if (fn && cs.length) e.preventDefault();
   }, true);
 }

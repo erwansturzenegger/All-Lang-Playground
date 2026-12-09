@@ -8,6 +8,8 @@ import './styles/bottom.css';
 import './styles/statusbar.css';
 import './styles/palette.css';
 import './styles/toasts.css';
+import './styles/titlebar.css';
+import './styles/run.css';
 import { api } from './api';
 import { startLive, emit } from './state';
 import { h, icon, store, dragger } from './util';

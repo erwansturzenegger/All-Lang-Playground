@@ -51,6 +51,16 @@ const langs = { get length() { return langsList().length; } };
 // sample detection: [versionFile source, version] per language
 const VSRC = { js: ['.nvmrc', '22'], java: ['alllang.json', '17'], python: ['default', null], go: ['default', null] };
 const mkJob = (p, vs, upd) => { const id = 'j' + Date.now() + Math.floor(Math.random() * 1e4); vs.forEach((v) => p.building.add(v)); jobs.set(id, { p, vs, upd }); return id; };
+// same rules as the Go backend (server/runconfigs.go), simplified: returns an error message or ''
+const checkEnv = (env = {}) => { const e = Object.entries(env ?? {}); if (e.length > 64) return 'env: at most 64 variables';
+  for (const [k, v] of e) { if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(k) || k.length > 128) return `env: invalid name "${k}"`; if (['TERM', 'PG_SESSION', 'COLUMNS', 'LINES'].includes(k)) return `env: ${k} is set by the server and cannot be overridden`;
+    if (typeof v !== 'string' || v.length > 4096 || v.includes('\0')) return `env: invalid value for ${k}`; } return ''; };
+const relOk = (p) => !p || (typeof p === 'string' && !/[\0\\:]/.test(p) && !p.startsWith('/') && !p.split('/').includes('..'));
+const checkConfigs = (l) => { if (!Array.isArray(l)) return 'bad json'; if (l.length > 200) return 'at most 200 run configurations'; const ids = new Set(), names = new Set();
+  for (const c of l) { if (!/^[A-Za-z0-9_-]{1,64}$/.test(c?.id ?? '')) return 'id must be 1 to 64 characters among letters, digits, - and _'; if (ids.has(c.id)) return 'duplicate id ' + c.id; const n = String(c.name ?? '').trim(); if (!n || n.length > 120) return 'name must be 1 to 120 characters';
+    if (names.has(n.toLowerCase())) return 'duplicate name ' + n; if (c.kind !== 'file' && c.kind !== 'command') return 'kind must be file or command'; ids.add(c.id); names.add(n.toLowerCase());
+    if (!relOk(c.path) || !relOk(c.cwd)) return 'path and cwd must stay inside the workspace'; if ((c.lang ?? '').length > 64 || (c.version ?? '').length > 64 || (c.command ?? '').length > 4096 || (c.args ?? '').length > 4096) return 'a field is too long';
+    if (c.memLimitMB !== undefined && !(Number.isInteger(c.memLimitMB) && c.memLimitMB >= 0 && c.memLimitMB <= 65536)) return 'memLimitMB must be between 0 and 65536'; const e = checkEnv(c.env); if (e) return e; } return ''; };
 const sessions = new Map(); let sid = 0; const jobs = new Map(); const clients = new Set();
 const stats = () => ({ memUsedBytes: 180e6 + Math.random() * 20e6, memLimitBytes: 1e9, hostMemTotalBytes: 8e9, cpuCount: 4, load1: 0.3, coreRssBytes: 15e6, langs: [{ id: 'core', running: true, memUsedBytes: 20e6, memLimitMB: 512 }, ...[...plug.values()].flatMap((p) => Object.entries(p.mem).filter(([, m]) => m.running).map(() => ({ id: p.id, running: true, memUsedBytes: 60e6, memLimitMB: 512 })))], diskWorkspaceBytes: 0 });
 const ports = () => [{ port: 8080, pid: 123, comm: 'node', session: 's1', url: '/8080/' }];
@@ -99,8 +109,15 @@ const server = http.createServer(async (req, res) => {
         if (!ext && q('path') !== 'demo') [lang, c] = ['core', 'bash']; if (q('path') === 'demo') [lang, c] = ['java', 'jbang']; lang = q('lang') || lang;
         const p = plug.get(lang); const [src0, v0] = VSRC[lang] ?? ['default', null]; const version = q('version') || v0 || p?.idef; const source = q('version') ? 'request' : v0 ? src0 : 'default';
         return send(res, 200, { lang, cwd: path.posix.dirname(q('path')).replace(/^\.$/, ''), command: `${c} ${path.basename(q('path'))}`, project: false, ...(p ? { version, versionSource: source, versionInstalled: p.inst.has(version), versions: p.versions.map((v) => ({ version: v.version, label: v.label, installed: p.inst.has(v.version) })) } : {}) }); }
+      if (a === 'runconfigs') { const f = safe('.alllang/run.json');
+        if (m === 'GET') { if (!fs.existsSync(f)) return send(res, 200, { configs: [] }); try { const d = JSON.parse(fs.readFileSync(f, 'utf8')); return send(res, 200, { configs: Array.isArray(d.configs) ? d.configs : [] }); } catch { return send(res, 409, { error: 'Run configurations could not be read: fix or delete .alllang/run.json in the workspace' }); } }
+        if (m === 'PUT') { const raw = await body(req); if (raw.length > 256 << 10) return send(res, 413, { error: 'run configurations are limited to 256 KiB' }); let j; try { j = JSON.parse(raw); } catch { return send(res, 400, { error: 'bad json' }); }
+          const err = checkConfigs(j.configs); if (err) return send(res, 400, { error: err });
+          const list = j.configs.map((c) => { const o = { id: c.id, name: c.name.trim(), kind: c.kind }; for (const k of ['path', 'lang', 'version', 'cwd', 'command', 'args']) if (c[k]) o[k] = c[k]; if (c.env && Object.keys(c.env).length) o.env = c.env; if (c.memLimitMB) o.memLimitMB = c.memLimitMB; return o; });
+          fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + '.tmp', JSON.stringify({ configs: list }, null, 2) + '\n'); fs.renameSync(f + '.tmp', f); return send(res, 200, { configs: list }); } }
       if (a === 'sessions' && m === 'POST') { const j = JSON.parse(await body(req)); const pl = plug.get(j.lang); if (pl && !(j.version ? pl.inst.has(j.version) : pl.inst.size)) return send(res, 409, { error: 'lang not installed' });
-        const s = { id: 's' + ++sid, kind: j.kind, lang: j.lang, cwd: j.cwd, command: j.command || '', version: j.version || (pl ? pl.idef : ''), title: (j.command || 'bash').split(' ').pop(), state: 'running', exitCode: 0, startedAt: Date.now(), endedAt: 0, rssBytes: 0, peakRssBytes: 0, cpuPct: 0, memLimitMB: j.memLimitMB || 0, pids: [1] }; sessions.set(s.id, s); return send(res, 200, s); }
+        const eerr = checkEnv(j.env); if (eerr) return send(res, 400, { error: eerr });
+        const s = { id: 's' + ++sid, kind: j.kind, lang: j.lang, cwd: j.cwd, command: j.command || '', version: j.version || (pl ? pl.idef : ''), title: j.title || (j.command || 'bash').split(' ').pop(), env: j.env || {}, state: 'running', exitCode: 0, startedAt: Date.now(), endedAt: 0, rssBytes: 0, peakRssBytes: 0, cpuPct: 0, memLimitMB: j.memLimitMB || 0, pids: [1] }; sessions.set(s.id, s); return send(res, 200, s); }
       if (a === 'sessions') return send(res, 200, [...sessions.values()]);
       if ((m2 = a.match(/^sessions\/(\w+)(?:\/(\w+))?$/))) { const s = sessions.get(m2[1]); if (!s) return send(res, 404, { error: 'nf' });
         if (m === 'DELETE') { sessions.delete(s.id); return send(res, 204); } if (m === 'PATCH') { s.title = JSON.parse(await body(req)).title; return send(res, 200, { ...s, conns: undefined }); } if (m2[2] === 'kill') { s.state = 'killed'; s.conns?.forEach(c => c.send(JSON.stringify({ type: 'exit', state: 'killed', exitCode: 137 }))); return send(res, 204); }

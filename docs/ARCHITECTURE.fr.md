@@ -123,9 +123,11 @@ Non authentifié : API => 401 JSON ; GET de page => redirect `/_/login`.
 - `GET /_/api/detect?path=rel/file.java` → `{"lang":"java","cwd":"rel","command":"jbang Main.java","project":false}`
 
 ### Sessions (runs et terminaux)
-- `POST /_/api/sessions` `{"kind":"run"|"term","lang":"java","cwd":"rel/dir","command":"...","memLimitMB":0,"cols":120,"rows":30}`
+- `POST /_/api/sessions` `{"kind":"run"|"term","lang":"java","cwd":"rel/dir","command":"...","memLimitMB":0,"cols":120,"rows":30,"title":"","env":{"KEY":"value"}}`
   → `SessionInfo`. Si le langage n'est pas installé → 409 `{error:"lang not installed"}`. Démarre le sidecar si besoin.
   term sans command → shell `bash` (non-login : un login shell Debian écraserait le PATH des images).
+  `env` (optionnel, accepté aussi par `POST /_/api/debug`) : variables d'environnement supplémentaires, ajoutées (triées par nom) après celles du serveur et conservées par `restart`.
+  64 entrées au plus ; noms conformes à `[A-Za-z_][A-Za-z0-9_]*` (≤ 128 octets) ; valeurs ≤ 4096 octets sans NUL ; `TERM`, `PG_SESSION`, `COLUMNS` et `LINES` sont réservés. Sinon → 400 avec la raison. `title` (≤ 100 caractères via PATCH) remplace le titre dérivé.
 - `GET /_/api/sessions` → `[SessionInfo]`
 ```json
 {"id":"s7","kind":"run","lang":"java","cwd":"demo","command":"jbang Main.java","title":"Main.java",
@@ -196,6 +198,13 @@ Non authentifié : API => 401 JSON ; GET de page => redirect `/_/login`.
 - `POST /_/api/project/version` `{path, lang, version}` fusionne `versions.<lang>` dans le `.alllang.json` de la racine du projet (dossier du marqueur de projet le plus proche, sinon dossier du fichier).
 - Sessions : `POST /_/api/sessions` accepte `version` et `kind` `run|term` (`terminal` en alias) ; `SessionInfo` contient `version`, `title`, `cwd`, `kind`, `state`
   (de quoi rattacher les terminaux après un rechargement ; les sessions vivent en mémoire du core). `PATCH /_/api/sessions/{id}` `{title}` -> `SessionInfo` (vide = titre dérivé).
+- Configurations de run : `GET /_/api/runconfigs` → `{"configs":[RunConfig]}` (liste vide si le fichier n'existe pas ; 409 si `.alllang/run.json` est abîmé, le message invite à le corriger ou le supprimer).
+  `PUT /_/api/runconfigs` `{"configs":[...]}` valide, écrit `<workspace>/.alllang/run.json` de façon atomique (fichier temporaire + renommage ; dossier 0755, fichier 0644, JSON indenté de 2 espaces avec saut de ligne final pour des diffs git lisibles) et renvoie la liste enregistrée.
+  Corps ≤ 256 Kio (413) ; erreurs de validation → 400. Règles : ≤ 200 configs ; `id` de 1 à 64 caractères `[A-Za-z0-9_-]`, unique ; `name` de 1 à 120 caractères, unique (insensible à la casse) ; `kind` `file` ou `command` ;
+  `path` et `cwd` relatifs au workspace et à l'intérieur (ni chemin absolu, ni `..`, ni lien symbolique sortant) ; `lang`, `version` ≤ 64 ; `command`, `args` ≤ 4096 ; `env` comme pour les sessions ; `memLimitMB` 0..65536. Les champs inconnus sont ignorés.
+```json
+{"id":"api","name":"API (debug env)","kind":"file","path":"src/Main.java","lang":"java","version":"21","cwd":"src","args":"--port 8080","env":{"LOG":"debug"},"memLimitMB":512}
+```
 
 ## Frontend (`frontend/`, Agent FRONTEND)
 TypeScript vanilla + esbuild (splitting ESM), CodeMirror 6, xterm.js (+ addon-fit, addon-web-links). Pas de framework.

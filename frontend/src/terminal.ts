@@ -13,13 +13,24 @@ import { h, icon, contextMenu, toast, basename, dirname, join } from './util';
 import { openFile } from './editor';
 
 useExtCss();
-export function termTheme(): ITheme {
-  const c = getComputedStyle(document.documentElement); const v = (n: string) => c.getPropertyValue(n).trim();
-  return { background: v('--term-bg'), foreground: v('--term-fg'), cursor: v('--accent'), selectionBackground: v('--sel'),
-    black: v('--t0'), red: v('--t1'), green: v('--t2'), yellow: v('--t3'), blue: v('--t4'), magenta: v('--t5'), cyan: v('--t6'), white: v('--t7'),
-    brightBlack: v('--t8'), brightRed: v('--t1'), brightGreen: v('--t2'), brightYellow: v('--t3'), brightBlue: v('--t4'), brightMagenta: v('--t5'), brightCyan: v('--t6'), brightWhite: v('--fg') };
+/** Resolved color of a token as [r,g,b,a]: custom properties may hold color-mix(), which xterm cannot parse as is. */
+let probe: HTMLElement | null = null;
+function tokenRgba(name: string): [number, number, number, number] {
+  probe ??= document.documentElement.appendChild(Object.assign(document.createElement('i'), { hidden: true }));
+  probe.style.color = ''; probe.style.color = `var(${name})`;
+  const c = getComputedStyle(probe).color; const n = c.match(/-?\d*\.?\d+(?:e-?\d+)?/g)?.map(Number) ?? [0, 0, 0];
+  const k = c.startsWith('color(') ? 255 : 1; return [Math.round(n[0] * k), Math.round(n[1] * k), Math.round(n[2] * k), n[3] ?? 1];
 }
-export const TERM_FONT = 'ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, monospace';
+const css = (name: string): string => { const [r, g, b, a] = tokenRgba(name); return a < 1 ? `rgba(${r},${g},${b},${+a.toFixed(3)})` : '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
+/** xterm theme from the CSS tokens (re-read on appearance and accent changes). */
+export function termTheme(): ITheme {
+  const v = css; const ansi = ['--t0', '--t1', '--t2', '--t3', '--t4', '--t5', '--t6', '--t7'].map(v);
+  return { background: v('--term-bg'), foreground: v('--term-fg'), cursor: v('--accent'), cursorAccent: v('--term-bg'), selectionBackground: v('--sel'), selectionInactiveBackground: v('--sel-blur'),
+    black: ansi[0], red: ansi[1], green: ansi[2], yellow: ansi[3], blue: ansi[4], magenta: ansi[5], cyan: ansi[6], white: ansi[7],
+    brightBlack: v('--t8'), brightRed: ansi[1], brightGreen: ansi[2], brightYellow: ansi[3], brightBlue: ansi[4], brightMagenta: ansi[5], brightCyan: ansi[6], brightWhite: v('--term-fg') };
+}
+const termFont = () => getComputedStyle(document.documentElement).getPropertyValue('--mono').trim() || 'ui-monospace, Menlo, Consolas, monospace';
+const hex = (n: string) => { const [r, g, b] = tokenRgba(n); return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join(''); };
 const enc = new TextEncoder();
 
 /** xterm bound to a session websocket, with auto-reconnect and lazy fit. */
@@ -30,7 +41,7 @@ export class SessionTerm {
   private gl: { dispose(): void } | null = null; private offTheme: () => void; private pendingFit = false;
   constructor(public readonly sid: string, private cwd: string, private onExit: (state: string, code: number) => void, private onConn: (ok: boolean) => void) {
     this.el.className = 'term-el';
-    this.term = new Terminal({ scrollback: 5000, fontFamily: TERM_FONT, fontSize: 13, cursorBlink: true, allowProposedApi: true, theme: termTheme(), convertEol: false });
+    this.term = new Terminal({ scrollback: 5000, fontFamily: termFont(), fontSize: 13, lineHeight: 1.25, cursorBlink: true, allowProposedApi: true, theme: termTheme(), convertEol: false });
     this.term.loadAddon(this.fit); this.term.loadAddon(new WebLinksAddon());
     this.term.open(this.el);
     this.term.attachCustomKeyEventHandler((e) => this.key(e));
@@ -41,7 +52,11 @@ export class SessionTerm {
     this.term.onResize(({ cols, rows }) => { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ type: 'resize', cols, rows })); });
     this.ro = new ResizeObserver(() => { if (this.shown && !this.pendingFit) { this.pendingFit = true; requestAnimationFrame(() => { this.pendingFit = false; this.doFit(); }); } });
     this.ro.observe(this.el);
-    this.offTheme = on('theme', () => { this.term.options.theme = termTheme(); });
+    const retheme = () => { this.term.options.theme = termTheme(); this.term.options.fontFamily = termFont(); };
+    const offState = on('theme', retheme);
+    // the accent changes without a 'theme' event: watch the attributes that carry both
+    const mo = new MutationObserver(retheme); mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-accent'] });
+    this.offTheme = () => { offState(); mo.disconnect(); };
     this.connect();
   }
   get cols() { return this.term.cols; } get rows() { return this.term.rows; }
@@ -62,6 +77,7 @@ export class SessionTerm {
     } catch { this.gl = null; /* canvas/DOM renderer fallback */ }
   }
   focus(): void { this.term.focus(); }
+  clear(): void { this.term.clear(); }
 
   // --- clipboard -------------------------------------------------------------------------
   private copy(): void { const s = this.term.getSelection(); if (s) void navigator.clipboard?.writeText(s).catch(() => toast(tx('tm.clipDenied'), 'err')); }
@@ -74,9 +90,9 @@ export class SessionTerm {
     return true;
   }
   private menu(x: number, y: number): void {
-    contextMenu(x, y, [...(this.term.hasSelection() ? [{ label: tx('tm.copy') + '  Ctrl+Shift+C', run: () => this.copy() }] : []),
-      { label: tx('tm.paste') + '  Ctrl+Shift+V', run: () => this.paste() }, { label: tx('tm.selectAll'), run: () => this.term.selectAll() },
-      { label: '', sep: true, run: () => undefined }, { label: tx('tm.find') + '  Ctrl+F', run: () => void this.openSearch() }, { label: tx('tm.clear'), run: () => this.term.clear() }]);
+    contextMenu(x, y, [...(this.term.hasSelection() ? [{ label: tx('tm.copy'), run: () => this.copy() }] : []),
+      { label: tx('tm.paste'), run: () => this.paste() }, { label: tx('tm.selectAll'), run: () => this.term.selectAll() },
+      { label: '', sep: true, run: () => undefined }, { label: tx('tm.find'), run: () => void this.openSearch() }, { label: tx('tm.clear'), run: () => this.term.clear() }]);
   }
 
   // --- search (addon loaded on first use) ------------------------------------------------
@@ -91,18 +107,18 @@ export class SessionTerm {
   }
   private find(dir: 1 | -1, incremental = false): void {
     const q = this.sInput.value; if (!q) { this.sa?.clearDecorations(); this.sCount.textContent = ''; return; }
-    const o = { caseSensitive: this.sCase, regex: this.sRe, incremental, decorations: { matchOverviewRuler: '#888888', activeMatchColorOverviewRuler: '#4f8cff', matchBackground: '#5a6a2e', activeMatchBackground: '#c79a2c' } };
+    const o = { caseSensitive: this.sCase, regex: this.sRe, incremental, decorations: { matchOverviewRuler: hex('--label-3'), activeMatchColorOverviewRuler: hex('--accent'), matchBackground: hex('--match-bd'), activeMatchBackground: hex('--warn') } };
     if (dir > 0) this.sa!.findNext(q, o); else this.sa!.findPrevious(q, o);
   }
   private closeSearch(): void { this.bar?.classList.add('hidden'); this.sa?.clearDecorations(); this.term.focus(); }
   private buildBar(): void {
-    const tog = (txt: string, title: string, get: () => boolean, set: (v: boolean) => void) => { const b = h('button', { class: 'tsb-t', type: 'button', title, 'aria-label': title, 'aria-pressed': 'false' }, txt);
-      b.addEventListener('click', () => { set(!get()); b.classList.toggle('on', get()); b.setAttribute('aria-pressed', String(get())); this.find(1); this.sInput.focus(); }); return b; };
+    const tog = (txt: string, title: string, get: () => boolean, set: (v: boolean) => void) => { const b = h('button', { class: 'icon-btn sm tsb-t', type: 'button', title, 'aria-label': title, 'aria-pressed': 'false' }, txt);
+      b.addEventListener('click', () => { set(!get()); b.setAttribute('aria-pressed', String(get())); this.find(1); this.sInput.focus(); }); return b; };
     this.sInput = h('input', { class: 'tsb-in', placeholder: tx('tm.findPh'), 'aria-label': tx('tm.findAria'), spellcheck: 'false' });
     this.sCount = h('span', { class: 'tsb-n dim' });
     this.sInput.addEventListener('input', () => this.find(1, true));
     this.sInput.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); this.find(e.shiftKey ? -1 : 1); } else if (e.key === 'Escape') { e.preventDefault(); this.closeSearch(); } });
-    const ib = (n: string, title: string, f: () => void) => h('button', { class: 'ib', type: 'button', title, 'aria-label': title, onClick: f }, icon(n, 13));
+    const ib = (n: string, title: string, f: () => void) => h('button', { class: 'icon-btn sm', type: 'button', title, 'aria-label': title, onClick: f }, icon(n, 13));
     this.bar = h('div', { class: 'tsb', role: 'search' }, this.sInput, tog('Aa', tx('tm.case'), () => this.sCase, (v) => { this.sCase = v; }), tog('.*', tx('tm.regex'), () => this.sRe, (v) => { this.sRe = v; }), this.sCount,
       ib('up', tx('tm.prev'), () => this.find(-1)), ib('down', tx('tm.next'), () => this.find(1)), ib('x', tx('tm.closeFind'), () => this.closeSearch()));
     this.el.append(this.bar);

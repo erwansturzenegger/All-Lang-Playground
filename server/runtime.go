@@ -111,6 +111,7 @@ type versionBody struct {
 func registerRuntime(mux *http.ServeMux, a *App) {
 	a.runtime()
 	registerPlugins(mux, a)
+	registerRunConfigs(mux, a)
 	// installedLang: language endpoint prelude (core refused, unknown refused).
 	lookup := func(w http.ResponseWriter, id string) *catalogLang {
 		ll := a.lang(id)

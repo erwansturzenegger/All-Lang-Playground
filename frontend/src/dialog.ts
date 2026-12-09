@@ -3,7 +3,6 @@
 import { h, icon } from './util';
 import { primaryLast } from './platform';
 import { t } from './i18n';
-import './styles/dialog.css';
 
 export interface DialogButton<T> {
   label: string; value: T;

@@ -4,6 +4,10 @@ All notable changes are listed here. The detailed release notes (images, depende
 
 ## Unreleased
 
+- **IDE shell**: a new workbench with a menu bar (File, Edit, Selection, View, Go, Run, Terminal, Window, Help) built on a single command registry, a command center, a rewritten quick open and command palette (`>` commands, `:` line, recent first), HIG-style context menus, native dialogs, a Settings window (General, Editor, Run, Keyboard with rebindable shortcuts), About and Welcome screens, a notification history, and a refreshed look in light and dark with eight accent colors. Shortcuts and dialog button order adapt to macOS, Windows and Linux; full screen locks the keyboard so `Ctrl/⌘+W`, `N` and `T` reach the IDE.
+- **Run configurations in the UI**: a run control in the title bar (configuration picker, run, debug, stop, running time, exit status) and an Edit Configurations window; it replaces the run bar above the editor.
+- **Run configurations**: named run configurations stored in `.alllang/run.json` (`GET`/`PUT /_/api/runconfigs`, validated, written atomically, git-friendly JSON).
+- **Environment variables** for runs and debug sessions (`env` in `POST /_/api/sessions` and `POST /_/api/debug`), kept when a session restarts.
 - **Editor**: clearer caret (thicker, smooth movement and blink), visible current line and selection (the selection now shows on the current line), refreshed dark and light palettes, larger editor font, thin scrollbars.
 - **Editor context menu**: undo/redo, clipboard, find, go to line, comments, and Selection, Line, Transform (case, sort, dedupe, trim), Folding and View (word wrap, zoom) submenus; run, debug, breakpoint, format. Context menus support submenus everywhere.
 - **Language-aware completion**: keywords, built-ins and snippets for about 30 languages, merged with the words of the file.

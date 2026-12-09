@@ -4,7 +4,9 @@ import { px, type Plugin } from '../api-x';
 import { t } from '../i18n';
 import { tx } from '../i18n-x';
 import { state, on, refreshLangs, langDesc } from '../state';
-import { h, fmtMB, toast, confirmDlg, iconBtn } from '../util';
+import { h, icon, fmtMB, toast, confirmDlg } from '../util';
+import { ibtn, panelHead } from './ui';
+import { ps } from './strings';
 import { showPanel } from '../layout';
 import { track, getJob, onJob, type Job } from './jobs';
 
@@ -45,7 +47,7 @@ const availableLines = async (l: LangInfo): Promise<{ version: string; label?: s
 
 function vrow(l: LangInfo, v: LangVersion): HTMLElement {
   const used = v.memUsedBytes;
-  const mem = h('input', { type: 'number', min: '64', step: '64', class: 'lc-mem', 'aria-label': t('lang.memLimit'), title: t('lang.memLimit'), value: v.memLimitMB ? String(v.memLimitMB) : '' });
+  const mem = h('input', { type: 'number', min: '64', step: '64', class: 'sm lc-mem', 'aria-label': t('lang.memLimit'), title: t('lang.memLimit'), value: v.memLimitMB ? String(v.memLimitMB) : '' });
   mem.addEventListener('change', () => { const n = parseInt(mem.value, 10); if (n > 0) void act(l.id, t('lang.limit'), () => px.langConfig(l.id, { version: v.version, memLimitMB: n })).then(() => toast(t('toast.limitSaved'), 'ok')); });
   const radio = h('input', { type: 'radio', name: 'def-' + l.id, checked: v.isDefault, 'aria-label': tx('lv.setDefault'), title: v.isDefault ? tx('lv.default') : tx('lv.setDefault'),
     onChange: () => void act(l.id, tx('lv.default'), () => px.langConfig(l.id, { version: v.version, default: true })) });
@@ -54,31 +56,31 @@ function vrow(l: LangInfo, v: LangVersion): HTMLElement {
   const stat = [v.imageSizeMB ? `${t('lang.image')} ${v.imageSizeMB} ${t('unit.mb')}` : '', v.running ? `${tx('lv.ram')} ${fmtMB(used)}${v.memLimitMB ? ' / ' + v.memLimitMB + ' ' + t('unit.mb') : ''}` : v.installed ? t('lang.stopped') : '', v.toolVersion ?? ''].filter(Boolean).join(' · ');
   return h('div', { class: 'vrow' },
     h('div', { class: 'vr-head' }, h('label', { class: 'vr-def' }, radio, h('b', null, v.version), v.label && v.label !== v.version ? h('span', { class: 'dim vr-lbl' }, v.label) : null),
-      h('span', { class: 'grow' }), v.building ? h('span', { class: 'badge b-warn' }, t('lang.building')) : v.running ? h('span', { class: 'badge b-ok' }, tx('lv.running')) : null,
-      v.installed ? h('button', { class: 'vr-btn', onClick: () => void act(l.id, v.running ? t('lang.stopping') : t('lang.starting'), () => v.running ? px.langStop(l.id, v.version) : px.langStart(l.id, v.version)) }, v.running ? t('lang.stop') : t('lang.start')) : null,
-      v.installed ? iconBtn('trash', t('lang.uninstall'), () => void (async () => { if (await confirmDlg(tx('lv.confirmUninstall', { name: l.name, version: v.version }), t('lang.uninstall'), true)) void act(l.id, t('lang.uninstalling'), () => px.langUninstall(l.id, v.version)); })(), 'danger') : null),
-    h('div', { class: 'vr-stat' }, h('span', null, stat), h('span', { class: 'grow' }), h('label', { class: 'lc-ml' }, t('lang.memMax') + ' ', mem, ' ' + t('unit.mb'))),
+      h('span', { class: 'grow' }), v.building ? h('span', { class: 'badge warn' }, t('lang.building')) : v.running ? h('span', { class: 'badge ok' }, tx('lv.running')) : null,
+      v.installed ? h('button', { class: 'btn sm', type: 'button', onClick: () => void act(l.id, v.running ? t('lang.stopping') : t('lang.starting'), () => v.running ? px.langStop(l.id, v.version) : px.langStart(l.id, v.version)) }, v.running ? t('lang.stop') : t('lang.start')) : null,
+      v.installed ? ibtn('trash', t('lang.uninstall'), () => void (async () => { if (await confirmDlg(tx('lv.confirmUninstall', { name: l.name, version: v.version }), t('lang.uninstall'), true)) void act(l.id, t('lang.uninstalling'), () => px.langUninstall(l.id, v.version)); })(), 'danger') : null),
+    h('div', { class: 'vr-stat' }, h('span', null, stat), h('span', { class: 'grow' }), h('label', { class: 'lc-ml' }, t('lang.memMax'), mem, t('unit.mb'))),
     pct ? h('div', { class: 'gauge' }, h('i', { class: pct > 90 ? 'hi' : pct > 70 ? 'mid' : '', style: `width:${pct}%` })) : null, log);
 }
 function addPanel(l: LangInfo): HTMLElement {
   const box = h('div', { class: 'vadd' }, h('div', { class: 'dim' }, tx('lv.loading')));
   void availableLines(l).then((ls) => {
-    box.replaceChildren(h('div', { class: 'dim vadd-t' }, tx('lv.release')), ...(ls.length ? ls.map((x) => h('button', { class: 'vadd-b', onClick: () => { adding.delete(l.id); void installLang(l.id, x.version, `${l.name} ${x.version}`); render(true); } },
+    box.replaceChildren(h('div', { class: 'dim vadd-t' }, tx('lv.release')), ...(ls.length ? ls.map((x) => h('button', { class: 'btn sm quiet vadd-b', type: 'button', onClick: () => { adding.delete(l.id); void installLang(l.id, x.version, `${l.name} ${x.version}`); render(true); } },
       h('b', null, x.version), x.label && x.label !== x.version ? h('span', { class: 'dim' }, ' ' + x.label) : null)) : [h('div', { class: 'dim' }, tx('lv.noMore'))]));
   }).catch((e: unknown) => box.replaceChildren(h('div', { class: 'dim' }, errText(e))));
   return box;
 }
 function card(l: LangInfo): HTMLElement {
   const core = l.id === 'core'; const vs = (l.versions ?? []).filter((v) => v.installed || v.building);
-  const head = h('div', { class: 'lc-head' }, h('span', { class: 'lc-ic' }, l.icon || '▣'), h('span', { class: 'lc-name' }, l.name),
+  const head = h('div', { class: 'lc-head' }, h('span', { class: 'lc-ic' }, l.icon || icon('box', 16)), h('span', { class: 'lc-name' }, l.name),
     l.defaultVersion ? h('span', { class: 'lc-ver' }, l.defaultVersion) : l.version && !vs.length ? h('span', { class: 'lc-ver' }, l.version) : null, h('span', { class: 'grow' }),
-    !core && l.versions ? h('button', { class: 'vr-btn', onClick: () => { if (adding.has(l.id)) adding.delete(l.id); else adding.add(l.id); render(true); } }, tx('lv.addVersion')) : null,
-    core ? h('span', { class: 'badge ' + (l.running ? 'b-ok' : 'b-dim') }, l.running ? t('lang.active') : t('lang.installed')) : null);
+    !core && l.versions ? h('button', { class: 'btn sm quiet', type: 'button', 'aria-expanded': String(adding.has(l.id)), onClick: () => { if (adding.has(l.id)) adding.delete(l.id); else adding.add(l.id); render(true); } }, icon('plus', 13), ps('lg.addVersion')) : null,
+    core ? h('span', { class: 'badge ' + (l.running ? 'ok' : ''), }, l.running ? t('lang.active') : t('lang.installed')) : null);
   const kids: (HTMLElement | null)[] = [head, h('div', { class: 'lc-desc' }, langDesc(l))];
   if (core) kids.push(h('div', { class: 'lc-stat' }, l.running ? `${tx('lv.ram')} ${fmtMB(l.memUsedBytes)}${l.memLimitMB ? ' / ' + l.memLimitMB + ' ' + t('unit.mb') : ''}` : t('lang.stopped')));
   for (const v of vs) kids.push(vrow(l, v));
   if (adding.has(l.id)) kids.push(addPanel(l));
-  return h('div', { class: 'lcard' }, ...kids);
+  return h('div', { class: 'lang' }, ...kids);
 }
 function render(force = false): void {
   const ids = new Set(state.langs.map((l) => l.id));
@@ -101,8 +103,8 @@ function onJobUpdate(j: Job): void {
   pre.classList.remove('hidden'); pre.classList.toggle('fail', j.state === 'fail'); pre.textContent = j.log; pre.scrollTop = pre.scrollHeight;
 }
 export function mountLangs(el: HTMLElement): void {
-  list = h('div', { class: 'lcards' });
-  empty = h('div', { class: 'lc-empty hidden' }, h('p', { class: 'dim' }, tx('lv.none')), h('button', { class: 'primary', onClick: () => showPanel('plugins') }, tx('lv.browse')));
-  el.append(h('div', { class: 'ph' }, h('span', null, t('panel.langs').toUpperCase()), h('span', { class: 'grow' }), iconBtn('refresh', t('common.refresh'), () => { pluginsCache = null; void refreshLangs(); })), h('div', { class: 'lbody' }, list, empty));
+  list = h('div', { class: 'lglist' });
+  empty = h('div', { class: 'empty-state hidden' }, icon('box', 22), h('div', { class: 'es-h' }, tx('lv.none')), h('button', { class: 'btn primary', type: 'button', onClick: () => showPanel('plugins') }, tx('lv.browse')));
+  el.append(panelHead(t('panel.langs'), ibtn('refresh', t('common.refresh'), () => { pluginsCache = null; void refreshLangs(); })), h('div', { class: 'lbody' }, list, empty));
   on('langs', () => render()); onJob(onJobUpdate); render();
 }

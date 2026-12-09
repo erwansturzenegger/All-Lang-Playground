@@ -8,7 +8,7 @@ Améliorations possibles d'allLang Playground, par priorité. Effort : **S** (qu
 
 ## État actuel
 
-Livré jusqu'à la **v1.0.0** : éditeur CodeMirror 6 avec onglets ; terminaux xterm.js (un par run, terminaux libres dans le conteneur de n'importe quel langage, **Terminal ici** par langage, rattachement après rechargement, recherche, renommage, copier/coller, liens `fichier:ligne`) ; détection de run, caches de dépendances, proxy de ports ; **gestionnaire de versions** (release lines, dernière mineure suivie automatiquement, `.alllang.json`, fichiers de version détectés, sélecteur dans la barre de run, sous-lignes par version) ; **système de plugins** (core seul par défaut, assistant de premier lancement, panneau Extensions, registre statique sur GitHub Pages avec sha256 et signature ed25519 optionnelle, registre personnalisé ou hors ligne, `make plugin-new`) ; **27 plugins de langage** issus du top 30 TIOBE plus Prolog, images multi-arch pré-construites sur GHCR tirées par digest (avec repli sur build local) ; pipeline de release avec images signées, attestées et scannées ; panneaux Processus / Ports, quick open, palette de commandes, recherche globale (ripgrep), upload/téléchargement, RAM en direct, limites mémoire par version, arrêt après 10 min d'inactivité, tampon de rejeu de 1 Mo. Bash est intégré au core.
+Livré jusqu'à la **v1.0.0** : éditeur CodeMirror 6 avec onglets ; terminaux xterm.js (un par run, terminaux libres dans le conteneur de n'importe quel langage, **Terminal ici** par langage, rattachement après rechargement, recherche, renommage, copier/coller, liens `fichier:ligne`) ; détection de run, caches de dépendances, proxy de ports ; **gestionnaire de versions** (release lines, dernière mineure suivie automatiquement, `.alllang.json`, fichiers de version détectés, sélecteur de version (menu Exécution et barre d’état), sous-lignes par version) ; **système de plugins** (core seul par défaut, assistant de premier lancement, panneau Extensions, registre statique sur GitHub Pages avec sha256 et signature ed25519 optionnelle, registre personnalisé ou hors ligne, `make plugin-new`) ; **27 plugins de langage** issus du top 30 TIOBE plus Prolog, images multi-arch pré-construites sur GHCR tirées par digest (avec repli sur build local) ; pipeline de release avec images signées, attestées et scannées ; panneaux Processus / Ports, quick open, palette de commandes, recherche globale (ripgrep), upload/téléchargement, RAM en direct, limites mémoire par version, arrêt après 10 min d'inactivité, tampon de rejeu de 1 Mo. Bash est intégré au core.
 
 ## Sommaire
 
@@ -45,7 +45,7 @@ Livré jusqu'à la **v1.0.0** : éditeur CodeMirror 6 avec onglets ; terminaux x
 | <img src="docs/assets/done.svg" alt="Fait" width="14"> | Sidecar par `(langage, version)` *(v1.0.0)* | Nom `alllang-sc-java-21` ; limite mémoire et idle-stop par sidecar ; la barre de statut affiche la version | M |
 | <img src="docs/assets/done.svg" alt="Fait" width="14"> | Fichier de version par projet `.alllang.json` *(v1.0.0)* | `{"java":"17","node":"22"}` à la racine du projet ; lu par `/api/detect` ; le plus proche parent gagne | S |
 | <img src="docs/assets/done.svg" alt="Fait" width="14"> | Détection des fichiers de version existants *(v1.0.0)* | `.tool-versions` (asdf/mise), `.nvmrc`, `.node-version`, `.python-version`, `rust-toolchain(.toml)`, `go.mod` (`go 1.22`), `pom.xml` (`maven.compiler.release`), `.sdkmanrc`, `global.json`, `composer.json` (`require.php`), `.ruby-version`, `Gemfile` | M |
-| <img src="docs/assets/done.svg" alt="Fait" width="14"> | Sélecteur de version dans la barre de run *(v1.0.0)* | Liste déroulante à côté de la commande ; « Utiliser pour ce projet » écrit `.alllang.json` | S |
+| <img src="docs/assets/done.svg" alt="Fait" width="14"> | Sélecteur de version *(v1.0.0)* | Exécution > Langage de ce fichier… et pastille de la barre d’état ; Exécution > Version du langage pour le projet… écrit `.alllang.json` | S |
 | <img src="docs/assets/done.svg" alt="Fait" width="14"> | Panneau Langages : versions en sous-lignes *(v1.0.0)* | Installer/désinstaller par version, taille et RAM par version, radio « défaut » | M |
 | <img src="docs/assets/done.svg" alt="Fait" width="14"> | Proposition d'installation automatique *(v1.0.0)* | Ouvrir un projet qui exige Node 24 propose l'installation en un clic avec log de build en direct | S |
 | <img src="docs/assets/p-later.svg" alt="Plus tard" width="12"> | Repli mise pour les versions non pré-construites | `mise use node@23.1` dans le sidecar, cache dans `/cache/mise` | M |
@@ -59,7 +59,7 @@ Livré jusqu'à la **v1.0.0** : éditeur CodeMirror 6 avec onglets ; terminaux x
 
 - **Disque :** une image JDK pèse ~400 Mo ; quatre JDK partagent la couche OS de base (~100 Mo), prévoir ~1,4 Go. Atténuation : images GHCR pré-construites, builds multi-étapes, vue de nettoyage.
 - **RAM :** inchangée par sidecar actif (limite cgroup par `(langage, version)`) ; le surcoût n'apparaît que si deux versions tournent en même temps. L'idle-stop le borne ; afficher un avertissement si la somme des limites dépasse la RAM de l'hôte.
-- **UI :** pastille de version dans la barre de statut et la barre de run ; sous-lignes dans le panneau Langages ; commande de palette « Changer de version pour ce projet ».
+- **UI :** pastille de version dans la barre de statut ; sous-lignes dans le panneau Langages ; commande de palette « Changer de version pour ce projet ».
 
 ---
 
@@ -465,8 +465,8 @@ Tout ce qui suit est livré sous forme de plugin (types : `ui`, `tool`, `theme`,
 
 | Prio | Élément | Pourquoi / idée | Effort |
 |---|---|---|---|
-| <img src="docs/assets/p-now.svg" alt="Maintenant" width="12"> | Interface de paramètres | Réglages éditeur, terminal, run, mémoire, thème avec JSON schema ; stockés dans `/workspace/.alllang/settings.json` ; surcharge par projet | M |
-| <img src="docs/assets/p-now.svg" alt="Maintenant" width="12"> | Raccourcis clavier configurables | Éditeur de raccourcis, préréglages importables (VS Code, JetBrains, Vim) | M |
+| <img src="docs/assets/p-now.svg" alt="Maintenant" width="12"> | Interface de paramètres <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie : fenêtre de réglages (Ctrl/⌘+,) avec Général, Éditeur, Exécution, Clavier* | Réglages éditeur, terminal, run, mémoire, thème avec JSON schema ; stockés dans `/workspace/.alllang/settings.json` ; surcharge par projet | M |
+| <img src="docs/assets/p-now.svg" alt="Maintenant" width="12"> | Raccourcis clavier configurables <img src="docs/assets/done.svg" alt="Fait" width="14"> *en partie : raccourcis modifiables dans Réglages > Clavier* | Éditeur de raccourcis, préréglages importables (VS Code, JetBrains, Vim) | M |
 | <img src="docs/assets/p-next.svg" alt="Ensuite" width="12"> | Éditeur scindé | Éditeurs côte à côte ou en grille, glisser un onglet pour scinder | M |
 | <img src="docs/assets/p-next.svg" alt="Ensuite" width="12"> | Minimap et fil d'Ariane | Aperçu du défilement, fil d'Ariane chemin/symbole | S |
 | <img src="docs/assets/p-next.svg" alt="Ensuite" width="12"> | **PWA hors ligne** | Service worker pour la coque de l'UI, installable sur bureau/mobile, bandeau hors ligne | M |

@@ -21,7 +21,7 @@ export async function formatPaths(paths: string[]): Promise<void> {
     toast(t('fmt.running'), 'info', 1500);
     let res; try { res = await api.format(paths); } catch (e) { toast(t('fmt.failed', { err: errText(e) }), 'err', 6000); return; }
     const under = (p: string) => paths.some((r) => r === '' || p === r || p.startsWith(r + '/'));
-    await Promise.all(openPaths().filter(under).map(reloadFromDisk));
+    await Promise.all(openPaths().filter(under).map((p) => reloadFromDisk(p)));
     for (const f of res.failed) toast(t('fmt.langFailed', { lang: f.lang, err: f.error.split('\n').slice(0, 6).join('\n') }), 'err', 8000);
     if (res.formatted.length) toast(tn('fmt.done', res.formatted.length), 'ok');
     else if (!res.failed.length) toast(res.unsupported.length ? t('fmt.unsupported', { exts: res.unsupported.join(', ') }) : t('fmt.nothing'));
