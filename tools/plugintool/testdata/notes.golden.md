@@ -186,7 +186,7 @@ Not in the top 30:
 ## Résumé en français
 
 - **2 plugins de langage** (3 images) plus Bash intégré. 6 changements depuis v0.9.0 : 2 nouveautés, 1 correction.
-- **3 images construites** dans cette version, **1 réutilisées à l'identique** des versions précédentes (une image identique n'est jamais reconstruite).
+- **3 images construites** dans cette version, **1 réutilisée à l'identique** des versions précédentes (une image identique n'est jamais reconstruite).
 - Image du cœur : `ghcr.io/o/alllang-core:1.0.0` (linux/amd64, linux/arm64). Installation : `docker pull ghcr.io/o/alllang-core:1.0.0`, puis choisissez vos langages dans l'interface.
 - Toutes les images sont multi-architecture (amd64 + arm64), signées (cosign), attestées (provenance de build) et accompagnées d'un SBOM SPDX.
 - Registre des langages : https://example.github.io/Some-Repo/plugins/index.json

@@ -15,6 +15,15 @@ if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)
 fi
 
 mapfile -t files < <(find "$assets" -maxdepth 1 -type f | sort)
+
+# CHANNEL=nightly: the draft is the whole publication. Drafts are visible only to people with write
+# access, no tag is created and nothing becomes "latest"; the next nightly replaces it.
+if [ "${CHANNEL:-release}" = nightly ]; then
+  gh release create "$tag" "${files[@]}" --draft --target "$sha" --title "allLang Playground nightly (${RELEASE:-$sha})" --notes-file "$notes"
+  echo "nightly draft updated: $(gh release view "$tag" --json url --jq .url)"
+  exit 0
+fi
+
 gh release create "$tag" "${files[@]}" --draft --target "$sha" --title "allLang Playground $tag" --notes-file "$notes"
 
 if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then

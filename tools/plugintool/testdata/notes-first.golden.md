@@ -177,7 +177,7 @@ A critical finding in the core blocks the release; findings in language images a
 ## Résumé en français
 
 - Première version stable : un IDE web avec un cœur d'environ 10 Mo et **2 langages** à installer à la demande (Bash est intégré).
-- **3 images construites** dans cette version, **1 réutilisées à l'identique** des versions précédentes (une image identique n'est jamais reconstruite).
+- **3 images construites** dans cette version, **1 réutilisée à l'identique** des versions précédentes (une image identique n'est jamais reconstruite).
 - Image du cœur : `ghcr.io/o/alllang-core:1.0.0` (linux/amd64, linux/arm64). Installation : `docker pull ghcr.io/o/alllang-core:1.0.0`, puis choisissez vos langages dans l'interface.
 - Toutes les images sont multi-architecture (amd64 + arm64), signées (cosign), attestées (provenance de build) et accompagnées d'un SBOM SPDX.
 - Registre des langages : https://example.github.io/Some-Repo/plugins/index.json
