@@ -13,6 +13,17 @@ Les versions sont publiées à la main depuis le workflow **Release** (`.github/
 
 Le workflow refuse de démarrer si le tag existe, si on n'est pas sur `main` ou si la CI est rouge.
 
+## Build nightly (tester le head sans release)
+
+Lancer **Release** avec `channel: nightly`, sur `main` ou sur n'importe quelle branche. Il exécute la même CI, les mêmes builds, signatures et vérifications, puis :
+
+- version `<suivante>-nightly.<date>.<sha>`, intégrée au cœur ;
+- images taguées `ghcr.io/…/alllang-core:nightly` et `alllang-<langage>:<ligne>-nightly` (plus le tag d'empreinte) ; les tags stables (`latest`, `2.3`, `3.13`…) ne bougent jamais ;
+- une release **brouillon** nommée `nightly` avec tous les fichiers (notes, `index.json` signé, `registry.tar.gz`…), visible seulement par les personnes ayant les droits d'écriture et remplacée par le nightly suivant ;
+- ni tag git, ni release « latest », ni déploiement du site.
+
+Pour l'essayer : `docker pull ghcr.io/erwansturzenegger/alllang-core:nightly`. Les plugins viennent du registre publié ; pour tester des plugins modifiés, extraire `registry.tar.gz` du brouillon et y faire pointer `PG_PLUGIN_REGISTRY`. Les images sont publiques sur GHCR comme tous les paquets du dépôt. Une image de langage construite par un nightly est réutilisée telle quelle par la release suivante si son empreinte est identique.
+
 ## Ce qu'il fait
 
 1. **prepare** : calcule la version.

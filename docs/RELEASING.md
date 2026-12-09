@@ -13,6 +13,17 @@ Releases are cut by hand from the **Release** workflow (`.github/workflows/relea
 
 The run refuses to start when the tag already exists, when it is not on `main`, or when CI is red.
 
+## Nightly build (test the head without a release)
+
+Run **Release** with `channel: nightly`, on `main` or on any branch. It runs the same CI, builds, signing and checks, then:
+
+- version `<next>-nightly.<date>.<sha>`, embedded in the core;
+- images tagged `ghcr.io/…/alllang-core:nightly` and `alllang-<language>:<line>-nightly` (plus the fingerprint tag); stable tags (`latest`, `2.3`, `3.13`…) never move;
+- a **draft** release named `nightly` with every asset (notes, signed `index.json`, `registry.tar.gz`…), visible only to people with write access and replaced by the next nightly;
+- no git tag, no "latest" release, no site deployment.
+
+To try it: `docker pull ghcr.io/erwansturzenegger/alllang-core:nightly`. Plugins come from the published registry; to test changed plugins, extract `registry.tar.gz` from the draft and point `PG_PLUGIN_REGISTRY` at it. Images are public on GHCR like every package of the repository. A language image built by a nightly is reused unchanged by the next release when its fingerprint matches.
+
 ## What it does
 
 1. **prepare**: computes the version from commits.
