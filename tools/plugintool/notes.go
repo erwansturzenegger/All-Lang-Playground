@@ -116,7 +116,7 @@ func RenderNotes(in NotesInput) string {
 	} else {
 		w("- **%d language plugins** (%d images) plus Bash built in. %s since %s: %s, %s.", nLang, len(langs), plural(len(in.Commits), "change", "changes"), m.Previous, plural(nFeat, "feature", "features"), plural(nFix, "fix", "fixes"))
 	}
-	w("- **%d images built** in this release, **%d reused unchanged** from earlier releases (an identical image is never rebuilt).", built, reused)
+	w("- **%s built** in this release, **%d reused unchanged** from earlier releases (an identical image is never rebuilt).", plural(built, "image", "images"), reused)
 	if core != nil {
 		w("- Core image: `%s` (%s).", core.Ref, platformList(core))
 		w("- Install: `docker pull %s`, then pick your languages in the UI (first-run wizard).", core.Ref)
@@ -366,7 +366,7 @@ func RenderNotes(in NotesInput) string {
 	} else {
 		w("- **%d plugins de langage** (%d images) plus Bash intégré. %s depuis %s : %s, %s.", nLang, len(langs), plural(len(in.Commits), "changement", "changements"), m.Previous, plural(nFeat, "nouveauté", "nouveautés"), plural(nFix, "correction", "corrections"))
 	}
-	w("- **%d images construites** dans cette version, **%d réutilisées à l'identique** des versions précédentes (une image identique n'est jamais reconstruite).", built, reused)
+	w("- **%s** dans cette version, **%s** des versions précédentes (une image identique n'est jamais reconstruite).", plural(built, "image construite", "images construites"), plural(reused, "réutilisée à l'identique", "réutilisées à l'identique"))
 	if core != nil {
 		w("- Image du cœur : `%s` (%s). Installation : `docker pull %s`, puis choisissez vos langages dans l'interface.", core.Ref, platformList(core), core.Ref)
 	}

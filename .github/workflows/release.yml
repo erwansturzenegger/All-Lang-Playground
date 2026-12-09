@@ -14,6 +14,11 @@ on:
         description: "Explicit version, e.g. 1.0.0 (overrides bump)"
         type: string
         required: false
+      channel:
+        description: "release = public release from main; nightly = draft pre-release of this ref (images tagged nightly, stable tags untouched)"
+        type: choice
+        options: [release, nightly]
+        default: release
       force_rebuild:
         description: "Rebuild every image even when its fingerprint already exists"
         type: boolean
@@ -23,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: release
+  group: release-${{ inputs.channel }}
   cancel-in-progress: false
 
 env:
@@ -38,11 +43,12 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
       previous: ${{ steps.v.outputs.previous }}
       sha: ${{ steps.v.outputs.sha }}
     steps:
       - name: Release only from main
-        if: github.ref != 'refs/heads/main'
+        if: inputs.channel == 'release' && github.ref != 'refs/heads/main'
         run: |
           echo "::error::releases are cut from main (this run is on $GITHUB_REF)"
           exit 1
@@ -56,17 +62,25 @@ jobs:
         env:
           BUMP: ${{ inputs.bump }}
           VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
           sha=$(git rev-parse HEAD)
           previous=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -1)
           plugintool commits --from "$previous" --out "$RUNNER_TEMP/commits.json"
           version=$(plugintool next-version --last "$previous" --bump "$BUMP" --version "${VERSION#v}" --commits "$RUNNER_TEMP/commits.json")
           tag="v$version"
+          if [ "$CHANNEL" = nightly ]; then
+            # semver pre-release of the next version; the draft release is always named "nightly"
+            version="$version-nightly.$(date -u +%Y%m%d%H%M).$(git rev-parse --short=12 HEAD)"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            { echo "tag=nightly"; echo "release=v$version"; echo "previous=$previous"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+            echo "nightly $version of $sha"; exit 0
+          fi
           if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             echo "::error::tag $tag already exists"; exit 1
           fi
           echo "previous release: ${previous:-none}, next: $tag, commit: $sha"
-          { echo "version=$version"; echo "tag=$tag"; echo "previous=$previous"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
+          { echo "version=$version"; echo "tag=$tag"; echo "release=$tag"; echo "previous=$previous"; echo "sha=$sha"; } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: commits
@@ -114,7 +128,7 @@ jobs:
       - name: Fingerprints, then reuse or build
         id: m
         env:
-          TAG: ${{ needs.prepare.outputs.tag }}
+          TAG: ${{ needs.prepare.outputs.release }}
           SHA: ${{ needs.prepare.outputs.sha }}
           FORCE: ${{ inputs.force_rebuild }}
           REGISTRY_SIGNING_KEY: ${{ secrets.REGISTRY_SIGNING_KEY }}
@@ -258,6 +272,7 @@ jobs:
         env:
           NAME: ${{ matrix.name }}
           VERSION: ${{ needs.prepare.outputs.version }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
           mkdir -p "$RUNNER_TEMP/digests" "$RUNNER_TEMP/out"
           .github/scripts/finalize-image.sh "$RUNNER_TEMP/plan/plan.json" "$NAME" "$VERSION" "$RUNNER_TEMP/digests" "$RUNNER_TEMP/out"
@@ -335,7 +350,8 @@ jobs:
       - name: Registry, signature, notes, assets
         id: c
         env:
-          TAG: ${{ needs.prepare.outputs.tag }}
+          TAG: ${{ needs.prepare.outputs.release }}
+          CHANNEL: ${{ inputs.channel }}
           SHA: ${{ needs.prepare.outputs.sha }}
           PREVIOUS: ${{ needs.prepare.outputs.previous }}
           REGISTRY_SIGNING_KEY: ${{ secrets.REGISTRY_SIGNING_KEY }}
@@ -370,6 +386,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          RELEASE: ${{ needs.prepare.outputs.release }}
+          CHANNEL: ${{ inputs.channel }}
           SHA: ${{ needs.prepare.outputs.sha }}
         run: .github/scripts/publish-release.sh "$TAG" "$SHA" "$RUNNER_TEMP/release/notes.md" "$RUNNER_TEMP/release/assets"
 
@@ -377,6 +395,7 @@ jobs:
     # Separate run: deploy-pages only looks at the first page of a run's artifacts, and a release
     # run has dozens of them (one per image and platform).
     needs: [prepare, publish]
+    if: inputs.channel == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

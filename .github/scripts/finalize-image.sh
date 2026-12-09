@@ -18,7 +18,11 @@ kind=$(e .kind) repo=$(e .repo) version=$(e '.version // ""') fptag=$(e .tag)
 reuse=$(e .reuse) existing=$(e '.existingDigest // ""') builtIn=$(e '.builtIn // ""')
 fingerprint=$(e .fingerprint)
 
-if [ "$kind" = core ]; then
+# CHANNEL=nightly: only the moving nightly tags (+ fingerprint); stable tags (latest, 2.3, 3.13...) never move
+if [ "${CHANNEL:-release}" = nightly ]; then
+  if [ "$kind" = core ]; then reltag=nightly; else reltag="$version-nightly"; fi
+  tags=("$reltag" "$fptag")
+elif [ "$kind" = core ]; then
   major_minor=${release%.*}
   tags=("$release" "$major_minor" latest "$fptag")
   reltag=$release
@@ -68,7 +72,13 @@ if [ "$kind" = language ]; then
   envargs=()
   while IFS= read -r kv; do [ -n "$kv" ] && envargs+=(-e "$kv"); done < <(jq -r '.language.env // {} | to_entries[] | "\(.key)=\(.value)"' "$manifest")
   amd=$(jq -r '.["linux/amd64"]' <<<"$platforms")
-  tool=$(timeout 300 docker run --rm --platform linux/amd64 "${envargs[@]}" "$repo@$amd" "$shellbin" -c "$vcmd" 2>&1 | head -1 || true)
+  # pull first, quietly: otherwise docker's own "Unable to find image ... locally" becomes the first output line.
+  # 2>&1 stays on the run itself because some tools print their version on stderr (java -version).
+  if timeout 300 docker pull -q --platform linux/amd64 "$repo@$amd" >/dev/null 2>&1; then
+    tool=$(timeout 300 docker run --rm --pull never --platform linux/amd64 "${envargs[@]}" "$repo@$amd" "$shellbin" -c "$vcmd" 2>&1 | head -1 || true)
+  else
+    echo "::warning::cannot pull $repo@$amd for its tool version"
+  fi
 fi
 
 froms=$(e '.froms')
